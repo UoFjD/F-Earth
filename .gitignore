@@ -1,0 +1,8 @@
+# Factorio game archive and extracted runtime
+factorio*.tar.xz
+factorio*.tar.gz
+factorio/
+
+# Reference mod archives
+terra-nauvis*.zip
+
