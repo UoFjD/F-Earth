@@ -242,21 +242,27 @@ def _validate_vector_inputs(width, height, count, coarse_terms,
     return width_int, height_int, count_int, coarse_list, edge_list
 
 
-_VECTOR_BEND_BANDS = (
-    ("0.63 / vg", "0.027 / vg"),
-    ("0.165 / vg", "0.014 / vg"),
-    ("0.05 / vg", "0.005 / vg"),
-    ("min(0.019, 7 / fe_scale)", "min(0.0014, 0.6 / fe_scale)"),
+_VECTOR_BEND_STAGES = (
+    ("0.63 / vg", "0.021 / vg"),
+    ("0.165 / vg", "0.011 / vg"),
+    ("0.05 / vg", "0.0036 / vg"),
+    ("min(0.019, 7 / fe_scale)", "min(0.001, 0.43 / fe_scale)"),
+)
+_VECTOR_BEND_NAMES = (
+    ("fe_bend_u1", "fe_bend_v1"),
+    ("fe_bend_u2", "fe_bend_v2"),
+    ("fe_bend_u3", "fe_bend_v3"),
+    ("fe_bend_fe_lon", "fe_bend_fe_lat"),
 )
 
 
-def _vector_bend_expression(axis, seed):
-    bands = [
-        f"{amp} * clamp(basis_noise(vu / ({wave}), vv / ({wave}), "
-        f"map_seed, {seed + 2 * index}, 1, 1), -1, 1)"
-        for index, (wave, amp) in enumerate(_VECTOR_BEND_BANDS)
-    ]
-    return f"{axis} + vfade * (" + " + ".join(bands) + ")"
+def _vector_bend_prototype(name, axis, u_input, v_input, wave, amp, seed,
+                           local_expressions):
+    expression = (
+        f"{axis} + vfade * (({amp}) * clamp(basis_noise("
+        f"{u_input} / ({wave}), {v_input} / ({wave}), "
+        f"map_seed, {seed}, 1, 1), -1, 1))")
+    return _emit_noise_prototype(name, expression, local_expressions)
 
 
 def _emit_noise_prototype(name, expression, local_expressions):
@@ -298,16 +304,18 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
                 "clamp(min(180 - abs(vu), 90 - abs(vv)) / 0.5, 0, 1)"),
             "vg": "max(1, fe_scale / 900)",
         }
-        prefix = [
-            "data:extend({",
-            _emit_noise_prototype(
-                "fe_bend_fe_lon",
-                _vector_bend_expression("vu", 8821), bend_locals),
-            _emit_noise_prototype(
-                "fe_bend_fe_lat",
-                _vector_bend_expression("vv", 8822), bend_locals),
-            "})",
-        ]
+        prefix = ["data:extend({"]
+        previous_u, previous_v = "vu", "vv"
+        for index, ((wave, amp), (lon_name, lat_name)) in enumerate(
+                zip(_VECTOR_BEND_STAGES, _VECTOR_BEND_NAMES)):
+            prefix.append(_vector_bend_prototype(
+                lon_name, previous_u, previous_u, previous_v,
+                wave, amp, 8821 + 2 * index, bend_locals))
+            prefix.append(_vector_bend_prototype(
+                lat_name, previous_v, previous_u, previous_v,
+                wave, amp, 8822 + 2 * index, bend_locals))
+            previous_u, previous_v = lon_name, lat_name
+        prefix.append("})")
         fine_locals = {
             "fe_lon": "fe_bend_fe_lon",
             "fe_lat": "fe_bend_fe_lat",

@@ -10,11 +10,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import emit_earth  # noqa: E402
 import vector_coast  # noqa: E402
 
-_BANDS = (
-    ("0.63 / vg", "0.027 / vg"),
-    ("0.165 / vg", "0.014 / vg"),
-    ("0.05 / vg", "0.005 / vg"),
-    ("min(0.019, 7 / fe_scale)", "min(0.0014, 0.6 / fe_scale)"),
+_STAGES = (
+    ("0.63 / vg", "0.021 / vg"),
+    ("0.165 / vg", "0.011 / vg"),
+    ("0.05 / vg", "0.0036 / vg"),
+    ("min(0.019, 7 / fe_scale)", "min(0.001, 0.43 / fe_scale)"),
+)
+_NAMES = (
+    ("fe_bend_u1", "fe_bend_v1"),
+    ("fe_bend_u2", "fe_bend_v2"),
+    ("fe_bend_u3", "fe_bend_v3"),
+    ("fe_bend_fe_lon", "fe_bend_fe_lat"),
 )
 _VECTOR_LOCALS = {
     "vector_period": "360 * fe_scale",
@@ -73,8 +79,8 @@ class VectorBendExportTests(unittest.TestCase):
         default = self.emit()
         self.assertEqual(default, self.emit(bent=False))
         self.assertTrue(default.startswith("return {\n"))
-        for token in ("data:extend", "fe_bend_fe_lon", "fe_bend_fe_lat",
-                      "basis_noise", "vfade", "vu =", "vv =", "vg ="):
+        for token in ("data:extend", "fe_bend_", "basis_noise",
+                      "vfade", "vu =", "vv =", "vg ="):
             self.assertNotIn(token, default)
         fine = default.split("  coarse = {", 1)[0]
         fine_locals = _locals(fine)
@@ -88,6 +94,7 @@ class VectorBendExportTests(unittest.TestCase):
             "vector_period", "vector_x", "vector_lon_raw", "fe_lon",
             "vector_winding",
         ])
+        self.assertIn('expression = "2 * (vector_winding > 0) - 1",', fine)
         bent = self.emit(bent=True)
         self.assertNotEqual(bent, default)
         self.assertEqual(self.emit(), default)
@@ -99,18 +106,19 @@ class VectorBendExportTests(unittest.TestCase):
         plain = emit_earth.emit_lua(
             4, 2, 1, "d", [(1, 0, 0, 1.0)], [(1, 0, 0, 0.5)])
         self.assertNotIn("data:extend", plain)
-        self.assertNotIn("fe_bend", plain)
+        self.assertNotIn("fe_bend_", plain)
 
-    def test_bent_prototypes_locals_wrap_safety_and_fine_wiring(self):
+    def test_sequential_warp_prototypes_locals_and_wrap_safety(self):
         default = self.emit()
         text = self.emit(bent=True)
         prefix, suffix = text.split("return {", 1)
         prototypes = _prototypes(prefix)
-        self.assertEqual(len(prototypes), 2)
-        self.assertEqual(prefix.count('type = "noise-expression"'), 2)
-        self.assertEqual(prefix.count("\n  },\n"), 2)
+        expected_names = [name for pair in _NAMES for name in pair]
+        self.assertEqual(len(prototypes), 8)
+        self.assertEqual(prefix.count('type = "noise-expression"'), 8)
+        self.assertEqual(prefix.count("\n  },\n"), 8)
         self.assertEqual([item["name"] for item in prototypes],
-                         ["fe_bend_fe_lon", "fe_bend_fe_lat"])
+                         expected_names)
         expected_locals = dict(_VECTOR_LOCALS)
         expected_locals.update({
             "vu": "vector_lon_raw - 360 * floor((vector_lon_raw + 180) / 360)",
@@ -154,27 +162,37 @@ class VectorBendExportTests(unittest.TestCase):
         self.assertEqual(
             max(0.0, min(1.0, min(180 - 0, 90 - 0) / 0.5)), 1.0)
 
-    def test_bent_band_expressions_seeds_amps_and_eight_basis_calls(self):
+    def test_sequential_stage_wiring_limits_and_eight_basis_calls(self):
         text = self.emit(bent=True)
         prefix, suffix = text.split("return {", 1)
         prototypes = _prototypes(prefix)
         self.assertEqual(text.count("basis_noise("), 8)
         self.assertEqual(prefix.count("basis_noise("), 8)
         self.assertEqual(suffix.count("basis_noise("), 0)
-        for item, axis, first_seed in zip(
-                prototypes, ("vu", "vv"), (8821, 8822)):
-            expression = item["expression"]
-            bands = []
-            for index, (wave, amp) in enumerate(_BANDS):
-                bands.append(
-                    f"{amp} * clamp(basis_noise(vu / ({wave}), "
-                    f"vv / ({wave}), map_seed, {first_seed + 2 * index}, "
-                    "1, 1), -1, 1)")
-            self.assertEqual(
-                expression,
-                f"{axis} + vfade * (" + " + ".join(bands) + ")")
-            self.assertEqual(expression.count("basis_noise("), 4)
-            self.assertEqual(expression.count("map_seed"), 4)
+        previous_u, previous_v = "vu", "vv"
+        for stage, (wave, amp) in enumerate(_STAGES):
+            lon_name, lat_name = _NAMES[stage]
+            expected = [
+                (lon_name, previous_u, 8821 + 2 * stage),
+                (lat_name, previous_v, 8822 + 2 * stage),
+            ]
+            for offset, (name, axis, seed) in enumerate(expected):
+                item = prototypes[2 * stage + offset]
+                self.assertEqual(item["name"], name)
+                expression = item["expression"]
+                self.assertEqual(
+                    expression,
+                    f"{axis} + vfade * (({amp}) * clamp("
+                    f"basis_noise({previous_u} / ({wave}), "
+                    f"{previous_v} / ({wave}), map_seed, {seed}, 1, 1), "
+                    "-1, 1))")
+                self.assertEqual(expression.count("basis_noise("), 1)
+                self.assertEqual(expression.count("map_seed"), 1)
+            previous_u, previous_v = lon_name, lat_name
+        self.assertIn("min(0.001, 0.43 / fe_scale)", prototypes[-1]
+                      ["expression"])
+        self.assertIn("min(0.019, 7 / fe_scale)", prototypes[-1]
+                      ["expression"])
 
     def test_write_vector_lua_bent_default_and_keyword_only(self):
         with tempfile.TemporaryDirectory() as work:
