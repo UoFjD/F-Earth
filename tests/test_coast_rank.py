@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest import mock
+import warnings
 
 import numpy as np
 
@@ -109,6 +111,103 @@ class CoastRankTests(unittest.TestCase):
             np.array([0, 1]), method="mlp", iterations=5)
         self.assertTrue(np.isfinite(single).all())
         self.assertTrue((single >= 0.0).all())
+
+    def test_constant_training_feature_has_zero_heldout_contribution(self):
+        features = np.random.default_rng(567).standard_normal((400, 5))
+        groups = np.arange(400) % 4
+        gains = np.abs(features[:, 1]) ** 2 * 10.0
+        features[:, 4] = 0.0
+        changed_features = features.copy()
+        changed_features[groups == 1, 4] = 30.0
+        held_out = groups == 1
+        for method in ("linear", "mlp"):
+            with self.subTest(method=method):
+                baseline = coast_rank.crossfit_scores(
+                    features, gains, groups, method=method, iterations=30)
+                changed = coast_rank.crossfit_scores(
+                    changed_features, gains, groups, method=method,
+                    iterations=30)
+                np.testing.assert_array_equal(
+                    baseline[held_out], changed[held_out])
+                self.assertTrue(np.isfinite(baseline).all())
+                self.assertTrue((baseline >= 0.0).all())
+
+    def test_huge_finite_features_do_not_warn_or_overflow(self):
+        n = 32
+        groups = np.repeat(np.arange(4), n // 4)
+        gains = 0.5 + np.abs(np.linspace(-2.0, 2.0, n))
+        cases = []
+        constant_huge = np.empty((n, 4), dtype=np.float64)
+        constant_huge[:, 0] = np.linspace(-2.0, 2.0, n)
+        constant_huge[:, 1] = 1e308
+        constant_huge[:, 2] = -1e308
+        constant_huge[:, 3] = 1e-300
+        cases.append(constant_huge)
+        varied_huge = np.empty((n, 3), dtype=np.float64)
+        varied_huge[:, 0] = 1e308 * np.linspace(-1.0, 1.0, n)
+        varied_huge[:, 1] = 1e200 * np.linspace(-1.0, 1.0, n)
+        varied_huge[:, 2] = 1e308
+        cases.append(varied_huge)
+        huge_test = np.random.default_rng(3).uniform(0.0, 1.0, size=(n, 2))
+        huge_test[groups == 1, 0] = 1e308
+        cases.append(huge_test)
+        for case_index, features in enumerate(cases):
+            for method in ("linear", "mlp"):
+                with self.subTest(case=case_index, method=method):
+                    with warnings.catch_warnings(record=True) as caught:
+                        warnings.simplefilter("always")
+                        predicted = coast_rank.crossfit_scores(
+                            features, gains, groups, method=method,
+                            iterations=10)
+                    runtime = [item for item in caught
+                               if issubclass(item.category, RuntimeWarning)]
+                    self.assertEqual(runtime, [])
+                    self.assertEqual(predicted.shape, (n,))
+                    self.assertTrue(np.isfinite(predicted).all())
+                    self.assertTrue((predicted >= 0.0).all())
+
+    def test_invalid_optimizer_and_nonfinite_parameters_raise(self):
+        features = np.random.default_rng(5).normal(size=(12, 2))
+        gains = np.arange(12, dtype=np.float64)
+        groups = np.arange(12) % 3
+        parameter_count = (features.shape[1] * coast_rank.HIDDEN_UNITS
+                           + 2 * coast_rank.HIDDEN_UNITS + 1)
+
+        class Result:
+            def __init__(self, x):
+                self.x = x
+
+        for bad_x in (
+            np.full(parameter_count, np.nan),
+            np.full(parameter_count, np.inf),
+            np.zeros(parameter_count - 1),
+            None,
+        ):
+            with self.subTest(size=None if bad_x is None else bad_x.shape):
+                with mock.patch.object(
+                        coast_rank, "minimize", return_value=Result(bad_x)):
+                    with self.assertRaises(ValueError):
+                        coast_rank.crossfit_scores(
+                            features, gains, groups, method="mlp",
+                            iterations=2)
+
+        huge_theta = np.full(parameter_count, 1e308)
+        with mock.patch.object(
+                coast_rank, "minimize", return_value=Result(huge_theta)):
+            with self.assertRaises(ValueError):
+                coast_rank.crossfit_scores(
+                    features, gains, groups, method="mlp", iterations=2)
+
+        for bad_weights in (
+            np.full(2, np.nan),
+            np.full(2, np.inf),
+        ):
+            with mock.patch.object(
+                    coast_rank.np.linalg, "solve",
+                    return_value=bad_weights):
+                with self.assertRaises(ValueError):
+                    coast_rank.crossfit_scores(
+                        features, gains, groups, method="linear")
 
     def test_validation_rejects_invalid_inputs(self):
         features = np.array([[0.0, 1.0], [1.0, 0.0], [2.0, 1.0],

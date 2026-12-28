@@ -64,15 +64,39 @@ def _validate(features, gains, groups, method, seed, iterations):
 
 
 def _standardize(train_x):
-    mean = np.mean(train_x, axis=0)
-    scale = np.std(train_x, axis=0)
-    usable = np.isfinite(scale) & (scale > _STD_EPS)
-    scale = np.where(usable, scale, 1.0)
-    return mean, scale
+    dimensions = train_x.shape[1]
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        mean = np.mean(train_x, axis=0)
+        scale = np.std(train_x, axis=0)
+    bad = ~(np.isfinite(mean) & np.isfinite(scale))
+    ref_scale = np.ones(dimensions, dtype=np.float64)
+    mean_ref = np.asarray(mean, dtype=np.float64)
+    scale_ref = np.asarray(scale, dtype=np.float64)
+    if bad.any():
+        column = train_x[:, bad]
+        magnitude = np.max(np.abs(column), axis=0)
+        safe_magnitude = np.where(magnitude > 0.0, magnitude, 1.0)
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            scaled = column / safe_magnitude
+            scaled_mean = np.mean(scaled, axis=0)
+            centered = scaled - scaled_mean
+            scaled_scale = np.sqrt(np.mean(centered * centered, axis=0))
+        ref_scale[bad] = safe_magnitude
+        mean_ref[bad] = scaled_mean
+        scale_ref[bad] = scaled_scale
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        original_scale = scale_ref * ref_scale
+    usable = (np.isfinite(mean_ref) & np.isfinite(scale_ref)
+              & np.isfinite(original_scale) & (scale_ref > 0.0)
+              & (original_scale > _STD_EPS))
+    scale_ref = np.where(usable, scale_ref, 1.0)
+    return ref_scale, mean_ref, scale_ref, usable
 
 
-def _transform(x, mean, scale):
-    normalized = (x - mean) / scale
+def _transform(x, ref_scale, mean_ref, scale_ref, usable):
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        normalized = (x / ref_scale - mean_ref) / scale_ref
+    normalized = np.where(usable, normalized, 0.0)
     return np.clip(normalized, -INPUT_CLIP, INPUT_CLIP)
 
 
@@ -86,32 +110,42 @@ def _target_stats(train_y):
 
 
 def _inverse_gains(predicted_log, train_log):
+    if not np.isfinite(predicted_log).all():
+        raise ValueError("non-finite prediction produced")
     upper = float(np.clip(np.max(train_log) + 10.0, 50.0, 700.0))
     clipped = np.clip(predicted_log, 0.0, upper)
-    values = np.expm1(clipped)
-    return np.nan_to_num(values, nan=0.0, posinf=upper, neginf=0.0)
+    return np.expm1(clipped)
 
 
 def _fit_linear(train_x, train_log, test_x):
-    mean, scale = _standardize(train_x)
-    train_norm = _transform(train_x, mean, scale)
-    test_norm = _transform(test_x, mean, scale)
+    ref_scale, mean_ref, scale_ref, usable = _standardize(train_x)
+    train_norm = _transform(
+        train_x, ref_scale, mean_ref, scale_ref, usable)
+    test_norm = _transform(
+        test_x, ref_scale, mean_ref, scale_ref, usable)
     y_mean, y_scale, z, constant = _target_stats(train_log)
     if constant:
         return _inverse_gains(np.full(test_x.shape[0], y_mean), train_log)
     n = train_norm.shape[0]
-    gram = train_norm.T @ train_norm + (n * L2) * np.eye(train_norm.shape[1])
-    weights = np.linalg.solve(gram, train_norm.T @ z)
-    bias = float(np.mean(z - train_norm @ weights))
-    predicted_norm = test_norm @ weights + bias
-    predicted_log = predicted_norm * y_scale + y_mean
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        gram = (train_norm.T @ train_norm
+                + (n * L2) * np.eye(train_norm.shape[1]))
+        weights = np.linalg.solve(gram, train_norm.T @ z)
+        bias = float(np.mean(z - train_norm @ weights))
+    if (not np.isfinite(weights).all()) or not np.isfinite(bias):
+        raise ValueError("non-finite fitted parameters")
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        predicted_norm = test_norm @ weights + bias
+        predicted_log = predicted_norm * y_scale + y_mean
     return _inverse_gains(predicted_log, train_log)
 
 
 def _fit_mlp(train_x, train_log, test_x, seed, iterations):
-    mean, scale = _standardize(train_x)
-    train_norm = _transform(train_x, mean, scale)
-    test_norm = _transform(test_x, mean, scale)
+    ref_scale, mean_ref, scale_ref, usable = _standardize(train_x)
+    train_norm = _transform(
+        train_x, ref_scale, mean_ref, scale_ref, usable)
+    test_norm = _transform(
+        test_x, ref_scale, mean_ref, scale_ref, usable)
     y_mean, y_scale, z, constant = _target_stats(train_log)
     if constant:
         return _inverse_gains(np.full(test_x.shape[0], y_mean), train_log)
@@ -161,13 +195,22 @@ def _fit_mlp(train_x, train_log, test_x, seed, iterations):
         options={"maxiter": iterations, "maxcor": 10,
                  "ftol": 1e-12, "gtol": 1e-8},
     )
-    theta = result.x
+    raw_theta = getattr(result, "x", None)
+    if raw_theta is None:
+        raise ValueError("optimizer returned invalid parameters")
+    try:
+        theta = np.asarray(raw_theta, dtype=np.float64)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("optimizer returned invalid parameters") from exc
+    if theta.shape != initial.shape:
+        raise ValueError("optimizer returned invalid parameters")
     if not np.isfinite(theta).all():
-        theta = initial
+        raise ValueError("optimizer returned non-finite parameters")
     first, bias1, second, bias2 = unpack(theta)
-    hidden_act = np.tanh(test_norm @ first + bias1)
-    predicted_norm = hidden_act @ second + bias2
-    predicted_log = predicted_norm * y_scale + y_mean
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        hidden_act = np.tanh(test_norm @ first + bias1)
+        predicted_norm = hidden_act @ second + bias2
+        predicted_log = predicted_norm * y_scale + y_mean
     return _inverse_gains(predicted_log, train_log)
 
 
