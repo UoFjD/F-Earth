@@ -33,8 +33,6 @@ local result_keys = {
   "fe_ymax",
   "fe_use_oom",
   "fe_spawn_assist",
-  "fe_canals_on",
-  "fe_fords_on",
 }
 
 local function check_result_shape(result)
@@ -46,7 +44,7 @@ local function check_result_shape(result)
     ok(type(value) == "number", "result value for " .. key .. " must be numeric")
     seen[key] = true
   end
-  ok(count == 11, "expected exactly 11 result keys, got " .. count)
+  ok(count == 9, "expected exactly 9 result keys, got " .. count)
   for _, key in ipairs(result_keys) do
     ok(seen[key] == true, "missing result key " .. key)
   end
@@ -86,8 +84,6 @@ do
   ok(result.fe_ymax - result.fe_ymin == 65250, "default height")
   ok(result.fe_use_oom == 1, "default out-of-map flag")
   ok(result.fe_spawn_assist == 1, "default spawn assist flag")
-  ok(result.fe_canals_on == 0, "canals frozen off")
-  ok(result.fe_fords_on == 0, "fords frozen off")
 
   local empty = bounds.compute({})
   check_result_shape(empty)
@@ -324,7 +320,7 @@ do
 end
 
 -- Every one of the fourteen named presets resolves to the exact table 4.1
--- coordinates, and the configuration exposes exactly the ten non-M4 settings.
+-- coordinates, and the configuration exposes exactly ten startup settings.
 do
   local preset_count = 0
   for name, coordinates in pairs(config.presets) do
@@ -341,13 +337,9 @@ do
   ok(#config.preset_order == 15, "custom plus 14 named presets")
   ok(#config.settings == 10, "expected 10 startup settings")
 
-  local setting_names = {}
   for _, setting in ipairs(config.settings) do
-    setting_names[setting.name] = true
     ok(setting.setting_type == "startup", setting.name .. " must be startup")
   end
-  ok(setting_names["f-earth-canals"] == nil, "canals setting omitted")
-  ok(setting_names["f-earth-river-fords"] == nil, "river fords setting omitted")
 end
 
 print(string.format("bounds tests passed: %d assertions", passed))

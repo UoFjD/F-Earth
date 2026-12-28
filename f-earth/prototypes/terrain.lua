@@ -9,7 +9,7 @@ local terrain = {}
 local PARAM_KEYS = {
   "fe_lon0", "fe_lat0", "fe_scale",
   "fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax",
-  "fe_use_oom", "fe_spawn_assist", "fe_canals_on", "fe_fords_on",
+  "fe_use_oom", "fe_spawn_assist",
 }
 
 local function fmt_num(value)
@@ -81,7 +81,7 @@ function terrain.apply(data, earth, params)
   local old_elevation = noise.elevation.expression
   local old_mask = noise.starting_resources_lake_mask.expression
 
-  -- The 11 saved world parameters are precise numeric strings in planet props.
+  -- The 9 saved world parameters are precise numeric strings in planet props.
   for _, key in ipairs(PARAM_KEYS) do
     local value = fmt_num(params[key])
     extend_noise(key, value)

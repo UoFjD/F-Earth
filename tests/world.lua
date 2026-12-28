@@ -146,15 +146,13 @@ do
   local param_keys = {
     "fe_lon0", "fe_lat0", "fe_scale",
     "fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax",
-    "fe_use_oom", "fe_spawn_assist", "fe_canals_on", "fe_fords_on",
+    "fe_use_oom", "fe_spawn_assist",
   }
   for _, key in ipairs(param_keys) do
     local expected = string.format("%.17g", computed[key])
     equals(props[key], expected, key .. " prop precision")
     equals(noise[key].expression, expected, key .. " prototype default")
   end
-  equals(props.fe_canals_on, "0", "canals frozen off")
-  equals(props.fe_fords_on, "0", "fords frozen off")
   equals(props.fe_requested_scale, string.format("%.17g", 450),
     "requested scale frozen in props")
   equals(noise.fe_requested_scale.expression, string.format("%.17g", 450),

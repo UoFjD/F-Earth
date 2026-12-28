@@ -52,8 +52,7 @@ class Model:
         base = {
             "map_seed": 42, "fe_scale": 270.0, "fe_lon": 0.0, "fe_lat": 0.0,
             "fe_bend_fe_lon": 0.0, "fe_bend_fe_lat": 0.0,
-            "fe_rivers_on": 0.0, "fe_canals_on": 0.0,
-            "fe_fords_on": 0.0, "x": 0.0, "y": 0.0,
+            "x": 0.0, "y": 0.0,
         }
         base.update(env)
 
@@ -151,6 +150,12 @@ class AtlasWaterTests(unittest.TestCase):
         self.assertNotIn("seg(", text)
         self.assertNotIn("axis_seg(", text)
         self.assertNotIn("local_functions", text)
+        for token in ("fe_rivers_on", "fe_canals_on", "fe_fords_on"):
+            self.assertNotIn(token, text)
+        self.assertEqual(prototypes["fe_river_cut"]["expression"], "100")
+        self.assertEqual(prototypes["fe_canal_cut"]["expression"], "100")
+        self.assertEqual(prototypes["fe_water_cut"]["expression"], "100")
+        self.assertEqual(prototypes["fe_ford_mask"]["expression"], "0")
         model = Model(text)
         for name in ("fe_river_x", "fe_river_y", "fe_river_cut",
                      "fe_canal_cut", "fe_water_cut"):
@@ -222,10 +227,19 @@ class AtlasWaterTests(unittest.TestCase):
         self.assertEqual(
             prototypes["fe_water_cut"]["expression"],
             "min(fe_river_cut, fe_canal_cut)")
-        self.assertIn("fe_canals_on > 0.5",
-                      prototypes["fe_canal_cut"]["expression"])
-        self.assertIn("fe_rivers_on > 0.5",
-                      prototypes["fe_river_cut"]["expression"])
+        self.assertEqual(
+            prototypes["fe_river_cut"]["expression"],
+            "max(-2.8, min(fe_river_x, fe_river_y))")
+        self.assertEqual(
+            prototypes["fe_canal_cut"]["expression"],
+            "max(-2.8, sqrt(fe_canal_dist) * fe_scale - "
+            "clamp(4.0 * fe_water_scale, 1.5, 24))")
+        self.assertEqual(
+            prototypes["fe_ford_mask"]["expression"],
+            "if((min(fe_river_x, fe_river_y) < 0) * "
+            "(fe_canal_cut >= 0), if(fe_river_x <= fe_river_y, fx, fy), 0)")
+        for token in ("fe_rivers_on", "fe_canals_on", "fe_fords_on"):
+            self.assertNotIn(token, text)
 
     def test_axis_segment_projection_matches_shapely_across_edges(self):
         for fragment in (
@@ -307,7 +321,7 @@ class AtlasWaterTests(unittest.TestCase):
             evaluate_call(tiny, function, {"X": -2e-6, "Y": 0.0}),
             (2e-6) ** 2, delta=1e-12)
 
-    def test_both_orientations_fords_and_gate_dependencies(self):
+    def test_both_orientations_fords_and_canal_precedence(self):
         rivers = [
             {"rank": 1, "points": [(0, 0), (2, 0)]},
             {"rank": 1, "points": [(5, 10), (5, 12)]},
@@ -315,8 +329,7 @@ class AtlasWaterTests(unittest.TestCase):
         canals = [{"points": [(0, 0), (0, 2)]}]
         text = atlas_water.emit_waterways(rivers, canals)
         model = Model(text)
-        base = dict(fe_scale=270.0, fe_rivers_on=1.0, fe_canals_on=1.0,
-                    fe_fords_on=1.0, x=0.0, y=0.0)
+        base = dict(fe_scale=270.0, x=0.0, y=0.0)
         inside_delta = 1.0 / 270.0
 
         horizontal = dict(base, fe_lon=0.8, fe_lat=inside_delta,
@@ -336,25 +349,29 @@ class AtlasWaterTests(unittest.TestCase):
         self.assertEqual(model.value(
             "fe_ford_mask", **dict(vertical, fe_lat=10.5)), 0.0)
 
-        self.assertEqual(model.value(
-            "fe_ford_mask", **dict(horizontal, fe_fords_on=0.0)), 0.0)
-        self.assertEqual(model.value(
-            "fe_ford_mask", **dict(horizontal, fe_rivers_on=0.0)), 0.0)
-        self.assertEqual(model.value(
-            "fe_river_cut", **dict(horizontal, fe_rivers_on=0.0)), 100.0)
-        self.assertEqual(model.value(
-            "fe_water_cut", **dict(horizontal, fe_rivers_on=0.0,
-                                   fe_canals_on=0.0)), 100.0)
-
-        # Canal is active at the shared point and suppresses the ford there.
+        # Canal geometry is active at the shared point and suppresses the ford.
         overlap = dict(base, fe_lon=0.0, fe_lat=0.0,
                        fe_bend_fe_lon=0.0, fe_bend_fe_lat=0.0)
+        river_cut = model.value("fe_river_cut", **overlap)
+        canal_cut = model.value("fe_canal_cut", **overlap)
         self.assertEqual(model.value("fe_ford_mask", **overlap), 0.0)
-        self.assertLess(model.value("fe_canal_cut", **overlap), 0.0)
-        self.assertEqual(model.value(
-            "fe_ford_mask", **dict(overlap, fe_canals_on=0.0)), 1.0)
-        self.assertEqual(model.value(
-            "fe_canal_cut", **dict(overlap, fe_canals_on=0.0)), 100.0)
+        self.assertLess(canal_cut, 0.0)
+        self.assertEqual(
+            model.value("fe_water_cut", **overlap),
+            min(river_cut, canal_cut))
+
+        # A canal-only layer keeps the other cuts neutral and has no fords.
+        canal_text = atlas_water.emit_waterways([], canals)
+        canal_model = Model(canal_text)
+        for token in ("fe_rivers_on", "fe_canals_on", "fe_fords_on"):
+            self.assertNotIn(token, canal_text)
+        self.assertEqual(canal_model.value("fe_river_x", **overlap), 100.0)
+        self.assertEqual(canal_model.value("fe_river_cut", **overlap), 100.0)
+        self.assertEqual(canal_model.value("fe_ford_mask", **overlap), 0.0)
+        canal_only = canal_model.value("fe_canal_cut", **overlap)
+        self.assertLess(canal_only, 0.0)
+        self.assertEqual(
+            canal_model.value("fe_water_cut", **overlap), canal_only)
 
     def test_invalid_inputs_fail_closed(self):
         bad_rivers = [

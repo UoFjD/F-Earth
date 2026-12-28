@@ -21,7 +21,7 @@ FIELDS = ("fe_earth_fine", "elevation", "fe_earth_coarse")
 PARAM_KEYS = (
     "fe_lon0", "fe_lat0", "fe_scale", "fe_requested_scale",
     "fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax",
-    "fe_use_oom", "fe_oom_enabled", "fe_spawn_assist", "fe_canals_on", "fe_fords_on",
+    "fe_use_oom", "fe_oom_enabled", "fe_spawn_assist",
 )
 MIN_SAMPLES, LON0, LAT0 = 8000, 147.33, -42.88
 
@@ -32,7 +32,7 @@ def _params(seed, scale, xmin, xmax, ymin, ymax):
         "fe_scale": scale, "fe_requested_scale": scale,
         "fe_xmin": xmin, "fe_xmax": xmax, "fe_ymin": ymin, "fe_ymax": ymax,
         "fe_use_oom": 1.0, "fe_oom_enabled": 1.0,
-        "fe_spawn_assist": 1.0, "fe_canals_on": 0.0, "fe_fords_on": 0.0,
+        "fe_spawn_assist": 1.0,
     }
 
 

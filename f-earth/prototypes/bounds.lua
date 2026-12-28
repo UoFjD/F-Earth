@@ -153,8 +153,6 @@ local function compute(startup)
     fe_ymax = ymax,
     fe_use_oom = boundary_tile == "out-of-map" and 1 or 0,
     fe_spawn_assist = spawn_assist and 1 or 0,
-    fe_canals_on = 0,
-    fe_fords_on = 0,
   }
 end
 

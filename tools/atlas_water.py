@@ -123,9 +123,7 @@ def emit_waterways(rivers, canals):
     prototypes.append(("fe_river_y", signed("v")))
     if has_rivers:
         prototypes.append((
-            "fe_river_cut",
-            "if(fe_rivers_on > 0.5, max(-2.8, min(fe_river_x, fe_river_y)), "
-            "100)"))
+            "fe_river_cut", "max(-2.8, min(fe_river_x, fe_river_y))"))
     else:
         prototypes.append(("fe_river_cut", "100"))
 
@@ -135,8 +133,8 @@ def emit_waterways(rivers, canals):
             CANAL_LOCALS, {"seg": ts.SEG_FN}))
         prototypes.append((
             "fe_canal_cut",
-            "if(fe_canals_on > 0.5, max(-2.8, sqrt(fe_canal_dist) * "
-            "fe_scale - clamp(4.0 * fe_water_scale, 1.5, 24)), 100)"))
+            "max(-2.8, sqrt(fe_canal_dist) * fe_scale - "
+            "clamp(4.0 * fe_water_scale, 1.5, 24))"))
     else:
         prototypes.append(("fe_canal_cut", "100"))
 
@@ -147,8 +145,7 @@ def emit_waterways(rivers, canals):
     if has_rivers:
         prototypes.append((
             "fe_ford_mask",
-            "if((fe_rivers_on > 0.5) * (fe_fords_on > 0.5) * "
-            "(min(fe_river_x, fe_river_y) < 0) * (fe_canal_cut >= 0), "
+            "if((min(fe_river_x, fe_river_y) < 0) * (fe_canal_cut >= 0), "
             "if(fe_river_x <= fe_river_y, fx, fy), 0)",
             FORD_LOCALS))
     else:
