@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 from pathlib import Path
 import struct
 
@@ -169,7 +170,84 @@ def _detail_stat(stats, *keys):
     return 0
 
 
-def build_playable_model(data_dir, *, fetch=False):
+def _polygon_nonhorizontal(polygon):
+    coords = list(polygon.exterior.coords)
+    return sum(
+        start[1] != end[1] for start, end in zip(coords, coords[1:]))
+
+
+def _near_seam(polygon):
+    minx, _, maxx, _ = polygon.bounds
+    return max(abs(minx), abs(maxx)) >= 180.0 - 0.001
+
+
+def _refine_triangles(source, simplified, *, max_extra=800):
+    if (isinstance(max_extra, (bool, np.bool_))
+            or not isinstance(max_extra, (int, np.integer))
+            or max_extra < 0):
+        raise ValueError("max_extra must be a non-negative integer")
+    max_extra = int(max_extra)
+    source_parts = list(sh.get_parts(source))
+    old_parts = list(sh.get_parts(simplified))
+    if len(source_parts) != len(old_parts):
+        raise ValueError("source and simplified part counts must match")
+    old_tree = sh.STRtree(old_parts) if old_parts else None
+    result_parts = list(old_parts)
+    accepted = []
+    replaced = 0
+    added = 0
+    for index, (original, old) in enumerate(zip(source_parts, old_parts)):
+        if (not isinstance(original, sh.Polygon)
+                or not isinstance(old, sh.Polygon)
+                or original.interiors or old.interiors
+                or original.area < _PLAYABLE_MIN_AREA
+                or _near_seam(original) or _near_seam(old)):
+            continue
+        old_coords = list(old.exterior.coords)
+        if (len(old_coords) != 4
+                or len(set(old_coords[:-1])) != 3):
+            continue
+        tolerance = min(
+            _PLAYABLE_TOLERANCE, 0.14 * math.sqrt(original.area))
+        candidate = original.simplify(
+            tolerance, preserve_topology=True)
+        if (not isinstance(candidate, sh.Polygon) or candidate.is_empty
+                or candidate.interiors or not sh.is_valid(candidate)):
+            continue
+        candidate_coords = list(candidate.exterior.coords)
+        if len(set(candidate_coords[:-1])) <= 3:
+            continue
+        if not (original.symmetric_difference(candidate).area
+                < original.symmetric_difference(old).area):
+            continue
+        delta = (_polygon_nonhorizontal(candidate)
+                 - _polygon_nonhorizontal(old))
+        if delta <= 0 or added + delta > max_extra:
+            continue
+        if old_tree is not None and any(
+                int(hit) != index for hit in old_tree.query(
+                    candidate, predicate="intersects")):
+            continue
+        cminx, cminy, cmaxx, cmaxy = candidate.bounds
+        if any(
+                candidate.intersects(other) for other, bounds in accepted
+                if not (cmaxx < bounds[0] or bounds[2] < cminx
+                        or cmaxy < bounds[1] or bounds[3] < cminy)):
+            continue
+        result_parts[index] = candidate
+        accepted.append((candidate, (cminx, cminy, cmaxx, cmaxy)))
+        replaced += 1
+        added += delta
+    geometry = _assemble(result_parts)
+    if (not sh.is_valid(geometry)
+            or len(list(sh.get_parts(geometry))) != len(old_parts)):
+        raise ValueError("refined geometry is invalid")
+    if replaced == 0:
+        geometry = simplified
+    return geometry, int(replaced), int(added)
+
+
+def build_playable_model(data_dir, *, fetch=False, refine_triangles=False):
     """Build the game-oriented generalized vector coastline model."""
     land50, lakes50 = _load_parts(data_dir, fetch)
     land10, lakes10 = _load_parts(
@@ -183,16 +261,27 @@ def build_playable_model(data_dir, *, fetch=False):
     simplified = sh.simplify(
         supplemented, _PLAYABLE_TOLERANCE, preserve_topology=True)
     simplified_edges = vector_coast.winding_edges(simplified)
-    if len(simplified_edges) + COARSE_TERMS >= 20000:
+    warp_reserve = 8 if refine_triangles else 0
+    if len(simplified_edges) + COARSE_TERMS + warp_reserve >= 20000:
         raise ValueError(
             "vector nonhorizontal edge count plus coarse terms must be below 20000")
-    remaining = 19999 - COARSE_TERMS - len(simplified_edges)
+    remaining = 19999 - COARSE_TERMS - len(simplified_edges) - warp_reserve
+    refined_triangles = 0
+    triangle_added_edges = 0
+    if refine_triangles:
+        simplified, refined_triangles, triangle_added_edges = \
+            _refine_triangles(
+                supplemented, simplified, max_extra=min(800, remaining))
+        remaining -= triangle_added_edges
+        if remaining < 0:
+            raise ValueError(
+                "vector nonhorizontal edge count plus coarse terms must be below 20000")
     max_added = min(_PLAYABLE_MAX_ADDED, remaining)
     final_geometry, restore_stats = vector_detail.restore_banks(
         simplified, raw10, min_area=_PLAYABLE_MIN_AREA,
         max_gap=_PLAYABLE_MAX_GAP, max_added=max_added)
     final_edges = vector_coast.winding_edges(final_geometry)
-    if len(final_edges) + COARSE_TERMS >= 20000:
+    if len(final_edges) + COARSE_TERMS + warp_reserve >= 20000:
         raise ValueError(
             "vector nonhorizontal edge count plus coarse terms must be below 20000")
 
@@ -213,4 +302,7 @@ def build_playable_model(data_dir, *, fetch=False):
             for reason, count in sorted(rejections.items())
         },
     }
+    if refine_triangles:
+        result["detail"]["refined_triangles"] = int(refined_triangles)
+        result["detail"]["triangle_added_edges"] = int(triangle_added_edges)
     return result
