@@ -15,28 +15,33 @@ local function ceil_bound(expression)
 end
 
 local function register(data)
+  -- A subtraction from a nearly full turn can lose a tile in float32.
+  -- Preserve the catalogue's exact centidegrees through the subtractions.
+  -- The seed-selected land window is continuous and must not be rounded.
   local definitions = {
-    {"fe_bounds_cut", "if(fe_01_layout > 0.5, 180, -30)"},
+    {"fe_bounds_lon", "if(fe_start_index > 0, floor(fe_lon0 * 100 + 0.5), fe_lon0 * 100)"},
+    {"fe_bounds_lat", "if(fe_start_index > 0, floor(fe_lat0 * 100 + 0.5), fe_lat0 * 100)"},
+    {"fe_bounds_cut", "if(fe_01_layout > 0.5, 18000, -3000)"},
     {"fe_bounds_scale0",
      "max(max(30, min(5500, fe_requested_scale)), "
-       .. "192 / max(90 - abs(fe_lat0), 0.000001))"},
-    {"fe_bounds_clearance", "192 / fe_bounds_scale0"},
+       .. "19200 / max(9000 - abs(fe_bounds_lat), 0.0001))"},
+    {"fe_bounds_clearance", "19200 / fe_bounds_scale0"},
     {"fe_bounds_west",
-     "clamp((fe_lon0 - fe_bounds_cut) - 360 * floor((fe_lon0 - "
-       .. "fe_bounds_cut) / 360), max(0.5, fe_bounds_clearance), "
-       .. "360 - max(0.5, fe_bounds_clearance))"},
+     "clamp((fe_bounds_lon - fe_bounds_cut) - 36000 * floor((fe_bounds_lon - "
+       .. "fe_bounds_cut) / 36000), max(50, fe_bounds_clearance), "
+       .. "36000 - max(50, fe_bounds_clearance))"},
     {"fe_bounds_lat_north",
-     "min(90, max(85, fe_lat0 + max(1, fe_bounds_clearance))) - fe_lat0"},
+     "min(9000, max(8500, fe_bounds_lat + max(100, fe_bounds_clearance))) - fe_bounds_lat"},
     {"fe_bounds_lat_south",
-     "fe_lat0 - max(-90, min(-60, fe_lat0 - max(1, fe_bounds_clearance)))"},
+     "fe_bounds_lat - max(-9000, min(-6000, fe_bounds_lat - max(100, fe_bounds_clearance)))"},
     {"fe_bounds_span",
-     "max(max(fe_bounds_west, 360 - fe_bounds_west), "
+     "max(max(fe_bounds_west, 36000 - fe_bounds_west), "
        .. "max(fe_bounds_lat_north, fe_bounds_lat_south))"},
-    {"fe_scale", "min(fe_bounds_scale0, 990000 / fe_bounds_span)"},
-    {"fe_xmin", floor_bound("-fe_bounds_west * fe_scale")},
-    {"fe_xmax", ceil_bound("(360 - fe_bounds_west) * fe_scale")},
-    {"fe_ymin", floor_bound("-fe_bounds_lat_north * fe_scale")},
-    {"fe_ymax", ceil_bound("fe_bounds_lat_south * fe_scale")},
+    {"fe_scale", "min(fe_bounds_scale0, 99000000 / fe_bounds_span)"},
+    {"fe_xmin", floor_bound("-fe_bounds_west * fe_scale / 100")},
+    {"fe_xmax", ceil_bound("(36000 - fe_bounds_west) * fe_scale / 100")},
+    {"fe_ymin", floor_bound("-fe_bounds_lat_north * fe_scale / 100")},
+    {"fe_ymax", ceil_bound("fe_bounds_lat_south * fe_scale / 100")},
   }
   local prototypes = {}
   for _, definition in ipairs(definitions) do

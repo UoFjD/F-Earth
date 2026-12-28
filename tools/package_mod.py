@@ -27,6 +27,7 @@ import numpy as np
 from PIL import Image
 
 import atlas_canals
+import atlas_starts
 import build_waterways
 import earth_source
 import emit_earth
@@ -58,7 +59,7 @@ COAST_REFERENCE_PROFILE = "coast-022"
 COAST_REFERENCE_VERSION = "0.2.2"
 COAST_WARP_NOISE_CALLS = 8
 ATLAS_PROFILE = "atlas"
-ATLAS_VERSION = "0.3.1"
+ATLAS_VERSION = "0.4.0"
 
 
 def sha256_file(path):
@@ -203,17 +204,22 @@ def write_deterministic_zip(entries, path):
 
 def _stage_atlas(build_root, root, atlas):
     atlas_dir = Path(root) / "atlas"
-    for name in ("atlas", "resources"):
-        output = "atlas.lua" if name == "atlas" else "atlas_resources.lua"
+    for name in ("data.lua", "control.lua"):
+        shutil.copyfile(atlas_dir / name, build_root / name)
+    for name in ("atlas", "resources", "start_menu", "start_bounds", "start_random"):
+        output = "atlas_resources.lua" if name == "resources" else name + ".lua"
         shutil.copyfile(atlas_dir / f"{name}.lua", build_root / "prototypes" / output)
+    for lang in ("en", "zh-CN"):
+        dest = build_root / "locale" / lang / "f-earth.cfg"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(atlas_starts.localise(atlas["catalog"], atlas_dir / "locale", lang),
+                        encoding="utf-8", newline="\n")
     generated_dir = build_root / "prototypes" / "generated"
     for name, content in sorted(atlas.get("generated", {}).items()):
         target = generated_dir / f"{name}.lua"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(
             str(content), encoding="utf-8", newline="\n")
-    with (build_root / "data.lua").open("a", encoding="utf-8", newline="\n") as handle:
-        handle.write('\nrequire("prototypes.atlas")\n')
 
 
 def _stage_and_write_archive(root, module_dir, model, out_dir, *,
@@ -226,7 +232,10 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
     version = (str(source_info["version"])
                if version is None else str(version))
     root_name = f"{name}_{version}"
-    module_files = collect_module_files(module_dir)
+    # Keep the old research profiles reproducible without installing their
+    # startup settings, coordinate schema or locale in the playable package.
+    module_files = (collect_module_files(module_dir) if atlas is None else
+                    [Path("info.json"), Path("prototypes/terrain.lua")])
     license_path = root / "LICENSE"
     notice_path = (root / "data-src/NOTICE-10m.md" if notice_path is None
                    else Path(notice_path))
@@ -246,6 +255,7 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
             (build_root / "info.json").write_text(
                 json.dumps(staged_info, indent=2, ensure_ascii=False) + "\n",
                 encoding="utf-8", newline="\n")
+        if rewrite_version and atlas is None:
             config_path = build_root / "prototypes" / "config.lua"
             if not config_path.is_file():
                 raise FileNotFoundError(
@@ -655,15 +665,21 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
     # Additional seeded noise in the hand-written Lua hooks: ridge gaps and two ore scales.
     hook_calls = 3
     atlas_terms = sum(info["terms"] for info in details.values()) + hook_calls
-    total = terms + coarse_count + COAST_WARP_NOISE_CALLS + atlas_terms
+    root = Path(repo_root) if repo_root is not None else REPO_ROOT
+    catalog = atlas_starts.catalog(root / "atlas" / "starts.json")
+    sites = sum(len(region["sites"]) for region in catalog["regions"])
+    windows = atlas_starts.land_windows(model["field"], rivers + canals)
+    generated["starts"] = atlas_starts.emit(catalog, windows)
+    # Count every fixed point and land square even though selection is map-constant.
+    total = terms + coarse_count + COAST_WARP_NOISE_CALLS + atlas_terms + sites + len(windows)
     if total >= 20000:
         raise ValueError("Atlas combined terms must be below 20000")
     report = _package_vector_model(
         model, out_dir, repo_root, profile=ATLAS_PROFILE, version=ATLAS_VERSION,
         bent=True, warp_noise_calls=COAST_WARP_NOISE_CALLS, optimized=True,
-        atlas={"generated": generated})
+        atlas={"generated": generated, "catalog": catalog})
     report.update(atlas=details, atlas_terms=atlas_terms, hook_noise_calls=hook_calls,
-                  combined_terms=total)
+                  start_sites=sites, land_windows=len(windows), combined_terms=total)
     return report
 
 
@@ -725,7 +741,7 @@ def _parse_args(argv=None):
                              "shoreline profile using 1:50m + 1:10m inputs), "
                              "coast (optional 0.2.3 native optimized shore "
                              "preview), coast-022 (0.2.2 reference), or "
-                             "atlas (default 0.3.1 rivers, canals, fords, climate, ridges and deposits)")
+                             "atlas (default 0.4.0 map menu, rivers, canals, fords, climate, ridges and deposits)")
     parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
                         help="M2 only: candidate ranking mode "
                              "(default: exact); rejected with --profile m1")

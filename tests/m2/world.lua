@@ -1,5 +1,6 @@
 -- QA only. Preserve one remote chunk each at a coast, inland and on the east edge.
 local windows = {{{-5540, -34848}, 3}, {{-5549, -8046}, 5}, {{82202, 0}, 3}}
+local strip_selectors = require("world_options").strip
 
 local function emit(key, value)
   log("FE_PROBE " .. key .. "=" .. tostring(value))
@@ -25,8 +26,33 @@ local function emit_world_fields(surface)
   end
 end
 
-local function is_expression_atlas()
-  return script.active_mods["f-earth"] == "0.4.0"
+local function is_expression_atlas(props)
+  return props.fe_atlas_active ~= nil and not props.fe_scale
+end
+
+-- Planet creation carries map-wide menu choices to every surface. Check what
+-- each surface actually evaluates, plus its final terrain and entity layout.
+local function check_other_planet(other, name, props)
+  assert(props.elevation == name .. "_elevation", "wrong generator: " .. name)
+  for key in pairs(props) do
+    if key:match("^fe_") then
+      assert(key:match("^fe_%d%d_"), "non-menu override on " .. name .. ": " .. key)
+    end
+  end
+  local flags = other.calculate_tile_properties({"fe_atlas_active", "fe_oom_enabled"},
+                                               {{0,0}, {200,120}})
+  for _, values in pairs(flags) do assert(values[1] == 0 and values[2] == 0) end
+  local tiles, entities = {}, {}
+  for y=-32,31 do
+    for x=-32,31 do tiles[#tiles+1] = other.get_tile(x,y).name end
+  end
+  for _, entity in pairs(other.find_entities_filtered{area={{-32,-32},{32,32}}}) do
+    local p = entity.position
+    local amount = entity.type == "resource" and entity.amount or 0
+    entities[#entities+1] = table.concat({entity.name,p.x,p.y,amount}, ",")
+  end
+  table.sort(entities)
+  helpers.write_file(name .. ".txt", table.concat(tiles, ",") .. "\n" .. table.concat(entities,"\n"), false)
 end
 
 script.on_init(function()
@@ -35,7 +61,7 @@ script.on_init(function()
   emit("engine", script.active_mods.base)
   emit("package", script.active_mods["f-earth"])
   emit("expansion", script.active_mods["space-age"] or "off")
-  local expression_atlas = is_expression_atlas()
+  local expression_atlas = is_expression_atlas(p)
   local atlas = p.fe_atlas_active ~= nil
   if expression_atlas then
     assert(p.fe_atlas_active == "fe_atlas_nauvis")
@@ -67,19 +93,23 @@ script.on_init(function()
     if script.active_mods["space-age"] then
       for _, name in ipairs({"vulcanus", "fulgora", "gleba", "aquilo"}) do
         local other = game.planets[name].create_surface()
+        if expression_atlas and strip_selectors then
+          -- Control sample only. Recreate exactly the same Nauvis world but
+          -- omit the inherited menu choices before generating this planet.
+          local m = other.map_gen_settings
+          for key in pairs(m.property_expression_names) do
+            if key:match("^fe_%d%d_") then m.property_expression_names[key] = nil end
+          end
+          other.map_gen_settings = m
+          assert(not other.map_gen_settings.property_expression_names.fe_01_layout)
+        end
         local props = other.map_gen_settings.property_expression_names or {}
         assert(not props.fe_base_elevation and not props.fe_scale)
         if atlas then
           assert(not props.fe_atlas_active)
         end
-        if expression_atlas then
-          assert(not props.fe_01_layout and not props.fe_02_scale)
-          assert(not props.fe_03_region and not props.fe_scale)
-          for key in pairs(props) do
-            assert(key:sub(1, 3) ~= "fe_", "F-Earth property leaked: " .. key)
-          end
-        end
         generate(other, {0, 0}, 1)
+        if expression_atlas then check_other_planet(other, name, props) end
         emit(name, other.get_tile(0, 0).name)
       end
     end
@@ -94,7 +124,7 @@ script.on_event(defines.events.on_tick, function(event)
   emit("loaded_version", script.active_mods["f-earth"])
   local s = game.surfaces.nauvis
   local props = s.map_gen_settings.property_expression_names
-  if is_expression_atlas() then
+  if is_expression_atlas(props) then
     assert(props.fe_atlas_active == "fe_atlas_nauvis")
     assert(props.fe_base_elevation == "fe_elevation_earth")
     for key, value in pairs(props) do

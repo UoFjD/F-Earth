@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from check_bounds import enable_space_age, vector_version
+from check_bounds import ATLAS_VERSION, enable_space_age, vector_version
 from run_headless_tests import (SCENARIOS, parse_markers, prepare_case,
                                 run_factorio, write_mod_settings)
 
@@ -19,7 +19,6 @@ CONTROL = {"spawn-preset": "tasmania", "scale": 450,
            "cut-mode": "pacific", "boundary-tile": "out-of-map"}
 CHANGED = {"spawn-preset": "london", "scale": 1200,
            "cut-mode": "atlantic", "boundary-tile": "deepwater"}
-EXPRESSION_VERSION = "0.4.0"
 NATIVE_TOL = 2e-5
 NATIVE_FIELDS = ("fe_01_layout", "fe_scale", "fe_lon0", "fe_lat0",
                  "fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax")
@@ -45,6 +44,15 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
+def other_planets(folder):
+    hashes = {}
+    for planet in PLANETS:
+        path = folder / "script-output" / f"{planet}.txt"
+        hashes[planet] = digest(path)
+        path.unlink()
+    return hashes
+
+
 def check_native_fields(info, expected, label):
     for name, want in expected.items():
         if name not in info:
@@ -53,12 +61,12 @@ def check_native_fields(info, expected, label):
             got = float(info[name])
         except (TypeError, ValueError) as exc:
             raise RuntimeError(f"{label}: non-numeric {name}") from exc
-        if abs(got - want) > NATIVE_TOL:
+        if not abs(got - want) <= NATIVE_TOL:
             raise RuntimeError(f"{label}: incorrect {name}: {got} != {want}")
 
 
 def snapshot(game, cfg, mods, save, settings, version, expected_fields=None):
-    if version == EXPRESSION_VERSION:
+    if version == ATLAS_VERSION:
         expected_fields = expected_fields or NATIVE_DEFAULT
     else:
         write_mod_settings(mods, {"f-earth-" + k: v for k, v in settings.items()})
@@ -67,7 +75,7 @@ def snapshot(game, cfg, mods, save, settings, version, expected_fields=None):
     evidence = parse_markers(output, "reload")
     if evidence.pop("loaded_version") != version:
         raise RuntimeError(f"Reload did not use F-Earth {version}")
-    if version == EXPRESSION_VERSION:
+    if version == ATLAS_VERSION:
         check_native_fields(evidence, expected_fields, "reload")
     else:
         for key, value in settings.items():
@@ -92,12 +100,30 @@ def snapshot(game, cfg, mods, save, settings, version, expected_fields=None):
 
 def verify(root, game, package, space_age):
     expected = vector_version(package)
-    expression_atlas = expected == EXPRESSION_VERSION
+    expression_atlas = expected == ATLAS_VERSION
     case, cfg, mods = prepare_case(root, "remote", game, package, {},
                                    Path(__file__).with_name("world.lua"))
     if space_age:
         enable_space_age(mods)
     result = dict(sha256=digest(package), package=expected, seed=42, presets={})
+    options = mods / "fe-probe_0.1.0/world_options.lua"
+    options.write_text("return {strip=false}")
+
+    def compare_planets(label, args):
+        # Changing Nauvis also changes which chunks were generated before the
+        # other planets. Control for that by varying only the inherited names.
+        actual = other_planets(case)
+        options.write_text("return {strip=true}")
+        try:
+            run_factorio(game, cfg, mods, ["--create", case / "variant.zip",
+                                          "--map-gen-seed", 42, *args], label)
+        finally:
+            options.write_text("return {strip=false}")
+        control = other_planets(case)
+        for planet in PLANETS:
+            if actual[planet] != control[planet]:
+                raise RuntimeError(f"{label}: native choices affected {planet}")
+        result.setdefault("other_planet_sha256", {})[label] = actual
     presets = PRESETS + ATLAS_PRESETS if expression_atlas else PRESETS
     for preset in presets:
         output = run_factorio(game, cfg, mods, [
@@ -119,6 +145,8 @@ def verify(root, game, package, space_age):
         result["expansion"] = info["expansion"]
         if space_age and preset not in EXEMPT:
             result["other_surfaces"] = {p: info[p] for p in PLANETS}
+            if expression_atlas and preset in ATLAS_PRESETS:
+                compare_planets(preset, ["--preset", preset])
 
     save = case / "default.zip"
     original = digest(save)
@@ -135,6 +163,8 @@ def verify(root, game, package, space_age):
         if info.get("package") != expected or (info.get("expansion") != "off") != space_age:
             raise RuntimeError("osaka: wrong mod set")
         check_native_fields(info, OSAKA, "osaka")
+        if space_age:
+            compare_planets("osaka", ["--map-gen-settings", gen])
         if digest(save) != original:
             raise RuntimeError("Custom map creation modified the source save")
         again = snapshot(game, cfg, mods, save, None, expected)

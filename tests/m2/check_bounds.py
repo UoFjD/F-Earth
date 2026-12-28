@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import sys
 import tempfile
@@ -14,7 +15,7 @@ from run_headless_tests import (  # noqa: E402
     parse_markers, prepare_case, run_factorio)
 
 BOUNDS_PROBE_LUA = HERE / "bounds.lua"
-ATLAS_VERSION = "0.3.1"
+ATLAS_VERSION = "0.4.0"
 BOUNDARY_MODES = ("out-of-map", "deepwater")
 ALLOWED_SETTING_KEYS = frozenset({
     "f-earth-cut-mode", "f-earth-custom-cut-lon", "f-earth-spawn-preset",
@@ -81,6 +82,40 @@ def _make_cases():
 
 
 CASES = _make_cases()
+
+
+def native_cases():
+    """Independent edge fixtures, including Fiji's safety margin and both clip directions."""
+    # Site, layout, requested scale, effective scale, half-open box.
+    rows = [
+        ("tasmania", "pacific", 450, 450, (-79799, 82202, -57546, 7704)),
+        ("tasmania", "atlantic", 450, 450, (-147299, 14702, -57546, 7704)),
+        ("fiji", "atlantic", 30, 30, (-10608, 192, -3085, 1266)),
+        ("lena_delta", "pacific", 30, 30, (-4693, 6108, -382, 3969)),
+        ("tasmania", "pacific", 90, 90, (-15960, 16441, -11510, 1541)),
+        ("amazon_river", "pacific", 150, 150, (-49503, 4497, -13167, 8583)),
+        ("osaka", "atlantic", 270, 270, (-85207, 11994, -13581, 25569)),
+        ("london", "atlantic", 450, 450, (-80798, 81203, -15075, 50175)),
+        ("tasmania", "pacific", 600, 600, (-106398, 109602, -76728, 10272)),
+        ("tasmania", "pacific", 900, 900, (-159597, 164403, -115092, 15408)),
+        ("tasmania", "pacific", 1800, 1800, (-319194, 328806, -230184, 30816)),
+        ("sao_paulo", "pacific", 2700, 2700, (-927045, 44955, -293085, 98415)),
+        ("london", "pacific", 5500, 990000 / 330.45, (-88530, 990000, -100364, 334045)),
+        ("tasmania", "pacific", 5500, 990000 / 182.67, (-961060, 990000, -693060, 92784)),
+    ]
+    catalog = json.loads((HERE.parents[1] / "atlas/starts.json").read_text())
+    sites = {s["id"]: (i, r["id"], s) for i, r in enumerate(catalog["regions"], 4)
+             for s in r["sites"]}
+    for name, layout, requested, actual, box in rows:
+        i, region, site = sites[name]
+        choices = {"fe_01_layout": f"fe_{layout}", "fe_02_scale": f"fe_scale_{requested}",
+                   "fe_03_region": f"fe_region_{region}", f"fe_{i:02d}_{region}": f"fe_start_{name}"}
+        key = f"{name}-{layout}-{requested}"
+        values = (site["lon"], site["lat"], actual, requested, *box)
+        yield dict(name=key, case=key, mode="out-of-map", options=choices, overrides={},
+                   expected=dict(zip(_EXPECTED_FIELDS, values, strict=True), oom_enabled=1))
+
+
 _PROP_MARKERS = (
     ("fe_lon0", "lon0"), ("fe_lat0", "lat0"), ("fe_scale", "scale"),
     ("fe_requested_scale", "requested_scale"), ("fe_xmin", "xmin"),
@@ -122,7 +157,7 @@ def vector_version(package):
     with ZipFile(package) as archive:
         meta = json.loads(archive.read(f"{package.stem}/info.json"))
     version = meta["version"]
-    if (meta["name"] != "f-earth" or version not in ("0.2.1", "0.2.2", "0.2.3", ATLAS_VERSION)
+    if (meta["name"] != "f-earth" or version not in ("0.2.1", "0.2.2", "0.2.3", "0.3.1", ATLAS_VERSION)
             or package.stem != f"f-earth_{version}"):
         raise ValueError(f"Expected a supported vector or Atlas archive, got {package.name}")
     return version
@@ -132,7 +167,9 @@ def validate_case(case, markers, *, space_age=False, expected_version="0.2.1"):
     if not isinstance(markers, dict):
         raise RuntimeError("probe markers must be a dictionary")
     label = f"{case['case']}:{case['mode']}"
-    missing = [key for key in _REQUIRED if key not in markers]
+    native = "options" in case
+    retired = {"fe_spawn_assist", "fe_use_oom"} if native else set()
+    missing = [key for key in _REQUIRED if key not in markers and key not in retired]
     if missing:
         raise RuntimeError(f"{label}: missing probe evidence {missing}")
     if markers.get("done") != "1":
@@ -173,16 +210,20 @@ def validate_case(case, markers, *, space_age=False, expected_version="0.2.1"):
         observed_bounds[key] = got
     properties = {}
     for marker, field in _PROP_MARKERS:
+        if marker in retired:
+            continue
         got = _number(markers, marker, label)
         want = float(expected[field])
-        if not _close(got, want):
+        # Calculated noise constants are float32. Tile boundaries above stay exact.
+        close = math.isclose(got, want, abs_tol=2e-5, rel_tol=2e-7) if native else _close(got, want)
+        if not close:
             raise RuntimeError(
                 f"{label}: saved property {marker}: {got} != {want}")
         properties[marker] = got
     return {
         "case": case["case"],
         "mode": case["mode"],
-        "settings": dict(case["overrides"]),
+        "settings": dict(case.get("options", case["overrides"])),
         "observed": {
             "properties": properties,
             "bounds": observed_bounds,
@@ -213,8 +254,13 @@ def _run_case(root, case, game, zip_path, space_age, expected_version):
     if space_age:
         enable_space_age(mods)
     save = directory / "world.zip"
+    args = []
+    if "options" in case:
+        options = directory / "native.json"
+        options.write_text(json.dumps({"property_expression_names":case["options"]}))
+        args = ["--map-gen-settings", options]
     run_factorio(game, config, mods, [
-        "--create", str(save), "--map-gen-seed", "42",
+        "--create", str(save), "--map-gen-seed", "42", *args,
     ], f"{case['name']}:create")
     if not save.is_file() or save.stat().st_size == 0:
         raise RuntimeError(f"{case['name']}: create wrote no save")
@@ -240,8 +286,10 @@ def run_suite(game, zip_path, cases=None, *, space_age=False):
         raise FileNotFoundError("Factorio binary not found")
     if not zip_path.is_file():
         raise FileNotFoundError(f"mod zip not found: {zip_path}")
-    case_list = list(CASES if cases is None else cases)
     expected_version = vector_version(zip_path)
+    if cases is None:
+        cases = native_cases() if expected_version == ATLAS_VERSION else CASES
+    case_list = list(cases)
     results, engine_version = {}, None
     with tempfile.TemporaryDirectory(prefix="f-earth-bounds-") as work:
         for case in case_list:

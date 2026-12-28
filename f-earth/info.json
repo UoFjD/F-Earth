@@ -7,5 +7,5 @@
   "dependencies": [
     "base >= 2.1.24"
   ],
-  "description": "Play Factorio on a continuous 360-degree Earth map with selectable spawn locations, cut modes, latitude limits and map scales."
+  "description": "Play Factorio on a 360-degree Earth map with selectable layouts, starting locations and map scales."
 }

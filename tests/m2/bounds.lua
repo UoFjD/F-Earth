@@ -30,8 +30,17 @@ local function sample()
   local prop_keys = {
     "fe_lon0", "fe_lat0", "fe_scale", "fe_requested_scale",
     "fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax",
-    "fe_use_oom", "fe_oom_enabled", "fe_spawn_assist",
+    "fe_oom_enabled",
   }
+  local native = props.fe_atlas_active and not props.fe_scale
+  if native then
+    local values = surface.calculate_tile_properties(prop_keys, {{0,0}})
+    props = {}
+    for _, key in ipairs(prop_keys) do props[key] = values[key][1] end
+  else
+    prop_keys[#prop_keys+1] = "fe_use_oom"
+    prop_keys[#prop_keys+1] = "fe_spawn_assist"
+  end
   for _, key in ipairs(prop_keys) do
     local value = props[key]
     if value == nil then
@@ -86,7 +95,7 @@ local function sample()
     end
   end
 
-  local use_oom = tonumber(props["fe_use_oom"]) or 0
+  local use_oom = native and 1 or tonumber(props["fe_use_oom"]) or 0
   local oom_enabled = tonumber(props["fe_oom_enabled"]) or -1
   if ((use_oom > 0.5) and 1 or 0) ~= ((oom_enabled > 0.5) and 1 or 0) then
     fail("oom_mode_mismatch")

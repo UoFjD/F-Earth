@@ -25,7 +25,7 @@ if prior == "" then prior = "-inf" end
 shallow.autoplace.probability_expression =
   "if(fe_atlas_active * (fe_d_box > 1) * (fe_earth_fine > 0)"
   .. " * (elevation < 0) * (fe_ford_mask > 0)"
-  .. " * ((fe_spawn_assist < 0.5) + (fe_spawn_dist > 185)), 10000, " .. prior .. ")"
+  .. " * (fe_spawn_dist > 185), 10000, " .. prior .. ")"
 map_gen.autoplace_settings.tile.settings["water-shallow"] = {}
 
 local function bind(key, expression)

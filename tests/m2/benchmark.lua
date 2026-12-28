@@ -1,7 +1,7 @@
 -- Same sites and log markers as M0. Wrap longitudes into the active Pacific cut.
 local sites = {{151.2,-33.86},{139.76,35.68},{106.83,-6.1},{-82.37,23.12},
                {135,-25},{-150,-20},{130.4,33.6},{18.9,69.7}}
-local before
+local before, bounds
 local function read_bounds(s)
   local props = s.map_gen_settings.property_expression_names
   local names = {"fe_scale", "fe_lon0", "fe_lat0",

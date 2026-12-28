@@ -200,7 +200,7 @@ local function register(data, catalog)
     presets[name] = {
       order = base_order .. "-" .. suffix,
       basic_settings = {
-        property_expression_names = {fe_01_layout = layout},
+        property_expression_names = {fe_01_layout = layout, elevation = "fe_elevation_earth"},
       },
     }
   end

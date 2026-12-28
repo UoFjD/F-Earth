@@ -1,16 +1,6 @@
--- Native F-Earth terrain, boundary, spawn assist and entity mask prototypes.
--- Pure data-stage module: callers provide the data table, generated model and
--- bounds.compute(settings.startup) result.
-
-local config = require("prototypes.config")
+-- Shared terrain. The profile owns the map-constant coordinate expressions.
 
 local terrain = {}
-
-local PARAM_KEYS = {
-  "fe_lon0", "fe_lat0", "fe_scale",
-  "fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax",
-  "fe_use_oom", "fe_spawn_assist",
-}
 
 local function fmt_num(value)
   return string.format("%.17g", value)
@@ -30,7 +20,7 @@ local function mark_explicit_elevation_presets(data)
           local basic = preset.basic_settings
           local props = type(basic) == "table"
             and basic.property_expression_names
-          if type(props) == "table" and props.elevation ~= nil then
+          if type(props) == "table" and props.elevation ~= nil and props.elevation ~= "fe_elevation_earth" then
             props.fe_earth_exempt = "1"
             if props.starting_resources_lake_mask == nil then
               props.starting_resources_lake_mask = "fe_original_lake_mask"
@@ -42,17 +32,7 @@ local function mark_explicit_elevation_presets(data)
   end
 end
 
-local function requested_scale_value()
-  if type(settings) == "table" and type(settings.startup) == "table" then
-    local entry = settings.startup["f-earth-scale"]
-    if type(entry) == "table" and type(entry.value) == "number" then
-      return entry.value
-    end
-  end
-  return config.defaults["f-earth-scale"]
-end
-
-function terrain.apply(data, earth, params)
+function terrain.apply(data, earth)
   local noise = data.raw["noise-expression"]
   local planet = data.raw.planet.nauvis
   local map_gen = planet.map_gen_settings
@@ -81,19 +61,9 @@ function terrain.apply(data, earth, params)
   local old_elevation = noise.elevation.expression
   local old_mask = noise.starting_resources_lake_mask.expression
 
-  -- The 9 saved world parameters are precise numeric strings in planet props.
-  for _, key in ipairs(PARAM_KEYS) do
-    local value = fmt_num(params[key])
-    extend_noise(key, value)
-    props[key] = value
-  end
-
   extend_noise("fe_oom_enabled", "0")
   extend_noise("fe_earth_exempt", "0")
-  props.fe_oom_enabled = fmt_num(params.fe_use_oom)
-  local requested_scale = requested_scale_value()
-  extend_noise("fe_requested_scale", fmt_num(requested_scale))
-  props.fe_requested_scale = fmt_num(requested_scale)
+  props.fe_oom_enabled = "1"
 
   -- Indirect elevation and entity-mask hooks preserve explicit map presets.
   extend_noise("fe_base_elevation", old_elevation)
@@ -190,21 +160,16 @@ function terrain.apply(data, earth, params)
   extend_noise("fe_spawn_assisted_elevation",
     "if(fe_pond_dist < 9, min(max(fe_natural_elevation, fe_spawn_floor), "
       .. "fe_pond_depth), max(fe_natural_elevation, fe_spawn_floor))")
-  extend_noise("fe_elevation_composed",
-    "if(fe_spawn_assist > 0.5, fe_spawn_assisted_elevation, "
-      .. "fe_natural_elevation)")
+  extend_noise("fe_elevation_composed", "fe_spawn_assisted_elevation")
   extend_noise("fe_elevation_earth",
-    "if(fe_d_box < 0, -50, if((fe_use_oom < 0.5) * (fe_d_box < 2), "
-      .. "-1.2, max(-30, fe_elevation_composed)))",
+    "if(fe_d_box < 0, -50, max(-30, fe_elevation_composed))",
     nil, { intended_property = "elevation" })
 
   extend_noise("fe_coarse_land",
     "clamp(fe_earth_coarse * 2.5, 0, 1)")
   extend_noise("fe_spawn_floor_mask", "clamp(fe_spawn_floor, 0, 1)")
   extend_noise("fe_earth_mask",
-    "if(fe_spawn_assist > 0.5, if(fe_pond_dist < 9, 0, "
-      .. "clamp(max(fe_coarse_land, fe_spawn_floor_mask), 0, 1)), "
-      .. "fe_coarse_land)")
+    "if(fe_pond_dist < 9, 0, clamp(max(fe_coarse_land, fe_spawn_floor_mask), 0, 1))")
   extend_noise("fe_starting_lake_mask",
     "if(fe_d_box < 0, 0, fe_earth_mask)")
 

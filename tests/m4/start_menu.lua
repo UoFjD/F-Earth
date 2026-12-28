@@ -51,14 +51,15 @@ end
 
 local function eval_expression(prototypes, values, expression)
   local defaults = {fe_seed_fraction = 0, fe_land_lon = 0, fe_land_lat = 0}
-  local function evaluate(name, seen)
+  local eval_text
+  local function evaluate(name)
     if values[name] ~= nil then return values[name] end
     if defaults[name] ~= nil then return defaults[name] end
     local prototype = prototypes[name]
     assert(prototype, "missing expression " .. tostring(name))
-    return eval_text(prototype.expression, seen)
+    return eval_text(prototype.expression)
   end
-  function eval_text(text, seen)
+  function eval_text(text)
     local code = text:gsub("if%(", "__if(")
     local chunk = assert(loadstring("return " .. code))
     local environment = {}
@@ -278,13 +279,7 @@ for name, layout in pairs({["f-earth-pacific"] = "fe_pacific",
      name .. " directly after default")
   local names = preset.basic_settings.property_expression_names
   ok(names.fe_01_layout == layout, name .. " layout")
-  ok(names.elevation == nil, name .. " no explicit elevation")
-  local count = 0
-  for key in pairs(names) do
-    count = count + 1
-    ok(key == "fe_01_layout", name .. " extra property " .. key)
-  end
-  ok(count == 1, name .. " property count")
+  ok(names.elevation == "fe_elevation_earth", name .. " must show the actual earth generator")
   for key in pairs(preset) do
     ok(key == "order" or key == "basic_settings",
        name .. " extra preset field " .. key)

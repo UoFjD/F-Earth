@@ -1,0 +1,6 @@
+local catalog = require("prototypes.generated.starts")
+require("prototypes.start_random")(data, catalog.land)
+require("prototypes.start_menu")(data, catalog)
+require("prototypes.start_bounds")(data)
+require("prototypes.terrain").apply(data, require("prototypes.generated.earth"))
+require("prototypes.atlas")

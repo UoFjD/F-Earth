@@ -127,6 +127,7 @@ end
 local function outputs(lon0, lat0, layout, scale)
   local inputs = {
     fe_lon0 = lon0, fe_lat0 = lat0,
+    fe_start_index = math.abs(lon0 * 100 - math.floor(lon0 * 100 + 0.5)) < 1e-9 and 1 or 0,
     fe_01_layout = layout, fe_requested_scale = scale,
   }
   return {
