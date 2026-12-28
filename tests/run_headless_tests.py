@@ -80,7 +80,7 @@ def _encode_value(value):
             out.extend(_encode_value(item))
         return bytes(out)
     if isinstance(value, bool):
-        raise TypeError("boolean mod settings are not needed by this probe")
+        return bytes((1, 0, int(value)))
     if isinstance(value, int):
         value = float(value)
     if isinstance(value, float):

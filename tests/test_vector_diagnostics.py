@@ -7,6 +7,7 @@ import numpy as np
 import shapely as sh
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "m2"))
+from check_alerts import ALERTS, connection, lost_channels, window
 from check_vector import scanlines
 from check_routes import minimum_fill
 import vector_coast
@@ -29,6 +30,43 @@ class VectorDiagnosticTests(unittest.TestCase):
         self.assertFalse(scanlines([], width).any())
         with self.assertRaises(ValueError):
             scanlines([(0., -40., 18., 43.)], width)
+
+    def test_water_alerts_exclude_detours_on_padding_and_diagonals(self):
+        mask = np.zeros((9, 12), dtype=bool)
+        mask[1:-1, 5] = True
+        ends = [(2, 3), (8, 3)]
+        self.assertEqual(connection(mask, ends), "open")
+        self.assertEqual(connection(mask[1:-1], ends), "separated")
+        mask[4, 5] = False
+        self.assertEqual(connection(mask[1:-1], ends), "open")
+        mask[4, 2] = True
+        self.assertEqual(connection(mask[1:-1], ends), "land_at_endpoint")
+        self.assertEqual(connection(np.eye(2, dtype=bool), [(1, 0), (0, 1)]),
+                         "separated")
+
+    def test_alerts_stay_within_chunk_coverage_at_both_scales(self):
+        for scale in (270, 450):
+            for alert in ALERTS:
+                x, y, w, h, crop, ends = window(alert, scale)
+                self.assertTrue(all(not n % 32 for n in (x, y, w, h)))
+                for bounds, size in zip(crop, (h, w)):
+                    self.assertTrue(0 <= bounds.start < bounds.stop <= size)
+                for col, row in ends:
+                    self.assertTrue(0 <= row < crop[0].stop - crop[0].start)
+                    self.assertTrue(0 <= col < crop[1].stop - crop[1].start)
+
+    def test_one_alert_can_cover_two_distinct_waterways(self):
+        actual = np.ones((9, 12), dtype=bool)
+        actual[:, :2] = actual[:, -2:] = False
+        reference = actual.copy()
+        reference[2, :] = reference[6, :] = False
+        ends = [(1, 4), (10, 4)]
+        self.assertEqual(lost_channels(reference, actual, ends), 2)
+        self.assertEqual(lost_channels(reference, reference, ends), 0)
+        reference[2, 4] = True
+        self.assertEqual(lost_channels(reference, actual, ends), 1)
+        reference[6, 4] = True
+        self.assertEqual(lost_channels(reference, actual, ends), 0)
 
     def test_fill_cost_does_not_reward_a_missing_shore(self):
         dry = np.ones((13, 20), dtype=bool)

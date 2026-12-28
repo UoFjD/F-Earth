@@ -54,27 +54,27 @@ def layers(path):
         yield source.load_polygons(source.verify_source(archive, name, layer), name)
 
 
-def ground_truth(x, y, land, lakes):
-    lon = ((LON0 + (x - .5) / SCALE + 180) % 360) - 180
-    lat = LAT0 - (y - .5) / SCALE
-    transform = from_origin(lon, lat, 1 / SCALE, 1 / SCALE)
+def ground_truth(x, y, land, lakes, *, scale=SCALE, width=WIDTH, height=HEIGHT):
+    lon = ((LON0 + (x - .5) / scale + 180) % 360) - 180
+    lat = LAT0 - (y - .5) / scale
+    transform = from_origin(lon, lat, 1 / scale, 1 / scale)
 
     def burn(polys):
-        return rasterize(((p, 1) for p in polys), out_shape=(HEIGHT, WIDTH),
+        return rasterize(((p, 1) for p in polys), out_shape=(height, width),
                          transform=transform, dtype="uint8").astype(bool)
 
     return burn(land) & ~burn(lakes)
 
 
-def read_mask(path):
-    result = np.zeros((HEIGHT, WIDTH), dtype=bool)
+def read_mask(path, *, width=WIDTH, height=HEIGHT):
+    result = np.zeros((height, width), dtype=bool)
     lines = path.read_text().splitlines()
-    if len(lines) != HEIGHT:
+    if len(lines) != height:
         raise ValueError("Incomplete sample")
     for row, line in enumerate(lines):
         if line:
             endpoints = list(map(int, line.split(",")))
-            if any(x < 0 or x > WIDTH for x in endpoints) or any(
+            if any(x < 0 or x > width for x in endpoints) or any(
                     x >= y for x, y in zip(endpoints, endpoints[1:])):
                 raise ValueError("Invalid run endpoints")
             for a, b in zip(endpoints[::2], endpoints[1::2], strict=True):

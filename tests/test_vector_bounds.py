@@ -17,6 +17,7 @@ def markers_for(case, space_age=0):
         "fe_requested_scale": str(e["requested_scale"]),
         "fe_xmin": str(e["xmin"]), "fe_xmax": str(e["xmax"]),
         "fe_ymin": str(e["ymin"]), "fe_ymax": str(e["ymax"]),
+        "fe_spawn_assist": str(e["spawn_assist"]),
         "fe_use_oom": str(e["use_oom"]),
         "fe_oom_enabled": str(e["oom_enabled"]),
         "sample_xmin": str(int(e["xmin"])),
@@ -38,7 +39,8 @@ def case_named(name, mode):
 class VectorBoundsTests(unittest.TestCase):
     def test_case_settings_and_fixtures(self):
         required = {"tas450", "tas5400", "lon450", "pearl1000",
-                    "newyork", "clamp", "sym5500"}
+                    "newyork", "clamp", "sym5500",
+                    "polar-north", "polar-south"}
         pairs = {(item["case"], item["mode"]) for item in check_bounds.CASES}
         self.assertEqual(
             pairs, {(name, mode) for name in required
@@ -60,6 +62,11 @@ class VectorBoundsTests(unittest.TestCase):
         self.assertEqual(newyork["overrides"]["f-earth-cut-mode"], "custom")
         self.assertEqual(newyork["overrides"]["f-earth-custom-cut-lon"], 60.0)
         self.assertEqual(newyork["overrides"]["f-earth-lat-south"], -90.0)
+        for name, flag, scale in (("polar-south", False, 30), ("polar-north", True, 38.4)):
+            case = case_named(name, "deepwater")
+            self.assertIs(case["overrides"]["f-earth-spawn-assist"], flag)
+            self.assertEqual(case["expected"]["scale"], scale)
+            self.assertEqual(case["expected"]["spawn_assist"], int(flag))
         sym = case_named("sym5500", "deepwater")
         self.assertEqual(sym["overrides"]["f-earth-cut-mode"], "auto-symmetric")
         self.assertEqual(sym["expected"]["scale"], 5500.0)
@@ -68,7 +75,7 @@ class VectorBoundsTests(unittest.TestCase):
         case = case_named("tas450", "out-of-map")
         markers = markers_for(case)
         output = "\n".join(
-            ["noise", f"FE_PROBE ignored=1"]
+            ["noise", "FE_PROBE ignored=1"]
             + [f"FE_PROBE {key}={value}" for key, value in markers.items()])
         parsed = check_bounds.parse_probe_output(output)
         evidence = check_bounds.validate_case(case, parsed)
@@ -90,6 +97,7 @@ class VectorBoundsTests(unittest.TestCase):
             ("sample_xmax", str(int(base["sample_xmax"]) + 1), "wrong bounds"),
             ("fe_scale", "1001", "saved property fe_scale"),
             ("fe_use_oom", "1", "saved property fe_use_oom"),
+            ("fe_spawn_assist", "0", "saved property fe_spawn_assist"),
             ("fe_oom_enabled", "1", "saved property fe_oom_enabled"),
             ("inside", "200", "exact 96 inside"),
             ("inside", "-1", "exact 96 inside"),
@@ -106,6 +114,13 @@ class VectorBoundsTests(unittest.TestCase):
             with self.subTest(key=key, value=value):
                 with self.assertRaisesRegex(RuntimeError, message):
                     check_bounds.validate_case(case, mutated)
+
+    def test_total_count_alone_cannot_prove_exterior_coverage(self):
+        case = case_named("tas450", "out-of-map")
+        for inner in (200, -1, 95):
+            markers = dict(markers_for(case), inside=str(inner), outside=str(200 - inner))
+            with self.assertRaisesRegex(RuntimeError, "exact 96 inside"):
+                check_bounds.validate_case(case, markers)
 
     def test_missing_incomplete_evidence_and_space_age_marker(self):
         case = case_named("lon450", "out-of-map")

@@ -5,7 +5,7 @@ script.on_event(defines.events.on_tick, function(event)
   if not r then return end
   local surface = game.surfaces.nauvis
   local props = surface.map_gen_settings.property_expression_names
-  assert(tonumber(props.fe_scale) == 270)
+  assert(tonumber(props.fe_scale) == (r.scale or 270))
   assert(math.abs(tonumber(props.fe_lon0) - 147.33) < 1e-6)
   assert(math.abs(tonumber(props.fe_lat0) + 42.88) < 1e-6)
   for y = r.y, r.y + r.h - 1, 32 do

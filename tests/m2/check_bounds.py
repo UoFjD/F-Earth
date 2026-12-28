@@ -37,6 +37,13 @@ _CASE_TABLE = (
     ("clamp", "london", 5500.0, "pacific", {},
      (-0.45, 51.5, 990000.0 / 330.45, 5500.0,
       -88530.0, 990000.0, -100364.0, 334045.0)),
+    # Directly on the cut. North needs the safety margin, south disables it.
+    ("polar-north", "custom", 30.0, "pacific",
+     {"spawn-lat": 85.0, "spawn-lon": -30.0, "spawn-assist": True},
+     (-30.0, 85.0, 38.4, 30.0, -192, 13632, -192, 5568)),
+    ("polar-south", "custom", 30.0, "pacific",
+     {"spawn-lat": -85.0, "spawn-lon": -30.0, "spawn-assist": False},
+     (-30.0, -85.0, 30.0, 30.0, -15, 10785, -5100, 30)),
     ("sym5500", "tasmania", 5500.0, "auto-symmetric", {},
      (147.33, -42.88, 5500.0, 5500.0, -990000.0, 990000.0, -703340.0, 94160.0)),
 )
@@ -56,7 +63,8 @@ def _make_cases():
         }
         for key, value in extra.items():
             base["f-earth-" + key] = value
-        expected = dict(zip(_EXPECTED_FIELDS, values))
+        expected = dict(zip(_EXPECTED_FIELDS, values, strict=True))
+        expected["spawn_assist"] = int(extra.get("spawn-assist", True))
         for mode in BOUNDARY_MODES:
             overrides = dict(base)
             overrides["f-earth-boundary-tile"] = mode
@@ -75,6 +83,7 @@ _PROP_MARKERS = (
     ("fe_lon0", "lon0"), ("fe_lat0", "lat0"), ("fe_scale", "scale"),
     ("fe_requested_scale", "requested_scale"), ("fe_xmin", "xmin"),
     ("fe_xmax", "xmax"), ("fe_ymin", "ymin"), ("fe_ymax", "ymax"),
+    ("fe_spawn_assist", "spawn_assist"),
     ("fe_use_oom", "use_oom"), ("fe_oom_enabled", "oom_enabled"),
 )
 _REQUIRED = tuple(key for key, _ in _PROP_MARKERS) + (
@@ -225,7 +234,7 @@ def run_suite(game, zip_path, cases=None, *, space_age=False):
             results[f"{case['case']}:{case['mode']}"] = evidence
             engine_version = evidence["observed"]["engine_version"]
     return {
-        "zip": str(zip_path),
+        "zip": zip_path.name,
         "sha256": _sha256(zip_path),
         "engine_version": engine_version,
         "space_age": bool(space_age),

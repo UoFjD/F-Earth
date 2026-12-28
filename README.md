@@ -1,9 +1,8 @@
-# F-Earth（M1 Alpha / M2 矢量实验版）
+# F-Earth · 原生矢量地球
 
-F-Earth 是一个 Factorio 2.1 地球地图模组，在默认 `nauvis` 上生成连续的
-360° 全球等距圆柱地球地图，并将出生点对齐到世界原点 `(0, 0)`。默认构建为
-`0.1.0` M1 Alpha，新地图可试用 [原生矢量海岸 0.2.1](#原生矢量海岸-021)。
-[混合模型 0.2.0](#m2-混合模型-020) 保留离线神经网络和逐项精算两种方案。
+F-Earth 在 Factorio 2.1 的默认 `nauvis` 上生成一张覆盖 360° 经度的地球地图，将所选出生点对齐世界原点。后续开发和新地图验收采用 **[原生矢量海岸 0.2.1](#原生矢量海岸-021)**。当前处于 M2 地理验收和 M3 核心回归阶段。详见[规格差距](docs/ryugi/specs/2026-12-27-f-earth-design.md#9-分阶段实施路线图与规格差距)和[矢量版验收记录](docs/research/vector-verification.md)。
+
+构建时显式指定 `--profile vector`。省略参数仍生成 M1 0.1.0，便于复现旧包。混合模型 0.2.0 保留为离线算法对照。
 
 ## 原生矢量海岸 0.2.1
 
@@ -17,7 +16,7 @@ F-Earth 是一个 Factorio 2.1 地球地图模组，在默认 `nauvis` 上生成
 python tools/package_mod.py --data data-src/cache --profile vector --out-dir dist/vector
 ```
 
-## M1 安装与开局
+## M1 安装与开局（旧版）
 
 将 `dist/f-earth_0.1.0.zip` 原样复制到 Factorio 的 `mods` 目录，无需解压。
 启用 F-Earth 并重启游戏，在默认 Nauvis 地图上新开存档。源码目录缺少构建时生成的地理模型。
@@ -52,21 +51,15 @@ python tools/package_mod.py --data data-src/cache --profile m2 --base-terms 9500
 
 1. Build the deterministic mod zip with Python 3.13 and the pinned requirements
    in `tools/requirements.txt` (Fiona, Shapely, Rasterio, NumPy, SciPy, Pillow).
-2. Place approved `ne_10m_land.zip` and `ne_10m_lakes.zip` in a data directory,
-   or let the package command fetch missing layers explicitly with `--fetch`
-   (SHA-256 verified, never silently overwriting mismatches).
-3. Run `python tools/package_mod.py --data DIR --out-dir dist` from the repository
-   root, optionally adding `--fetch`.
-4. Install `dist/f-earth_0.1.0.zip` directly into your Factorio `mods`
-   directory **without extracting it**, enable F-Earth in the Mods menu, and
-   start a **fresh** game on Nauvis. Changes to startup settings apply to new
-   worlds. Keep spawn assistance enabled for your first game. Deep ocean
-   starts can run short of stone before you reach other land.
-
-For the 0.2.1 vector build, add `--profile vector`, use `--out-dir dist/vector`
-and add `--fetch` once to retrieve any missing 1:50m and 1:10m layers. The
-0.2.0 hybrid builds use `--profile m2`. Install one package at a time and use
-a fresh map for each model.
+2. For the current vector build, run
+   `python tools/package_mod.py --data data-src/cache --profile vector --out-dir dist/vector --fetch`.
+   This retrieves only missing 1:50m and 1:10m land and lake files and verifies SHA-256.
+   Omit `--fetch` for offline builds.
+3. Install `dist/vector/f-earth_0.2.1.zip` directly into the Factorio `mods` directory.
+   Enable F-Earth and start a new map on Nauvis. Install one version at a time.
+   Keep the original package for older saves. Omitting `--profile` builds M1 0.1.0.
+4. See the [vector checks](docs/research/vector-verification.md) for tested engines,
+   terrain limitations and the same-version save test. Rivers and canals are pending.
 
 ## M1 默认值与当前范围
 
@@ -82,7 +75,7 @@ a fresh map for each model.
   自身地形与起始矿掩码。
 - 地图原点、11 个 `fe_*` 世界参数和请求尺度随新存档保存。
 
-## 复现构建
+## 复现构建（M1 兼容包）
 
 所有命令均在仓库根目录执行。依赖版本锁定在 `tools/requirements.txt`，其中
 Pillow 用于离线生成 144×144 缩略图。
@@ -104,7 +97,7 @@ OPENBLAS_NUM_THREADS=1 python tools/package_mod.py --data data-src/cache --out-d
 `prototypes/generated/earth.lua`、`LICENSE`、`NOTICE.md` 与 `thumbnail.png`。
 终端会打印 zip 路径、版本、项数、分类一致率、zip SHA-256 与模型 digest。
 
-## 验证安装包
+## 验证安装包（M1 兼容包）
 
 ```bash
 python -B -m unittest discover -s tests -p "test_earth_source.py" -v
@@ -139,5 +132,5 @@ python3 -B tests/run_crossing.py --game /path/to/factorio --zip dist/f-earth_0.1
 ## 许可与致谢
 
 项目代码采用 `GPL-3.0-or-later`，完整许可文本见 `LICENSE`。Natural Earth
-数据为公共领域。架构参考与数据版本见 [NOTICE](NOTICE.md)，后续目标见
+数据为公共领域。来源与致谢见[矢量版说明](data-src/NOTICE-50m.md)和[旧版说明](NOTICE.md)，后续目标见
 [设计书](docs/ryugi/specs/2026-12-27-f-earth-design.md)。

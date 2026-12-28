@@ -33,7 +33,7 @@ local function sample()
   local prop_keys = {
     "fe_lon0", "fe_lat0", "fe_scale", "fe_requested_scale",
     "fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax",
-    "fe_use_oom", "fe_oom_enabled",
+    "fe_use_oom", "fe_oom_enabled", "fe_spawn_assist",
   }
   for _, key in ipairs(prop_keys) do
     local value = props[key]
