@@ -1,0 +1,18 @@
+{
+  "dataset": "Natural Earth Physical Vectors 1:10m",
+  "terms_url": "https://www.naturalearthdata.com/about/terms-of-use/",
+  "layers": {
+    "land": {
+      "version": "5.1.1",
+      "url": "https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_land.zip",
+      "filename": "ne_10m_land.zip",
+      "sha256": "e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc"
+    },
+    "lakes": {
+      "version": "5.0.0",
+      "url": "https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_lakes.zip",
+      "filename": "ne_10m_lakes.zip",
+      "sha256": "0803a06f9c3cb4671d89b68c48b142aad9366ba40f665245e12a913fbc61722a"
+    }
+  }
+}
