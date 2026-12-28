@@ -10,23 +10,49 @@ local function generate(surface, center, radius)
   surface.force_generate_chunk_requests()
 end
 
+local WORLD_FIELDS = {"fe_01_layout", "fe_scale", "fe_lon0", "fe_lat0",
+                      "fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax"}
+local WORLD_FIELD_SET = {}
+for _, name in ipairs(WORLD_FIELDS) do WORLD_FIELD_SET[name] = true end
+
+local function emit_world_fields(surface)
+  local values = surface.calculate_tile_properties(WORLD_FIELDS, {{0, 0}})
+  for _, name in ipairs(WORLD_FIELDS) do
+    local value = values[name] and values[name][1]
+    assert(type(value) == "number" and value == value and math.abs(value) < math.huge,
+           "missing world field " .. name)
+    emit(name, string.format("%.17g", value))
+  end
+end
+
+local function is_expression_atlas()
+  return script.active_mods["f-earth"] == "0.4.0"
+end
+
 script.on_init(function()
   local s = game.surfaces.nauvis
   local p = s.map_gen_settings.property_expression_names
   emit("engine", script.active_mods.base)
   emit("package", script.active_mods["f-earth"])
   emit("expansion", script.active_mods["space-age"] or "off")
+  local expression_atlas = is_expression_atlas()
   local atlas = p.fe_atlas_active ~= nil
+  if expression_atlas then
+    assert(p.fe_atlas_active == "fe_atlas_nauvis")
+    emit_world_fields(s)
+  end
+  local exempt = p.elevation ~= nil and p.elevation ~= "fe_elevation_earth"
   if atlas then
     local active = s.calculate_tile_properties({"fe_atlas_active"},{{0,0}})
-    assert(active.fe_atlas_active[1] == (p.elevation and 0 or 1))
+    assert(active.fe_atlas_active[1] == (exempt and 0 or 1))
   end
-  if p.elevation then
+  if exempt then
     assert(p.fe_earth_exempt == "1")
     assert(p.starting_resources_lake_mask == "fe_original_lake_mask")
     emit("elevation", p.elevation)
   else
     assert(tonumber(p.fe_earth_exempt or 0) == 0)
+    if p.elevation ~= nil then assert(p.elevation == "fe_elevation_earth") end
     assert(p.fe_base_elevation == "fe_elevation_earth")
     assert(p.fe_base_lake_mask == "fe_starting_lake_mask")
     local points = {{5000, -2000}}
@@ -46,6 +72,13 @@ script.on_init(function()
         if atlas then
           assert(not props.fe_atlas_active)
         end
+        if expression_atlas then
+          assert(not props.fe_01_layout and not props.fe_02_scale)
+          assert(not props.fe_03_region and not props.fe_scale)
+          for key in pairs(props) do
+            assert(key:sub(1, 3) ~= "fe_", "F-Earth property leaked: " .. key)
+          end
+        end
         generate(other, {0, 0}, 1)
         emit(name, other.get_tile(0, 0).name)
       end
@@ -61,11 +94,22 @@ script.on_event(defines.events.on_tick, function(event)
   emit("loaded_version", script.active_mods["f-earth"])
   local s = game.surfaces.nauvis
   local props = s.map_gen_settings.property_expression_names
-  for key, value in pairs(props) do
-    if key:sub(1, 3) == "fe_" then emit(key, value) end
-  end
-  for _, key in ipairs({"spawn-preset", "scale", "cut-mode", "boundary-tile"}) do
-    emit("startup_" .. key, settings.startup["f-earth-" .. key].value)
+  if is_expression_atlas() then
+    assert(props.fe_atlas_active == "fe_atlas_nauvis")
+    assert(props.fe_base_elevation == "fe_elevation_earth")
+    for key, value in pairs(props) do
+      if key:sub(1, 3) == "fe_" and not WORLD_FIELD_SET[key] then
+        emit(key, value)
+      end
+    end
+    emit_world_fields(s)
+  else
+    for key, value in pairs(props) do
+      if key:sub(1, 3) == "fe_" then emit(key, value) end
+    end
+    for _, key in ipairs({"spawn-preset", "scale", "cut-mode", "boundary-tile"}) do
+      emit("startup_" .. key, settings.startup["f-earth-" .. key].value)
+    end
   end
   local lines, resources = {}, {}
   local before, after, joins = 0, 0, 0
