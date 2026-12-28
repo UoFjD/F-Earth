@@ -16,6 +16,7 @@ from run_headless_tests import parse_markers, prepare_case, run_factorio
 
 AFFECTS = {
     "coast": {"Tile"},
+    "volcanoes": {"Tile"},
     "rivers": {"Tile"}, "canals": {"Tile"}, "fords": {"Tile"},
     "mountains": {"Cliff"}, "resources": {"Entity"},
     "climate": {"Tile", "Entity"},

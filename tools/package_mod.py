@@ -59,7 +59,7 @@ COAST_REFERENCE_PROFILE = "coast-022"
 COAST_REFERENCE_VERSION = "0.2.2"
 COAST_WARP_NOISE_CALLS = 8
 ATLAS_PROFILE = "atlas"
-ATLAS_VERSION = "0.4.2"
+ATLAS_VERSION = "0.4.3"
 ATLAS_OPTIONAL_DEPENDENCY = "? alien-biomes >= 0.8.1"
 
 
@@ -630,15 +630,17 @@ def _water_segment_count(items, label):
     return total
 
 
-def _atlas_layers(data_dir, model, *, fetch=False):
+def _atlas_layers(data_dir, model, land, *, fetch=False):
     import atlas_climate
     import atlas_deposits
     import atlas_relief
+    import atlas_volcanoes
 
     ores, sites = atlas_deposits.compile_deposits(data_dir, model["field"], fetch=fetch)
     return {
         "climate": atlas_climate.compile_climate(data_dir, fetch=fetch),
         "relief": atlas_relief.compile_relief(data_dir, fetch=fetch),
+        "volcanoes": atlas_volcanoes.compile_volcanoes(land),
         "ores": (ores, {"terms": sum(v["centres"] for v in sites.values()), "sites": sites}),
     }
 
@@ -649,8 +651,8 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
 
     terms, coarse_count, _ = _validate_vector_model(
         model, warp_noise_calls=COAST_WARP_NOISE_CALLS)
-    if set(layers) != {"climate", "relief", "ores"}:
-        raise ValueError("Atlas requires climate, relief and ore fields")
+    if set(layers) != {"climate", "relief", "ores", "volcanoes"}:
+        raise ValueError("Atlas requires climate, relief, volcano and ore fields")
     rivers, canals = list(rivers), list(canals)
     river_segments = _water_segment_count(rivers, "river")
     canal_segments = _water_segment_count(canals, "canal")
@@ -692,9 +694,10 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
 def build_atlas_package(data_dir, out_dir="dist", fetch=False, repo_root=None):
     model = vector_model.build_playable_model(
         data_dir, fetch=fetch, refine_triangles=True, include_geometries=True)
-    rivers, stats = build_waterways.build_network(data_dir, model.pop("coast_references"), fetch=fetch)
+    coasts = model.pop("coast_references")
+    rivers, stats = build_waterways.build_network(data_dir, coasts, fetch=fetch)
     canals = atlas_canals.load_canals(data_dir, model["vector_edges"], fetch=fetch)
-    layers = _atlas_layers(data_dir, model, fetch=fetch)
+    layers = _atlas_layers(data_dir, model, coasts[1], fetch=fetch)
     report = package_atlas_model(model, rivers, canals, layers, out_dir=out_dir, repo_root=repo_root)
     report["atlas"]["water"].update(stats)
     return report
@@ -747,7 +750,7 @@ def _parse_args(argv=None):
                              "shoreline profile using 1:50m + 1:10m inputs), "
                              "coast (optional 0.2.3 native optimized shore "
                              "preview), coast-022 (0.2.2 reference), or "
-                             f"atlas (default {ATLAS_VERSION} map menu, rivers, canals, fords, climate, ridges and deposits)")
+                             f"atlas (default {ATLAS_VERSION} map menu, rivers, canals, fords, climate, ridges, volcanoes and deposits)")
     parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
                         help="M2 only: candidate ranking mode "
                              "(default: exact); rejected with --profile m1")

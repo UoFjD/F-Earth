@@ -12,7 +12,22 @@ end
 define("fe_atlas_active", "0")
 define("fe_atlas_nauvis", "fe_earth_exempt < 0.5")
 props.fe_atlas_active = "fe_atlas_nauvis"
+require("prototypes.generated.volcanoes")
 local biomes = mods["alien-biomes"] and require("prototypes.biomes")(define) or {}
+
+if not mods["alien-biomes"] then
+  -- A dark cone and rust-coloured crater using ordinary Nauvis ground.
+  local function ash(name, threshold, priority)
+    local tile = data.raw.tile[name]
+    local ap = tile and tile.autoplace
+    if ap and type(ap.probability_expression) == "string" then
+      ap.probability_expression = "if(fe_atlas_active * (fe_volcano > " .. threshold
+        .. "), " .. priority .. ", " .. ap.probability_expression .. ")"
+    end
+  end
+  ash("dirt-7", 0, 50)
+  ash("red-desert-2", 0.68, 60)
+end
 
 -- Cut channels before spawn assistance. Keep the coarse resource mask
 -- independent of all detailed coast and channel terms.

@@ -105,7 +105,7 @@ def synthetic_canals():
 
 
 def synthetic_layers():
-    return {key: (f"-- {key}\n", {"terms": 1}) for key in ("climate", "relief", "ores")}
+    return {key: (f"-- {key}\n", {"terms": 1}) for key in ("climate", "relief", "ores", "volcanoes")}
 
 
 class AtlasProfileTests(unittest.TestCase):
@@ -122,7 +122,7 @@ class AtlasProfileTests(unittest.TestCase):
             out_dir = Path(work) / "dist"
             with mock.patch.object(package_mod, "render_thumbnail", return_value=b"THUMB"):
                 report = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
-                path = out_dir / "f-earth_0.4.2.zip"
+                path = out_dir / "f-earth_0.4.3.zip"
                 content = path.read_bytes()
                 again = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
             self.assertEqual(report, again)
@@ -131,16 +131,16 @@ class AtlasProfileTests(unittest.TestCase):
             np.testing.assert_array_equal(model.pop("field"), original.pop("field"))
             self.assertEqual(model, original)
             self.assertEqual(report["profile"], "atlas")
-            self.assertEqual(report["version"], "0.4.2")
+            self.assertEqual(report["version"], "0.4.3")
             self.assertEqual(report["sha256"], hashlib.sha256(content).hexdigest())
             self.assertEqual(report["digest"], model["digest"])
             self.assertAlmostEqual(report["agreement"], .875)
             water = report["atlas"]["water"]
             self.assertEqual((water["river_segments"], water["canal_segments"]), (2, 2))
-            self.assertEqual(report["atlas_terms"], 5 + 3 + 3)
+            self.assertEqual(report["atlas_terms"], 5 + 4 + 3)
             self.assertEqual(report["start_sites"], 107)
             self.assertGreater(report["land_windows"], 0)
-            self.assertEqual(report["combined_terms"], 2 + 2 + 8 + 11 + 107 + report["land_windows"])
+            self.assertEqual(report["combined_terms"], 2 + 2 + 8 + 12 + 107 + report["land_windows"])
             json.dumps(report)
             with ZipFile(path) as archive:
                 def read(name):
@@ -149,7 +149,7 @@ class AtlasProfileTests(unittest.TestCase):
                 self.assertEqual(names, sorted(names))
                 self.assertTrue(all(k.startswith(path.stem + "/") for k in names))
                 meta = json.loads(read("info.json"))
-                self.assertEqual(meta["version"], "0.4.2")
+                self.assertEqual(meta["version"], "0.4.3")
                 self.assertEqual(meta["dependencies"], [
                     "base >= 2.1.24", "? alien-biomes >= 0.8.1"])
                 self.assertEqual(read("prototypes/biomes.lua"), (root / "atlas/biomes.lua").read_text())
@@ -192,9 +192,9 @@ class AtlasProfileTests(unittest.TestCase):
                 package_mod.package_atlas_model(
                     model, rivers, canals, layers, out_dir, root)
             self.assertEqual(info_path.read_bytes(), before)
-            with ZipFile(out_dir / "f-earth_0.4.2.zip") as archive:
-                meta = json.loads(archive.read("f-earth_0.4.2/info.json"))
-            self.assertEqual(meta["version"], "0.4.2")
+            with ZipFile(out_dir / "f-earth_0.4.3.zip") as archive:
+                meta = json.loads(archive.read("f-earth_0.4.3/info.json"))
+            self.assertEqual(meta["version"], "0.4.3")
             self.assertEqual(meta["dependencies"], [
                 "base >= 2.1.24", "existing-mod >= 1.2.3",
                 "? alien-biomes >= 0.8.1"])
@@ -211,7 +211,7 @@ class AtlasProfileTests(unittest.TestCase):
         model = synthetic_model()
         rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
         with (mock.patch.object(package_mod.vector_model, "build_playable_model",
-                                side_effect=lambda *a, **k: dict(model, coast_references="coasts")) as build,
+                                side_effect=lambda *a, **k: dict(model, coast_references=("original", "playable"))) as build,
               mock.patch.object(package_mod.build_waterways, "build_network", return_value=(rivers, {})) as river_reader,
               mock.patch.object(package_mod.atlas_canals, "load_canals", return_value=canals) as canal_reader,
               mock.patch.object(package_mod, "_atlas_layers", return_value=layers) as rest,
@@ -219,9 +219,9 @@ class AtlasProfileTests(unittest.TestCase):
             for fetch in (False, True):
                 package_mod.build_atlas_package("data", "out", fetch, repo_root="repo")
                 build.assert_called_with("data", fetch=fetch, refine_triangles=True, include_geometries=True)
-                river_reader.assert_called_with("data", "coasts", fetch=fetch)
+                river_reader.assert_called_with("data", ("original", "playable"), fetch=fetch)
                 canal_reader.assert_called_with("data", model["vector_edges"], fetch=fetch)
-                rest.assert_called_with("data", model, fetch=fetch)
+                rest.assert_called_with("data", model, "playable", fetch=fetch)
                 package.assert_called_with(model, rivers, canals, layers, out_dir="out", repo_root="repo")
 
     def test_cli_profile_separation_and_validation(self):
@@ -299,7 +299,7 @@ class AtlasProfileTests(unittest.TestCase):
                     package_mod.main(["--help"])
             self.assertEqual(caught.exception.code, 0)
             text = help_output.getvalue()
-            for needle in ("atlas", "0.4.2", "rivers", "canals", "fords"):
+            for needle in ("atlas", "0.4.3", "rivers", "canals", "fords"):
                 self.assertIn(needle, text)
 
     def test_atlas_budget_and_nonempty_layers_before_staging(self):
@@ -318,7 +318,7 @@ class AtlasProfileTests(unittest.TestCase):
                 under = dict(model)
                 import atlas_starts
                 slots = len(atlas_starts.land_windows(model["field"], rivers + canals))
-                room = 19978 - 107 - slots
+                room = 19977 - 107 - slots
                 under["vector_edges"] = [(0.0, 0.0, 0.0, 1.0)] * room
                 under["count"] = room
                 result = package_mod.package_atlas_model(
@@ -332,7 +332,8 @@ class AtlasProfileTests(unittest.TestCase):
                     package_mod.package_atlas_model(
                         over, rivers, canals, synthetic_layers(), out_dir=out_dir,
                         repo_root=root)
-                for layers in ({}, {**synthetic_layers(), "ores": ("", {"terms": 2})}):
+                for layers in ({}, {k: v for k, v in synthetic_layers().items() if k != "volcanoes"},
+                               {**synthetic_layers(), "ores": ("", {"terms": 2})}):
                     with self.assertRaises(ValueError):
                         package_mod.package_atlas_model(model, rivers, canals, layers)
                 for bad_rivers, bad_canals in (

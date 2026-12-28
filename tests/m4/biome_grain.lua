@@ -23,7 +23,11 @@ end
 for i=1,156 do tiles[i]=tile("42 + " .. sample(1000+i,6)) end
 data={raw={tile=tiles,tree={}}}
 local install = assert(loadfile("atlas/biomes.lua"))()
-install(function() end)
+local defs = {}
+local function define(name, expr) defs[name] = expr end
+local options = install(define)
+assert(not defs.fe_ab_surface:find("fe_volcano"), "no volcanic tiles enabled")
+assert(not options.temperature:find("volcano"), "geothermal heat leaked to air")
 for k,value in pairs(originals) do
   assert(tiles[k].autoplace.probability_expression==value,"unexpected edit: "..k)
 end
@@ -41,4 +45,10 @@ end
 local count=0
 for _ in pairs(channels) do count=count+1 end
 assert(count==16, "expected sixteen shared fields")
+local active = tile(sample(1110,6))
+data.raw.tile = {["water-mud"]={}, ["volcanic-orange-heat-3"]=active}
+options = install(define)
+assert(defs.fe_ab_surface:find("fe_volcano") and defs.fe_ab_surface:find("fe_atlas_active"))
+assert(active.autoplace.local_expressions.temperature=="fe_ab_surface")
+assert(not options.temperature:find("volcano"))
 print("AB grain: 156 distinct mixes, 16 fields, fallbacks preserved")

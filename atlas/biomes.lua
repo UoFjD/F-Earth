@@ -48,15 +48,23 @@ return function(define)
     return "clamp(min(4 * (" .. heat .. " - 3), 18 + " .. heat
       .. " + 30 * clamp(1.5 - 3 * fe_climate_moisture, 0, 1)), -20, 85)"
   end
-  define("fe_ab_surface", "if(fe_atlas_active, " .. palette("fe_ab_ground_heat") .. ", temperature)")
-  for _, tile in pairs(data.raw.tile) do
+  local volcanic = false
+  for name, tile in pairs(data.raw.tile) do
     local ap = tile.autoplace
     if tile.subgroup == "alien-biome-tiles" and ap and type(ap.probability_expression) == "string" then
+      if type(name) == "string" and name:match("^volcanic%-") then volcanic = true end
       ap.local_expressions = ap.local_expressions or {}
       ap.local_expressions.temperature = ap.local_expressions.temperature or "fe_ab_surface"
       ap.probability_expression = ap.probability_expression:gsub("%f[%w_]multioctave_noise%s*%b{}", grain)
     end
   end
+  -- Map only the surface to AB's 100..150 volcanic band. Respect players
+  -- who disabled all volcanic tiles in AB. Air temperature stays unchanged.
+  local surface = palette("fe_ab_ground_heat")
+  if volcanic then
+    surface = "if(fe_volcano > 0, 105 + 45 * fe_volcano, " .. surface .. ")"
+  end
+  define("fe_ab_surface", "if(fe_atlas_active, " .. surface .. ", temperature)")
   -- AB uses <0 for snow, 20..50 for green and 60..100 for warm minerals.
   -- Dry sand is pale, semi-arid soil redder, wet vegetation near neutral.
   return {

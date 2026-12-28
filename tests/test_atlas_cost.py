@@ -11,6 +11,7 @@ import check_cost
 class AtlasCostTests(unittest.TestCase):
     def test_terrain_costs_do_not_leak_to_entities_with_biomes(self):
         self.assertEqual(check_cost.AFFECTS["coast"], {"Tile"})
+        self.assertEqual(check_cost.AFFECTS["volcanoes"], {"Tile"})
         self.assertNotIn("snow", check_cost.AFFECTS)
         programs = check_cost.effects(biomes=True)
         self.assertEqual(programs["snow"], {"Tile"})

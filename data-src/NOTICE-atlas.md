@@ -51,6 +51,15 @@ The following acknowledgements and data terms remain applicable.
   via the GMT Earth Relief 10 arc minute pixel grid. F-Earth estimates
   local prominence and relief and fits sparse chains of mountain ridges.
   https://www.generic-mapping-tools.org/remote-datasets/earth-relief.html
+- Global Volcanism Program, Smithsonian Institution. Volcanoes of the World,
+  v5.4.2 (23 December 2026), compiled by Venzke, E. Holocene Volcanoes
+  retrieved through WFS on 28 December 2026. CC0 1.0. F-Earth retains five
+  factual columns in data-src/volcanoes.csv and selects a subset of sites
+  on the simplified land. Terrain effects are gameplay approximations.
+  https://doi.org/10.5479/si.GVP.VOTW5-2026.5.4
+  https://volcano.si.edu/database/webservices.cfm
+  https://volcano.si.edu/gvp_termsofuse.cfm
+  https://creativecommons.org/publicdomain/zero/1.0/
 - Global Energy Monitor, Global Iron Ore Mines Tracker (September 2026),
   Global Coal Mine Tracker (August 2026) and Global Oil and Gas Extraction
   Tracker (March 2026). F-Earth filters operating locations, drops entries

@@ -37,6 +37,7 @@ local function observe(s, r, fields, index)
     local row = {}
     for i=x-d,x+d-1 do
       local t = s.get_tile(i,j)
+      if i==x and j==y then a.centre_tile = t.name end
       row[#row+1] = t.name
       if t.name == "out-of-map" then error("bad window: "..r.key) end
       if t.name:find("^grass") or t.name:find("^vegetation%-") then a.grass = a.grass+1 end
