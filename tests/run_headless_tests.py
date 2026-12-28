@@ -149,7 +149,7 @@ def validate_markers(name, markers, expected):
     required = set(expected)
     required.update({
         "missing_props", "edge_errors", "core_bad", "water_near",
-        "done", *ORE_MARKERS,
+        "pumped_water", "done", *ORE_MARKERS,
     })
     for side in EDGE_SIDES:
         for direction in ("in", "out"):
@@ -171,13 +171,18 @@ def validate_markers(name, markers, expected):
             raise RuntimeError(
                 f"{name}: frozen prop {key}: expected {want}, got {got}")
 
+    if name == "default_tasmania" and markers.get("tasmania_strait_australia") != "LWL":
+        raise RuntimeError(f"{name}: expected land, water, land across Bass Strait")
     if markers["edge_errors"] != "0":
         raise RuntimeError(f"{name}: edge check failed: {markers['edge_errors']}")
     if markers["core_bad"] != "0":
         raise RuntimeError(f"{name}: dry core has water: {markers['core_bad']}")
     water_near = int(markers["water_near"])
-    if water_near <= 0:
-        raise RuntimeError(f"{name}: no water within 60 tiles")
+    if water_near < 50:
+        raise RuntimeError(f"{name}: only {water_near} water tiles within 60 tiles")
+    pumped_water = float(markers["pumped_water"])
+    if not pumped_water > 0:
+        raise RuntimeError(f"{name}: no water in offshore pump output pipe")
     ores = {}
     for marker in ORE_MARKERS:
         amount = int(float(markers[marker]))
@@ -200,7 +205,7 @@ def validate_markers(name, markers, expected):
             if oom != "1" or tile != "out-of-map":
                 raise RuntimeError(
                     f"{name}: {side} outside not out-of-map: {tile}")
-        elif oom != "0" or water != "1":
+        elif tile != "deepwater" or oom != "0" or water != "1":
             raise RuntimeError(
                 f"{name}: {side} outside not deepwater: {tile}")
     return {
@@ -209,6 +214,7 @@ def validate_markers(name, markers, expected):
         "edge_errors": 0,
         "core_bad": 0,
         "water_near": water_near,
+        "pumped_water": pumped_water,
         "ores": ores,
         "outer_tiles": outer_tiles,
     }
