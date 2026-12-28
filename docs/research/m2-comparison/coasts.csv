@@ -1,0 +1,13 @@
+model,tiles_per_degree,start_x,start_y,exact_coast,islands,tiny_1_8,land_100,tiny_water_1_8,main_tiles,bass_constrained
+reference,90,,,,18,0,8,1,56117,True
+fe,90,12757,7975,off,3,0,3,0,55869,True
+tn,90,12757,7975,on,21,5,5,15,53879,True
+reference,135,,,,18,0,13,2,126219,True
+fe,135,19135,11962,off,3,0,3,0,125682,True
+tn,135,19135,11963,on,22,3,8,5,119375,True
+reference,270,,,,18,0,17,2,504880,True
+fe,270,38271,23925,off,3,0,3,0,502769,True
+tn,270,38271,23925,on,24,3,15,11,478374,True
+reference,540,,,,18,0,18,1,2019568,True
+fe,540,76542,47850,off,3,0,3,0,2009976,True
+tn,540,76542,47850,off,11,7,3,16,1955923,True

@@ -1,0 +1,9 @@
+scale,seed,x,y,tile,dry_flood,player_layer_flood,ore,goal_x,goal_y,waypoints,clearance_required
+135,42,-2,-2,dirt-5,48986,73663,iron-ore,-32.5,-24.5,52,0
+135,42,-2,-2,dirt-5,48986,73663,stone,-32.5,-5.5,33,0
+135,42,-2,-2,dirt-5,48986,73663,coal,-32.5,23.5,184,0
+135,42,-2,-2,dirt-5,48986,73663,copper-ore,40.5,13.5,261,0
+270,42,-4,-4,water,0,0,iron-ore,-32.5,-24.5,48,0
+270,42,-4,-4,water,0,0,stone,-32.5,-5.5,30,0
+270,42,-4,-4,water,0,0,coal,-31.5,25.5,444,1
+270,42,-4,-4,water,0,0,copper-ore,38.5,17.5,513,1

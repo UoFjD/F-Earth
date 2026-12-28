@@ -1,0 +1,318 @@
+{
+  "orig": {
+    "trial": "800",
+    "shipment": {
+      "scale": 180,
+      "landfill": 411,
+      "belts": 413,
+      "loaded": 75,
+      "received": 20,
+      "research_tick": 162549,
+      "bridge_tick": 241690,
+      "first_tick": 255490,
+      "finish_tick": 260050,
+      "fuel_supplied": 5417,
+      "red": 125,
+      "green": 50,
+      "hand_mined": {
+        "stone": 1074,
+        "coal": 76
+      },
+      "collected": {
+        "stone": 20511,
+        "coal": 5661,
+        "iron-plate": 1934,
+        "copper-plate": 456
+      }
+    },
+    "route": [
+      -252,
+      -334,
+      -746,
+      411
+    ],
+    "target": [
+      126,
+      -1370
+    ]
+  },
+  "m32": {
+    "trial": "find-shore",
+    "shipment": {
+      "scale": 180,
+      "landfill": 411,
+      "belts": 413,
+      "loaded": 75,
+      "received": 20,
+      "research_tick": 162549,
+      "bridge_tick": 241690,
+      "first_tick": 255490,
+      "finish_tick": 260050,
+      "fuel_supplied": 5417,
+      "red": 125,
+      "green": 50,
+      "hand_mined": {
+        "stone": 1074,
+        "coal": 76
+      },
+      "collected": {
+        "stone": 20511,
+        "coal": 5661,
+        "iron-plate": 1934,
+        "copper-plate": 456
+      }
+    },
+    "route": [
+      -252,
+      -334,
+      -746,
+      411
+    ],
+    "target": [
+      126,
+      -1370
+    ]
+  },
+  "n32": {
+    "trial": "find-shore",
+    "shipment": {
+      "scale": 180,
+      "landfill": 411,
+      "belts": 413,
+      "loaded": 75,
+      "received": 20,
+      "research_tick": 162549,
+      "bridge_tick": 241690,
+      "first_tick": 255490,
+      "finish_tick": 260050,
+      "fuel_supplied": 5417,
+      "red": 125,
+      "green": 50,
+      "hand_mined": {
+        "stone": 1074,
+        "coal": 76
+      },
+      "collected": {
+        "stone": 20511,
+        "coal": 5661,
+        "iron-plate": 1934,
+        "copper-plate": 456
+      }
+    },
+    "route": [
+      -252,
+      -334,
+      -746,
+      411
+    ],
+    "target": [
+      126,
+      -1370
+    ]
+  },
+  "baseline_route": {
+    "scale": 180,
+    "within800": [
+      411,
+      787.4,
+      -252,
+      -334,
+      -746
+    ],
+    "near": [
+      417,
+      750.4,
+      -182,
+      -310,
+      -728
+    ],
+    "cheapest": [
+      407,
+      832.1,
+      -325,
+      -358,
+      -766
+    ],
+    "ores": {
+      "copper-ore": [
+        861.0,
+        -143,
+        -849
+      ],
+      "uranium-ore": [
+        2009.2,
+        -1210,
+        -1604
+      ],
+      "coal": [
+        885.0,
+        73,
+        -882
+      ],
+      "crude-oil": [
+        1491.1,
+        -372,
+        -1444
+      ],
+      "stone": [
+        1379.4,
+        -706,
+        -1185
+      ],
+      "iron-ore": [
+        1368.0,
+        148,
+        -1360
+      ]
+    }
+  },
+  "natural_shore_pump": [
+    22.5,
+    25.5
+  ],
+  "local_401x401": [
+    {
+      "scale": 150,
+      "mode": "orig",
+      "gained": 39231,
+      "removed": 0,
+      "pipe": 100.0
+    },
+    {
+      "scale": 150,
+      "mode": "m32",
+      "gained": 91,
+      "removed": 0,
+      "pipe": 100.0
+    },
+    {
+      "scale": 180,
+      "mode": "orig",
+      "gained": 36791,
+      "removed": 56,
+      "pipe": 100.0
+    },
+    {
+      "scale": 180,
+      "mode": "m32",
+      "gained": 0,
+      "removed": 55,
+      "pipe": 100.0
+    },
+    {
+      "scale": 180,
+      "mode": "n32",
+      "gained": 0,
+      "removed": 0,
+      "pipe": 100.0
+    },
+    {
+      "scale": 210,
+      "mode": "orig",
+      "gained": 35118,
+      "removed": 153,
+      "pipe": 100.0
+    },
+    {
+      "scale": 210,
+      "mode": "m32",
+      "gained": 0,
+      "removed": 153,
+      "pipe": 100.0
+    },
+    {
+      "scale": 270,
+      "mode": "orig",
+      "gained": 32315,
+      "removed": 249,
+      "pipe": 100.0
+    },
+    {
+      "scale": 270,
+      "mode": "m32",
+      "gained": 0,
+      "removed": 249,
+      "pipe": 100.0
+    },
+    {
+      "scale": 450,
+      "mode": "orig",
+      "gained": 20601,
+      "removed": 249,
+      "pipe": 100.0
+    },
+    {
+      "scale": 450,
+      "mode": "m32",
+      "gained": 0,
+      "removed": 249,
+      "pipe": 100.0
+    },
+    {
+      "scale": 450,
+      "mode": "n32",
+      "gained": 0,
+      "removed": 0,
+      "pipe": 0.0
+    }
+  ],
+  "orig_oil_followup": {
+    "made": 20,
+    "sent": 20,
+    "delivered": 20,
+    "steam_poles": 34,
+    "iron_tick": 260050,
+    "brick": {
+      "input": 20,
+      "output": 10
+    },
+    "steel": {
+      "input": 245,
+      "output": 49
+    },
+    "researched_tick": 636970,
+    "field": [
+      -371.5,
+      -1443.5
+    ],
+    "initial": 261813,
+    "normal": 261813,
+    "power": [
+      -233.5,
+      -1244.5,
+      2
+    ],
+    "power_tick": 638350,
+    "oil_tech_tick": 638530,
+    "first_loaded": 638830,
+    "refinery": {
+      "y": 24.5,
+      "x": 50.5
+    },
+    "refinery_tick": 640450,
+    "gas": 450,
+    "first_arrival": 652090,
+    "returned": 20,
+    "gas_tick": 652810,
+    "last_arrival": 658630,
+    "finish_tick": 658990,
+    "red": 475,
+    "green": 340,
+    "island_mined": {
+      "stone": 1074,
+      "coal": 76
+    },
+    "island_collected": {
+      "stone": 20546,
+      "coal": 10641,
+      "iron-plate": 4685,
+      "copper-plate": 1300
+    },
+    "fuel": 10397,
+    "iron_delivered": 75,
+    "fill": 20,
+    "empty": 20,
+    "refined": 10,
+    "spare_poles": 2
+  }
+}

@@ -2,6 +2,8 @@
 
 参考 [上游 v1.3.0](https://github.com/jakemismas/factorio-terra-nauvis/tree/v1.3.0)。本文记录工程依据，不改变 F-Earth 设计书 §1.2 的独立实现约定。
 
+后续已用两个发行包实测补矿、寻路与巴斯海峡地形。见[上游对照与 M2 方案](m2-comparison/README.md)和[塔斯马尼亚尺度建议](m2-comparison/scale.md)。
+
 ## 海岸模型
 
 [build_geo.py](https://github.com/jakemismas/factorio-terra-nauvis/blob/v1.3.0/tools/build_geo.py) 支持分阶段增长、断点续算、剪枝、局部重拟合、离线指标和重复导出检查。输出复用行列因子，按行组织平衡求和树。粗模型来自同一拟合过程的早期检查点。F-Earth 可以先实现一套可保存中间结果的拟合流程，比较各检查点的误差与引擎成本，再决定粗细模型的项数。
@@ -12,7 +14,7 @@
 
 [build_waterways.py](https://github.com/jakemismas/factorio-terra-nauvis/blob/v1.3.0/tools/build_waterways.py) 从底图水域计算路径，分尺度重采样、平滑、简化并检查急弯，必要时加宽转向区域。按宽度与深度等属性分组计算线段距离。这里没有验证 F-Earth 规划的 BVH 性能。建议先用相同河段比较平铺和 BVH，再对尺度上下限及中间值检查航道宽度和转弯空间。
 
-[start_ore.lua](https://github.com/jakemismas/factorio-terra-nauvis/blob/v1.3.0/terra-nauvis/scripts/start_ore.lua) 会在初始化时检查步行可达矿量并按需补矿。首轮只实现可达性探针，记录失败种子，待确认是否接受修改原版矿量后再决定补矿策略。
+[start_ore.lua](https://github.com/jakemismas/factorio-terra-nauvis/blob/v1.3.0/terra-nauvis/scripts/start_ore.lua) 在初始化时统计出生点所在干地上的矿量并按需补矿。浅水和障碍物会使干地连通性与人物实际通行能力出现差异。F-Earth 优先改进原版起始矿的候选位置，另用寻路和实际开采验证。
 
 ## 验证顺序
 
