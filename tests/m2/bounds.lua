@@ -22,9 +22,6 @@ local function sample()
   emit("engine_version", tostring(active["base"] or ""))
   local fearth_version = tostring(active["f-earth"] or "")
   emit("fearth_version", fearth_version)
-  if fearth_version ~= "0.2.1" then
-    fail("fearth_version:" .. fearth_version)
-  end
   local space_age = (active["space-age"] ~= nil
       and active["quality"] ~= nil
       and active["elevated-rails"] ~= nil) and 1 or 0

@@ -8,6 +8,8 @@ import shapely as sh
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "m2"))
 from check_alerts import ALERTS, connection, lost_channels, window
+from check_shoreline import counts
+from check_warp import orientation
 from check_vector import scanlines
 from check_routes import minimum_fill
 import vector_coast
@@ -67,6 +69,22 @@ class VectorDiagnosticTests(unittest.TestCase):
         self.assertEqual(lost_channels(reference, actual, ends), 1)
         reference[6, 4] = True
         self.assertEqual(lost_channels(reference, actual, ends), 0)
+
+    def test_shoreline_excludes_cropped_edges_and_short_islands(self):
+        mask = np.zeros((160, 150), bool)
+        mask[:80] = True
+        record = counts(mask)
+        self.assertGreater(record["samples"], 0)
+        self.assertEqual(record["samples"], record["within3"])
+        mask[100:105, 100:105] = True
+        self.assertEqual(counts(mask), record)
+        self.assertEqual(counts(np.ones_like(mask))["samples"], 0)
+
+    def test_warp_orientation_wraps_longitude_without_hiding_folds(self):
+        samples = np.array([[[179., 1.], [-60., 4.]],
+                            [[-180., 1.], [-61., 4.]],
+                            [[179., 0.], [-60., 3.]]])
+        np.testing.assert_array_equal(orientation(samples, 1), [1., -1.])
 
     def test_fill_cost_does_not_reward_a_missing_shore(self):
         dry = np.ones((13, 20), dtype=bool)

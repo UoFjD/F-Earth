@@ -35,18 +35,18 @@ def scanlines(edges, width):
     return mask
 
 
-def audit(data):
-    model = vector_model.build_playable_model(data)
+def audit(data, *, coast=False):
+    model = vector_model.build_playable_model(data, refine_triangles=coast)
     raw = earth_source.build_raw_mask(data, width=16384)
     fitted = scanlines(model["vector_edges"], raw.shape[1])
-    coast = np.abs(earth_source.signed_distance(raw)) <= 6
+    coast_band = np.abs(earth_source.signed_distance(raw)) <= 6
     target, _ = generalize(raw)
     errors = raw != fitted
     return dict(reference="Natural Earth 1:10m", width=raw.shape[1],
                 digest=model["digest"], detail=model["detail"],
                 edges=model["count"], coarse=len(model["coarse_terms"]),
                 raw_agreement=1 - float(errors.mean()),
-                coast_error_rate=float(np.sum(coast & errors) / coast.sum()),
+                coast_error_rate=float(np.sum(coast_band & errors) / coast_band.sum()),
                 land=coverage(raw, fitted, 8), water=coverage(~raw, ~fitted, 4),
                 blocked_water=blocked_water(target, fitted))
 
@@ -54,5 +54,7 @@ def audit(data):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True)
+    parser.add_argument("--coast", action="store_true",
+                        help="Audit 0.2.2 geometry before the seed-specific native warp")
     options = parser.parse_args()
-    print(json.dumps(audit(options.data), indent=2))
+    print(json.dumps(audit(options.data, coast=options.coast), indent=2))

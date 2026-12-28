@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+from zipfile import ZipFile
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[1] / "tools")]
@@ -115,7 +116,18 @@ def _integer(markers, key, label):
         raise RuntimeError(f"{label}: bad/missing integer marker {key}") from exc
 
 
-def validate_case(case, markers, *, space_age=False):
+def vector_version(package):
+    """Require an actual supported vector archive and check its loaded version too."""
+    with ZipFile(package) as archive:
+        meta = json.loads(archive.read(f"{package.stem}/info.json"))
+    version = meta["version"]
+    if (meta["name"] != "f-earth" or version not in ("0.2.1", "0.2.2")
+            or package.stem != f"f-earth_{version}"):
+        raise ValueError(f"Expected a 0.2.1 or 0.2.2 vector archive, got {package.name}")
+    return version
+
+
+def validate_case(case, markers, *, space_age=False, expected_version="0.2.1"):
     if not isinstance(markers, dict):
         raise RuntimeError("probe markers must be a dictionary")
     label = f"{case['case']}:{case['mode']}"
@@ -137,9 +149,9 @@ def validate_case(case, markers, *, space_age=False):
             f"got {inside} inside + {outside} outside = {points} points")
     if not markers["engine_version"]:
         raise RuntimeError(f"{label}: missing engine version")
-    if markers["fearth_version"] != "0.2.1":
+    if markers["fearth_version"] != expected_version:
         raise RuntimeError(
-            f"{label}: f-earth version {markers['fearth_version']!r} != '0.2.1'")
+            f"{label}: f-earth version {markers['fearth_version']!r} != {expected_version!r}")
     observed_space_age = _integer(markers, "space_age", label)
     wanted_space_age = 1 if space_age else 0
     if observed_space_age != wanted_space_age:
@@ -194,7 +206,7 @@ def enable_space_age(mods):
     path.write_text(json.dumps(document, indent=2), encoding="utf-8")
 
 
-def _run_case(root, case, game, zip_path, space_age):
+def _run_case(root, case, game, zip_path, space_age, expected_version):
     directory, config, mods = prepare_case(
         root, case["name"], game, zip_path, case["overrides"], BOUNDS_PROBE_LUA)
     if space_age:
@@ -209,7 +221,8 @@ def _run_case(root, case, game, zip_path, space_age):
         "--benchmark", str(save), "--benchmark-ticks", "15",
     ], f"{case['name']}:benchmark")
     return validate_case(
-        case, parse_probe_output(output, case["name"]), space_age=space_age)
+        case, parse_probe_output(output, case["name"]), space_age=space_age,
+        expected_version=expected_version)
 
 
 def _sha256(path):
@@ -227,10 +240,11 @@ def run_suite(game, zip_path, cases=None, *, space_age=False):
     if not zip_path.is_file():
         raise FileNotFoundError(f"mod zip not found: {zip_path}")
     case_list = list(CASES if cases is None else cases)
+    expected_version = vector_version(zip_path)
     results, engine_version = {}, None
     with tempfile.TemporaryDirectory(prefix="f-earth-bounds-") as work:
         for case in case_list:
-            evidence = _run_case(Path(work), case, game, zip_path, space_age)
+            evidence = _run_case(Path(work), case, game, zip_path, space_age, expected_version)
             results[f"{case['case']}:{case['mode']}"] = evidence
             engine_version = evidence["observed"]["engine_version"]
     return {

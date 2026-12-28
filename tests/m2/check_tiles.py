@@ -87,6 +87,7 @@ def main():
     for arg in ("game", "data", "zip", "output"):
         parser.add_argument("--" + arg, type=Path, required=True)
     parser.add_argument("--maps", type=Path, help="Optional raw 1:1 mask archive")
+    parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     regions = json.loads((HERE / "regions.json").read_text())
     windows = {name: coordinates(lon, lat) for name, lon, lat, *_ in regions}
@@ -97,12 +98,12 @@ def main():
         game = args.game.resolve()
         folder, cfg, mods = prepare_case(Path(tmp), "remote", game, args.zip.resolve(),
                                           {"f-earth-scale": SCALE}, HERE / "tiles.lua")
-        items = [f'{{key="{name}",x={x},y={y},w={WIDTH},h={HEIGHT}}}'
+        items = [f'{{key="{name}",x={x},y={y},w={WIDTH},h={HEIGHT},seed={args.seed}}}'
                  for name, (x, y) in windows.items()]
         (mods / "fe-probe_0.1.0/windows.lua").write_text(
             "return {" + ",".join(items) + "}\n", encoding="utf-8")
         save = folder / "map.zip"
-        run_factorio(game, cfg, mods, ["--create", save, "--map-gen-seed", 42], "create")
+        run_factorio(game, cfg, mods, ["--create", save, "--map-gen-seed", args.seed], "create")
         run_factorio(game, cfg, mods, ["--benchmark", save, "--benchmark-ticks",
                                        len(regions) + 12], "sample")
         for name, (x, y) in windows.items():

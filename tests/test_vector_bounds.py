@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from zipfile import ZipFile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "m2"))
@@ -151,6 +152,25 @@ class VectorBoundsTests(unittest.TestCase):
             check_bounds.parse_probe_output(
                 "\n".join(f"FE_PROBE {k}={v}" for k, v in base.items()
                           if k != "done"))
+
+    def test_archive_version_must_match_the_loaded_vector_mod(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for version in ("0.1.0", "0.2.0", "0.2.1", "0.2.2"):
+                path = Path(temp) / f"f-earth_{version}.zip"
+                with ZipFile(path, "w") as z:
+                    z.writestr(f"{path.stem}/info.json", json.dumps(
+                        {"name": "f-earth", "version": version}))
+                if version in ("0.1.0", "0.2.0"):
+                    with self.assertRaises(ValueError):
+                        check_bounds.vector_version(path)
+                else:
+                    self.assertEqual(check_bounds.vector_version(path), version)
+        case = check_bounds.CASES[0]
+        markers = markers_for(case)
+        with self.assertRaisesRegex(RuntimeError, "f-earth version"):
+            check_bounds.validate_case(case, markers, expected_version="0.2.2")
+        markers["fearth_version"] = "0.2.2"
+        check_bounds.validate_case(case, markers, expected_version="0.2.2")
 
     def test_space_age_mod_list_enablement(self):
         with tempfile.TemporaryDirectory() as work:

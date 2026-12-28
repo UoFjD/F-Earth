@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from check_bounds import enable_space_age
+from check_bounds import enable_space_age, vector_version
 from run_headless_tests import (SCENARIOS, parse_markers, prepare_case,
                                 run_factorio, write_mod_settings)
 
@@ -50,17 +50,18 @@ def snapshot(game, cfg, mods, save, settings):
 
 
 def verify(root, game, package, space_age):
+    expected = vector_version(package)
     case, cfg, mods = prepare_case(root, "remote", game, package, {},
                                    Path(__file__).with_name("world.lua"))
     if space_age:
         enable_space_age(mods)
-    result = dict(sha256=digest(package), seed=42, presets={})
+    result = dict(sha256=digest(package), package=expected, seed=42, presets={})
     for preset in PRESETS:
         output = run_factorio(game, cfg, mods, [
             "--create", case / f"{preset}.zip", "--map-gen-seed", 42,
             "--preset", preset], preset)
         info = parse_markers(output, preset)
-        if info["package"] != "0.2.1" or (info["expansion"] != "off") != space_age:
+        if info["package"] != expected or (info["expansion"] != "off") != space_age:
             raise RuntimeError(f"{preset}: wrong mod set")
         if info["elevation"] != EXEMPT.get(preset, "fe_elevation_earth"):
             raise RuntimeError(f"{preset}: incorrect elevation {info['elevation']}")
