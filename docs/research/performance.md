@@ -4,6 +4,8 @@
 
 **不装 Alien Biomes 时，两者的扩图速度接近。** F-Earth 的吞吐中位数高 2.4%，单轮范围重叠。装上 Alien Biomes（AB）后，F-Earth 落后 10.3%。两种配置下 F-Earth 的建图总时间和基准进程内存更低，Terra 的预览渲染更快。
 
+下表为 0.4.2 的历史数据。新版的对照使用同一地理路线，见 [0.4.3 火山与雪线](thermal.md)。
+
 ## 实机结果
 
 | 配置 | 新区块/秒，中位数 | 六轮范围 | 启动到建图完成，秒 | 预览渲染，秒 | 基准峰值 RSS，MiB |
@@ -54,7 +56,7 @@ Linux x86-64，Intel Core i9-13900H，Factorio Base 2.1.24，种子 42。所有�
 
 ## 复现
 
-在仓库根目录运行，构建环境见 [README](../../README.md)。准备本地 `factorio/`、GNU time、两个 F-Earth ZIP 和 Terra Nauvis 1.3.0 原包。旧版可从提交 `02701c8` 构建。`AB_DIR` 指向两个 AB ZIP 所在目录，`SPACE_AGE` 指向扩展版安装目录。脚本使用临时模组目录，性能测量请单独运行。
+复现本页历史数据时使用提交 `d30d9c5`。在仓库根目录运行，构建环境见 [README](../../README.md)。准备本地 `factorio/`、GNU time、两个 F-Earth ZIP 和 Terra Nauvis 1.3.0 原包。旧版可从提交 `02701c8` 构建。`AB_DIR` 指向两个 AB ZIP 所在目录，`SPACE_AGE` 指向扩展版安装目录。脚本使用临时模组目录，性能测量请单独运行。
 
 ```sh
 A=dist/atlas/f-earth_0.4.1.zip

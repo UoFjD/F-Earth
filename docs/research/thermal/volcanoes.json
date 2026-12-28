@@ -1,0 +1,318 @@
+{
+  "sha256": "3cbaa0ae7cea74ac1c6d8f53d1a61367482f0010e62f63b5cf52ae06ba071cbc",
+  "seed": 42,
+  "scale": 270,
+  "base": {
+    "etna": {
+      "centre": "red-desert-2",
+      "volcanic": 0,
+      "frozen": 0,
+      "water": 594,
+      "air": 18.62439727783203,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "mauna-loa": {
+      "centre": "red-desert-2",
+      "volcanic": 0,
+      "frozen": 0,
+      "water": 0,
+      "air": 22.347747802734375,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "asama": {
+      "centre": "red-desert-2",
+      "volcanic": 0,
+      "frozen": 0,
+      "water": 0,
+      "air": 16.136022567749023,
+      "resources": [
+        463,
+        463
+      ]
+    },
+    "bardarbunga": {
+      "centre": "red-desert-2",
+      "volcanic": 0,
+      "frozen": 0,
+      "water": 0,
+      "air": 12.168405532836914,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "semeru": {
+      "centre": "red-desert-2",
+      "volcanic": 0,
+      "frozen": 0,
+      "water": 1371,
+      "air": 24.153785705566406,
+      "resources": [
+        12,
+        12
+      ]
+    },
+    "popocatepetl": {
+      "centre": "red-desert-2",
+      "volcanic": 0,
+      "frozen": 0,
+      "water": 0,
+      "air": 20.42052459716797,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "sahara": {
+      "centre": "red-desert-2",
+      "volcanic": 0,
+      "frozen": 0,
+      "water": 0,
+      "air": 23.257835388183594,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "greenland": {
+      "centre": "grass-1",
+      "volcanic": 0,
+      "frozen": 0,
+      "water": 0,
+      "air": 0.4847574234008789,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "ocean": {
+      "centre": "deepwater",
+      "volcanic": 0,
+      "frozen": 0,
+      "water": 16384,
+      "air": 25.457740783691406,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "spawn": {
+      "centre": "grass-2",
+      "volcanic": 0,
+      "frozen": 0,
+      "water": 249,
+      "air": 13.617366790771484,
+      "resources": [
+        1350,
+        1350
+      ]
+    }
+  },
+  "ab": {
+    "etna": {
+      "centre": "volcanic-orange-heat-4",
+      "volcanic": 2728,
+      "frozen": 0,
+      "water": 594,
+      "air": 43.8651123046875,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "mauna-loa": {
+      "centre": "volcanic-orange-heat-4",
+      "volcanic": 3390,
+      "frozen": 0,
+      "water": 0,
+      "air": 37.92881774902344,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "asama": {
+      "centre": "volcanic-orange-heat-4",
+      "volcanic": 3029,
+      "frozen": 0,
+      "water": 0,
+      "air": 34.3359375,
+      "resources": [
+        463,
+        463
+      ]
+    },
+    "bardarbunga": {
+      "centre": "volcanic-orange-heat-4",
+      "volcanic": 2683,
+      "frozen": 13701,
+      "water": 0,
+      "air": 2.694019317626953,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "semeru": {
+      "centre": "volcanic-orange-heat-4",
+      "volcanic": 2952,
+      "frozen": 0,
+      "water": 1371,
+      "air": 44.2108039855957,
+      "resources": [
+        13,
+        10
+      ]
+    },
+    "popocatepetl": {
+      "centre": "volcanic-orange-heat-4",
+      "volcanic": 2850,
+      "frozen": 0,
+      "water": 0,
+      "air": 37.461021423339844,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "sahara": {
+      "centre": "mineral-tan-sand-1",
+      "volcanic": 0,
+      "frozen": 0,
+      "water": 0,
+      "air": 70.9368896484375,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "greenland": {
+      "centre": "frozen-snow-1",
+      "volcanic": 0,
+      "frozen": 16384,
+      "water": 0,
+      "air": -20,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "ocean": {
+      "centre": "deepwater",
+      "volcanic": 0,
+      "frozen": 0,
+      "water": 16384,
+      "air": 42.818302154541016,
+      "resources": [
+        0,
+        0
+      ]
+    },
+    "spawn": {
+      "centre": "vegetation-green-grass-3",
+      "volcanic": 0,
+      "frozen": 0,
+      "water": 249,
+      "air": 33.384613037109375,
+      "resources": [
+        1350,
+        1350
+      ]
+    }
+  },
+  "versions": {
+    "version": "0.4.3",
+    "base": "2.1.24",
+    "alien-biomes": "0.8.1",
+    "alien-biomes-graphics": "0.8.0"
+  },
+  "centre_misses": [],
+  "volcanic_tiles": {
+    "211060": 2728,
+    "221101": 2780,
+    "222120": 3264,
+    "223020": 2990,
+    "224010": 3101,
+    "233010": 2152,
+    "234010": 1747,
+    "241100": 2672,
+    "251050": 1867,
+    "252080": 2311,
+    "255020": 2863,
+    "257030": 1606,
+    "261030": 2905,
+    "261080": 2836,
+    "261140": 2713,
+    "261170": 2853,
+    "261230": 3062,
+    "261270": 2730,
+    "263090": 2798,
+    "263200": 2456,
+    "263300": 2952,
+    "263340": 2667,
+    "264020": 2478,
+    "264030": 3669,
+    "264071": 3037,
+    "264180": 1692,
+    "266030": 2152,
+    "268010": 2861,
+    "272020": 2831,
+    "273083": 2942,
+    "282090": 2886,
+    "283110": 3029,
+    "283260": 3064,
+    "285050": 2860,
+    "290030": 2617,
+    "290360": 2779,
+    "300010": 2637,
+    "300060": 2197,
+    "300130": 2747,
+    "300260": 2919,
+    "304030": 2976,
+    "311160": 2142,
+    "311290": 2762,
+    "311360": 2962,
+    "312030": 2438,
+    "312070": 3110,
+    "312260": 2560,
+    "313030": 2968,
+    "321050": 2818,
+    "332020": 3390,
+    "341040": 2732,
+    "341090": 2850,
+    "342030": 2964,
+    "342110": 2733,
+    "343100": 2844,
+    "344100": 2591,
+    "345020": 3082,
+    "345040": 3212,
+    "351020": 2861,
+    "351060": 2906,
+    "351080": 2991,
+    "352010": 3292,
+    "352050": 3212,
+    "352090": 2660,
+    "353010": 2440,
+    "354006": 2801,
+    "354020": 3093,
+    "355020": 2837,
+    "355040": 3265,
+    "355100": 3253,
+    "357010": 2620,
+    "357040": 2664,
+    "357070": 3113,
+    "357090": 2960,
+    "357120": 2566,
+    "358020": 3031,
+    "358041": 3404,
+    "358057": 2788,
+    "358060": 3161,
+    "373030": 2683
+  }
+}

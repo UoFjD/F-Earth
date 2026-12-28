@@ -1,0 +1,278 @@
+{
+  "baseline": "f-earth_0.4.3.zip",
+  "baseline_sha256": "2384f7e7415c5146ff1c6c5c634386e69ed84c99fa1f0bdf844aecd45cf68364",
+  "candidate": "f-earth_0.4.3.zip",
+  "candidate_sha256": "3cbaa0ae7cea74ac1c6d8f53d1a61367482f0010e62f63b5cf52ae06ba071cbc",
+  "cases": {
+    "42": {
+      "alaska": {
+        "baseline_frozen": 16384,
+        "candidate_frozen": 16384,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "alps": {
+        "baseline_frozen": 0,
+        "candidate_frozen": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": null,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "andes": {
+        "baseline_frozen": 16384,
+        "candidate_frozen": 16384,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "australian-alps": {
+        "baseline_frozen": 0,
+        "candidate_frozen": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": null,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "caucasus": {
+        "baseline_frozen": 1167,
+        "candidate_frozen": 1167,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "ethiopia": {
+        "baseline_frozen": 0,
+        "candidate_frozen": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": null,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "greenland": {
+        "baseline_frozen": 16384,
+        "candidate_frozen": 16384,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "himalaya": {
+        "baseline_frozen": 12835,
+        "candidate_frozen": 12835,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "himalaya-foothills": {
+        "baseline_frozen": 2844,
+        "candidate_frozen": 2844,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "pamir": {
+        "baseline_frozen": 0,
+        "candidate_frozen": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": null,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "patagonia": {
+        "baseline_frozen": 9317,
+        "candidate_frozen": 9317,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "rockies": {
+        "baseline_frozen": 2048,
+        "candidate_frozen": 2048,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "sahara": {
+        "baseline_frozen": 0,
+        "candidate_frozen": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": null,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "siberia": {
+        "baseline_frozen": 16384,
+        "candidate_frozen": 16384,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      }
+    },
+    "963": {
+      "alaska": {
+        "baseline_frozen": 16379,
+        "candidate_frozen": 16379,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "alps": {
+        "baseline_frozen": 35,
+        "candidate_frozen": 35,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "andes": {
+        "baseline_frozen": 13980,
+        "candidate_frozen": 13980,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "australian-alps": {
+        "baseline_frozen": 0,
+        "candidate_frozen": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": null,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "caucasus": {
+        "baseline_frozen": 677,
+        "candidate_frozen": 677,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "ethiopia": {
+        "baseline_frozen": 0,
+        "candidate_frozen": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": null,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "greenland": {
+        "baseline_frozen": 16384,
+        "candidate_frozen": 16384,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "himalaya": {
+        "baseline_frozen": 16297,
+        "candidate_frozen": 16297,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "himalaya-foothills": {
+        "baseline_frozen": 7778,
+        "candidate_frozen": 7778,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "pamir": {
+        "baseline_frozen": 0,
+        "candidate_frozen": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": null,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "patagonia": {
+        "baseline_frozen": 8512,
+        "candidate_frozen": 8512,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "rockies": {
+        "baseline_frozen": 9018,
+        "candidate_frozen": 9018,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "sahara": {
+        "baseline_frozen": 0,
+        "candidate_frozen": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": null,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      },
+      "siberia": {
+        "baseline_frozen": 16384,
+        "candidate_frozen": 16384,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "intersection_over_union": 1.0,
+        "volcanic_xor": 0,
+        "water_xor": 0
+      }
+    }
+  },
+  "failures": [],
+  "scale": 270,
+  "seeds": [
+    42,
+    963
+  ],
+  "versions": {
+    "alien-biomes": "0.8.1",
+    "alien-biomes-graphics": "0.8.0",
+    "baseline": "0.4.3",
+    "candidate": "0.4.3",
+    "expansion": "off",
+    "game": "2.1.24"
+  }
+}

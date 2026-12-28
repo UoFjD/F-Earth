@@ -1,0 +1,91 @@
+{
+  "sha256": "3cbaa0ae7cea74ac1c6d8f53d1a61367482f0010e62f63b5cf52ae06ba071cbc",
+  "disabled": {
+    "base": "2.1.24",
+    "expansion": "off",
+    "tiles": {
+      "etna": 0,
+      "mauna-loa": 0,
+      "asama": 0,
+      "bardarbunga": 0,
+      "semeru": 0,
+      "popocatepetl": 0,
+      "sahara": 0,
+      "greenland": 0,
+      "ocean": 0,
+      "spawn": 0
+    },
+    "operations": {
+      "Cliff": 7829,
+      "Entity": 12803,
+      "Tile": 156157
+    }
+  },
+  "space_age": {
+    "base": "2.1.25",
+    "expansion": "2.1.25",
+    "tiles": {
+      "etna": 2899,
+      "mauna-loa": 3119,
+      "asama": 2971,
+      "bardarbunga": 3037,
+      "semeru": 3654,
+      "popocatepetl": 3141,
+      "sahara": 0,
+      "greenland": 0,
+      "ocean": 0,
+      "spawn": 0
+    },
+    "operations": {
+      "Cliff": 7829,
+      "Entity": 12875,
+      "Tile": 156931
+    }
+  },
+  "previews": {
+    "island": {
+      "seed": 42,
+      "size": 320,
+      "no_fe": "60caa9fd0a23c322bf58e3b3e9dc923ce606c39928003523f5a42d922431e601",
+      "with_fe": "60caa9fd0a23c322bf58e3b3e9dc923ce606c39928003523f5a42d922431e601"
+    },
+    "vulcanus": {
+      "seed": 42,
+      "size": 320,
+      "no_fe": "e82134132b2929ff6e327a75c319664b5056ded529575104542c0daeff5a7ef0",
+      "with_fe": "e82134132b2929ff6e327a75c319664b5056ded529575104542c0daeff5a7ef0"
+    }
+  },
+  "tokyo_asama": {
+    "seed": 42,
+    "width": 95,
+    "height": 95,
+    "guard_radius": 185,
+    "cases": {
+      "90": {
+        "scale": 90,
+        "near": 0,
+        "far": 0,
+        "x": -92,
+        "y": -50,
+        "tile": "vegetation-green-grass-3"
+      },
+      "150": {
+        "scale": 150,
+        "near": 0,
+        "far": 127,
+        "x": -154,
+        "y": -83,
+        "tile": "vegetation-green-grass-1"
+      },
+      "270": {
+        "scale": 270,
+        "near": 0,
+        "far": 2449,
+        "x": -277,
+        "y": -150,
+        "tile": "volcanic-orange-heat-4"
+      }
+    }
+  }
+}
