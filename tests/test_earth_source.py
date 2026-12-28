@@ -216,6 +216,8 @@ class EarthSourceTests(unittest.TestCase):
                                side_effect=responses) as urlopen:
                 fetched = earth_source.fetch_missing_layers(root)
                 self.assertEqual(urlopen.call_count, 2)
+                for call in urlopen.call_args_list:
+                    self.assertIsNotNone(call.kwargs.get("timeout"))
             self.assertEqual(Path(fetched["land"]).read_bytes(), land_bytes)
             self.assertEqual(Path(fetched["lakes"]).read_bytes(), lake_bytes)
             with self.patched_manifest(), \
@@ -232,7 +234,70 @@ class EarthSourceTests(unittest.TestCase):
                 with self.assertRaises(earth_source.SourceHashError):
                     earth_source.fetch_missing_layers(root)
             self.assertFalse((root / "ne_10m_land.zip").exists())
-            self.assertFalse((root / "ne_10m_land.zip.part").exists())
+            self.assertEqual(list(root.iterdir()), [])
+
+    def test_fetch_preserves_other_partial_download(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work) / "fresh"
+            root.mkdir()
+            sentinel = root / "ne_10m_land.zip.part"
+            sentinel.write_bytes(b"another process partial download")
+            with self.patched_manifest(), \
+                    mock.patch("urllib.request.urlopen",
+                               return_value=io.BytesIO(b"bad download")):
+                with self.assertRaises(earth_source.SourceHashError):
+                    earth_source.fetch_missing_layers(root)
+            self.assertEqual(sentinel.read_bytes(),
+                             b"another process partial download")
+            self.assertEqual(sorted(path.name for path in root.iterdir()),
+                             ["ne_10m_land.zip.part"])
+
+    def test_fetch_does_not_clobber_concurrent_target(self):
+        land_bytes = (self.data_dir / "ne_10m_land.zip").read_bytes()
+        lake_bytes = (self.data_dir / "ne_10m_lakes.zip").read_bytes()
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work) / "fresh"
+            target = root / "ne_10m_land.zip"
+            created_inode = []
+
+            def fake_urlopen(url, timeout=None):
+                self.assertIsNotNone(timeout)
+                if url.endswith("ne_10m_land.zip"):
+                    with target.open("wb") as handle:
+                        handle.write(land_bytes)
+                    created_inode.append(target.stat().st_ino)
+                    return io.BytesIO(land_bytes)
+                return io.BytesIO(lake_bytes)
+
+            with self.patched_manifest(), \
+                    mock.patch("urllib.request.urlopen",
+                               side_effect=fake_urlopen):
+                fetched = earth_source.fetch_missing_layers(root)
+            self.assertEqual(created_inode, [target.stat().st_ino])
+            self.assertEqual(Path(fetched["land"]), target)
+            self.assertEqual(target.read_bytes(), land_bytes)
+            self.assertEqual(sorted(path.name for path in root.iterdir()),
+                             ["ne_10m_lakes.zip", "ne_10m_land.zip"])
+
+    def test_fetch_rejects_concurrent_mismatched_target(self):
+        land_bytes = (self.data_dir / "ne_10m_land.zip").read_bytes()
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work) / "fresh"
+            target = root / "ne_10m_land.zip"
+
+            def fake_urlopen(url, timeout=None):
+                with target.open("wb") as handle:
+                    handle.write(b"wrong concurrent target")
+                return io.BytesIO(land_bytes)
+
+            with self.patched_manifest(), \
+                    mock.patch("urllib.request.urlopen",
+                               side_effect=fake_urlopen):
+                with self.assertRaises(earth_source.SourceHashError):
+                    earth_source.fetch_missing_layers(root)
+            self.assertEqual(target.read_bytes(), b"wrong concurrent target")
+            self.assertEqual(sorted(path.name for path in root.iterdir()),
+                             ["ne_10m_land.zip"])
 
     def test_cli_writes_sdf_and_reports_coverage_hash(self):
         with tempfile.TemporaryDirectory() as work:

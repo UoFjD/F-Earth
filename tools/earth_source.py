@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import tempfile
 import urllib.request
 
 import fiona
@@ -21,6 +22,7 @@ import shapely as sh
 
 MANIFEST_PATH = Path(__file__).resolve().parents[1] / "data-src" / "sources.json"
 REQUIRED_LAYERS = ("land", "lakes")
+DOWNLOAD_TIMEOUT = 60
 
 
 class SourceError(RuntimeError):
@@ -274,16 +276,24 @@ def fetch_missing_layers(data_dir, manifest=None):
             verify_source(target, layer, entry)
             results[layer] = str(target)
             continue
-        partial = target.with_name(target.name + ".part")
+        descriptor, temp_name = tempfile.mkstemp(
+            prefix=f".{target.name}.", suffix=".part", dir=str(root))
+        temp_path = Path(temp_name)
         try:
-            with urllib.request.urlopen(entry["url"]) as response, \
-                    partial.open("wb") as output:
-                shutil.copyfileobj(response, output)
-            verify_source(partial, layer, entry)
-            os.replace(partial, target)
+            with os.fdopen(descriptor, "wb") as output:
+                with urllib.request.urlopen(
+                        entry["url"], timeout=DOWNLOAD_TIMEOUT) as response:
+                    shutil.copyfileobj(response, output)
+            verify_source(temp_path, layer, entry)
+            try:
+                os.link(temp_path, target)
+            except FileExistsError:
+                verify_source(target, layer, entry)
         finally:
-            if partial.exists():
-                partial.unlink()
+            try:
+                temp_path.unlink()
+            except FileNotFoundError:
+                pass
         results[layer] = str(target)
     return results
 
