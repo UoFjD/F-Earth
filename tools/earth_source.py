@@ -70,8 +70,17 @@ def _candidate_filenames(layer, entry):
         value = entry.get(key)
         if value and value not in names:
             names.append(value)
-    for name in (f"ne_10m_{layer}.zip", f"{layer}.zip"):
-        if name not in names:
+    if "aliases" in entry:
+        aliases = entry["aliases"]
+        if not isinstance(aliases, (list, tuple)) or not all(
+                isinstance(name, str) for name in aliases):
+            raise SourceError(
+                f"manifest layer {layer!r} aliases must be a list of filenames")
+        fallback = aliases
+    else:
+        fallback = (f"ne_10m_{layer}.zip", f"{layer}.zip")
+    for name in fallback:
+        if name and name not in names:
             names.append(name)
     return names
 
