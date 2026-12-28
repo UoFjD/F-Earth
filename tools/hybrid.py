@@ -149,18 +149,46 @@ def _resolve_passage_budget(residual_budget, passage_budget):
 
 def _passage_selection_stats(stats, budget, spent_terms):
     stats = stats or {}
-    connected = int(stats.get("connected_paths", 0))
     return {
         "budget": int(budget),
         "detected_gaps": int(stats.get("detected_gaps", 0)),
         "eligible_gaps": int(stats.get("eligible_gaps", 0)),
-        "connected_paths": connected,
-        "paths": connected,
-        "successful_paths": connected,
+        "connected_paths": int(stats.get("connected_paths", 0)),
         "terms": int(spent_terms),
-        "spent_terms": int(spent_terms),
         "budget_skips": int(stats.get("budget_skips", 0)),
     }
+
+
+def _accept_candidate(entry, shape, target_array, current_sign, selected,
+                      selected_land, selected_water, rejected):
+    item, ellipse, det = entry
+    land = ellipse[0]
+    ys, xs, _ = _support_interior(shape, ellipse, det)
+    if ys.size == 0:
+        rejected["redundant"] += 1
+        return
+    opposite = selected_water if land else selected_land
+    if _conflicts_with_opposite(shape, ellipse, det, ys, xs, opposite):
+        rejected["conflict"] += 1
+        return
+    current = current_sign[ys, xs]
+    truth = target_array[ys, xs]
+    changed = current != land
+    fixes = int(np.count_nonzero(changed & (truth == land)))
+    regressions = int(np.count_nonzero(changed & (truth != land)))
+    if (fixes <= 0 or fixes - 3 * regressions <= 0
+            or regressions * 10 > fixes):
+        rejected["redundant"] += 1
+        return
+    if not coast_shapes.locally_safe(
+            target_array, current_sign, ellipse, margin=64):
+        rejected["unsafe"] += 1
+        return
+    current_sign[ys, xs] = land
+    selected.append(ellipse)
+    info = (ellipse, land, math.sqrt(ellipse[5] / det),
+            math.sqrt(ellipse[3] / det), det)
+    (selected_land if land else selected_water).append(info)
 
 
 def _support_interior(shape, ellipse, det):
@@ -268,6 +296,29 @@ def refine(base, target, candidates, *, residual_terms, ranking="exact",
         selection_meta, _, _ = _ranking_meta(entries, width, ranking)
     else:
         current_sign = base_field > 0.0
+        order = []
+        position = 0
+        selection_meta, _, _ = _ranking_meta(entries, width, ranking)
+
+        def ensure_order():
+            nonlocal order, selection_meta
+            if not order and entries:
+                order, selection_meta = _rank_candidates(
+                    entries, width, ranking)
+
+        def fill_candidates(limit):
+            nonlocal position
+            while position < len(order) and len(selected) < limit:
+                _accept_candidate(
+                    entries[order[position]], shape, target_array,
+                    current_sign, selected, selected_land, selected_water,
+                    rejected)
+                position += 1
+
+        normal_limit = budget - passage_allowance
+        if normal_limit > 0:
+            ensure_order()
+        fill_candidates(normal_limit)
         if passage_allowance > 0:
             passage_ellipses, raw_stats = passages.plan_passages(
                 target_array, current_sign, passage_allowance)
@@ -284,44 +335,9 @@ def refine(base, target, candidates, *, residual_terms, ranking="exact",
                 selected_water.append(
                     (ellipse, False, math.sqrt(c / det),
                      math.sqrt(a / det), det))
-        if len(selected) < budget:
-            order, selection_meta = _rank_candidates(entries, width, ranking)
-        else:
-            order = []
-            selection_meta, _, _ = _ranking_meta(entries, width, ranking)
-        for index in order:
-            if len(selected) >= budget:
-                break
-            item, ellipse, det = entries[index]
-            land = ellipse[0]
-            ys, xs, _ = _support_interior(shape, ellipse, det)
-            if ys.size == 0:
-                rejected["redundant"] += 1
-                continue
-            opposite = selected_water if land else selected_land
-            if _conflicts_with_opposite(
-                    shape, ellipse, det, ys, xs, opposite):
-                rejected["conflict"] += 1
-                continue
-            current = current_sign[ys, xs]
-            truth = target_array[ys, xs]
-            changed = current != land
-            fixes = int(np.count_nonzero(changed & (truth == land)))
-            regressions = int(np.count_nonzero(
-                changed & (truth != land)))
-            if (fixes <= 0 or fixes - 3 * regressions <= 0
-                    or regressions * 10 > fixes):
-                rejected["redundant"] += 1
-                continue
-            if not coast_shapes.locally_safe(
-                    target_array, current_sign, ellipse, margin=64):
-                rejected["unsafe"] += 1
-                continue
-            current_sign[ys, xs] = land
-            selected.append(ellipse)
-            info = (ellipse, land, math.sqrt(ellipse[5] / det),
-                    math.sqrt(ellipse[3] / det), det)
-            (selected_land if land else selected_water).append(info)
+            if len(selected) < budget:
+                ensure_order()
+                fill_candidates(budget)
         del current_sign
 
     field = _compose_field(base_field, width, height, selected)
@@ -341,7 +357,6 @@ def refine(base, target, candidates, *, residual_terms, ranking="exact",
         "selected_water": water_count,
         "counts": {"land": land_count, "water": water_count},
         "budget": budget,
-        "passage_budget": int(passage_allowance),
         "passages": passage_stats,
         "rejected": rejected,
     }
