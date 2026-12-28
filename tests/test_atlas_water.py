@@ -6,6 +6,8 @@ import re
 import sys
 import unittest
 
+from shapely.geometry import LineString, Point
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import atlas_water  # noqa: E402
 import terra_segments as ts  # noqa: E402
@@ -36,6 +38,7 @@ def parse_prototypes(text):
         prototypes[name] = {
             "expression": expression, "locals": locals_,
             "body": body, "seg_fn": ts.SEG_FN in body,
+            "axis_fn": ts.AXIS_SEG_FN in body,
         }
     return prototypes
 
@@ -63,11 +66,18 @@ class Model:
             ex, ey = dx - t * ux, dy - t * uy
             return ex * ex + ey * ey
 
+        def axis_seg(px, py, ax, ay, m, lo, hi, fac):
+            dx, dy = px - ax, py - ay
+            p = dx + m * dy
+            along = p - clamp(p, lo, hi)
+            off = dy - m * dx
+            return (along * along + off * off) * fac
+
         functions = {
             "_if": lambda cond, yes, no: yes if cond else no,
             "min": min, "max": max, "clamp": clamp, "abs": abs,
             "floor": math.floor, "sqrt": math.sqrt, "seg": seg,
-            "basis_noise": lambda *args: 0.0,
+            "axis_seg": axis_seg, "basis_noise": lambda *args: 0.0,
         }
 
         def evaluate_text(expression, scope):
@@ -92,6 +102,38 @@ class Model:
         return prototype(name)
 
 
+def parse_function(text):
+    parameter_text = re.search(r"parameters = \{([^}]*)\}", text).group(1)
+    parameters = re.findall(r'"([^"]+)"', parameter_text)
+    expression = json.loads(
+        re.search(r'expression = ("(?:\\.|[^"])*")', text).group(1))
+    local_block = text.split("local_expressions = {", 1)[1]
+    local_pairs = re.findall(
+        r'([A-Za-z_][A-Za-z0-9_]*) = ("(?:\\.|[^"])*")', local_block)
+    local_pairs = [(key, json.loads(value)) for key, value in local_pairs]
+
+    def function(*arguments):
+        environment = dict(zip(parameters, arguments))
+        functions = {"clamp": lambda value, low, high: max(
+            low, min(high, value))}
+        for key, value in local_pairs:
+            environment[key] = eval(
+                value, {"__builtins__": {}, **functions}, environment)
+        return eval(
+            expression, {"__builtins__": {}, **functions}, environment)
+
+    return function
+
+
+def evaluate_call(call, function, frame):
+    name, arguments = call.split("(", 1)
+    values = []
+    for argument in arguments[:-1].split(", "):
+        values.append(frame[argument] if argument in frame
+                      else float(argument))
+    return function(*values)
+
+
 def river(rank, points):
     return {"rank": rank, "points": list(points), "name": "fixture"}
 
@@ -107,6 +149,7 @@ class AtlasWaterTests(unittest.TestCase):
             "fe_water_cut", "fe_ford_mask",
         } <= set(prototypes))
         self.assertNotIn("seg(", text)
+        self.assertNotIn("axis_seg(", text)
         self.assertNotIn("local_functions", text)
         model = Model(text)
         for name in ("fe_river_x", "fe_river_y", "fe_river_cut",
@@ -117,6 +160,7 @@ class AtlasWaterTests(unittest.TestCase):
         tiny = [{"rank": 1, "points": [(0, 0), (1e-8, 0)]}]
         neutral = atlas_water.emit_waterways(tiny, [])
         self.assertNotIn("seg(", neutral)
+        self.assertNotIn("axis_seg(", neutral)
 
     def test_grouping_sharing_widths_and_no_input_mutation(self):
         rivers = [
@@ -137,18 +181,24 @@ class AtlasWaterTests(unittest.TestCase):
         self.assertEqual(rivers, rivers_before)
         self.assertEqual(canals, canals_before)
         prototypes = parse_prototypes(text)
-        self.assertEqual(text.count("seg("), 9)
+        self.assertEqual(text.count("axis_seg("), 6)
+        self.assertEqual(len(re.findall(r"(?<!axis_)seg\(", text)), 3)
+        self.assertEqual(sum(item["axis_fn"] for item in prototypes.values()),
+                         4)
         self.assertEqual(sum(item["seg_fn"] for item in prototypes.values()),
-                         5)
+                         1)
         for name in ("fe_river_main_h", "fe_river_main_v",
                      "fe_river_minor_h", "fe_river_minor_v",
                      "fe_canal_dist"):
             self.assertIn(name, prototypes)
-            self.assertTrue(prototypes[name]["seg_fn"])
         for name in ("fe_river_main_h", "fe_river_main_v",
                      "fe_river_minor_h", "fe_river_minor_v"):
+            self.assertTrue(prototypes[name]["axis_fn"])
+            self.assertFalse(prototypes[name]["seg_fn"])
             self.assertEqual(prototypes[name]["locals"], {
                 "X": "fe_bend_fe_lon", "Y": "fe_bend_fe_lat"})
+        self.assertTrue(prototypes["fe_canal_dist"]["seg_fn"])
+        self.assertFalse(prototypes["fe_canal_dist"]["axis_fn"])
         self.assertEqual(prototypes["fe_canal_dist"]["locals"], {
             "XP": "fe_lon", "YP": "fe_lat"})
         self.assertEqual(text.count("basis_noise("), 1)
@@ -176,6 +226,86 @@ class AtlasWaterTests(unittest.TestCase):
                       prototypes["fe_canal_cut"]["expression"])
         self.assertIn("fe_rivers_on > 0.5",
                       prototypes["fe_river_cut"]["expression"])
+
+    def test_axis_segment_projection_matches_shapely_across_edges(self):
+        for fragment in (
+                'parameters = {"px", "py", "ax", "ay", "m", "lo", "hi", "fac"}',
+                'expression = "(along * along + off * off) * fac"',
+                'dx = "px - ax"', 'dy = "py - ay"', 'p = "dx + m * dy"',
+                'along = "p - clamp(p, lo, hi)"', 'off = "dy - m * dx"'):
+            self.assertIn(fragment, ts.AXIS_SEG_FN)
+        function = parse_function(ts.AXIS_SEG_FN)
+        segments = [
+            ((2.0, 1.0), (-3.0, -1.5)),
+            ((1.0, 2.0), (1.2, 7.0)),
+            ((0.0, 0.0), (5.0, 0.0)),
+            ((0.0, 0.0), (0.0, 5.0)),
+            ((0.0, 0.0), (2.0, 2.0)),
+            ((2.0, 2.0), (0.0, 0.0)),
+            ((0.0, 0.0), (2.0, -2.0)),
+            ((0.0, 0.0), (1e-5, 0.0)),
+            ((0.0, 0.0), (1e-5, 1e-5)),
+        ]
+        for start, end in segments:
+            call = ts.axis_seg_call(start, end, "river")
+            self.assertEqual(call, ts.axis_seg_call(start, end, "river"))
+            self.assertTrue(call.startswith(
+                ("axis_seg(X, Y, ", "axis_seg(Y, X, ")))
+            arguments = call[len("axis_seg("):-1].split(", ")
+            m = float(arguments[4])
+            lo, hi = float(arguments[5]), float(arguments[6])
+            fac = float(arguments[7])
+            self.assertLessEqual(abs(m), 1.0)
+            self.assertLessEqual(lo, 0.0)
+            self.assertGreaterEqual(hi, 0.0)
+            self.assertAlmostEqual(fac, 1.0 / (1.0 + m * m), places=6)
+            reverse = ts.axis_seg_call(end, start, "river")
+            self.assertEqual(reverse,
+                             ts.axis_seg_call(end, start, "river"))
+            dx, dy = end[0] - start[0], end[1] - start[1]
+            midpoint = ((start[0] + end[0]) / 2.0,
+                        (start[1] + end[1]) / 2.0)
+            before = (start[0] - dx, start[1] - dy)
+            after = (end[0] + dx, end[1] + dy)
+            normal = (midpoint[0] - dy * 0.3, midpoint[1] + dx * 0.3)
+            line = LineString([start, end])
+            for point in (start, end, midpoint, before, after, normal):
+                expected = line.distance(Point(point)) ** 2
+                frame = {"X": point[0], "Y": point[1]}
+                got = evaluate_call(call, function, frame)
+                got_reverse = evaluate_call(reverse, function, frame)
+                tolerance = max(1e-10, expected * 1e-6 + 1e-9)
+                self.assertAlmostEqual(got, expected, delta=tolerance)
+                self.assertAlmostEqual(got_reverse, expected, delta=tolerance)
+
+        # Near-vertical segments swap the frame axes and anchor order, while
+        # preserving the original start endpoint (never the end endpoint).
+        vertical_call = ts.axis_seg_call(
+            (1.0, 2.0), (1.2, 7.0), "river")
+        self.assertTrue(vertical_call.startswith("axis_seg(Y, X, "))
+        vertical = vertical_call.split(", ")
+        self.assertEqual(vertical[2:5], ["2", "1", "0.04"])
+        negative = ts.axis_seg_call(
+            (2.0, 1.0), (-3.0, -1.5), "river").split(", ")
+        self.assertEqual(negative[2:5], ["2", "1", "0.5"])
+        self.assertTrue(ts.axis_seg_call(
+            (0, 0), (2, 0), "passage").startswith("axis_seg(XP, YP, "))
+
+        for a, b in (
+                ((0.0, 0.0), (0.0, 0.0)),
+                ((1.0, 2.0), (1.0, 2.0)),
+                ((0.0, 0.0), (9e-7, 0.0)),
+                ((1.0, 2.0), (1.0 + 1e-7, 2.0))):
+            self.assertIsNone(ts.axis_seg_call(a, b, "river"))
+            self.assertIsNone(ts.seg_call(a, b, "river"))
+        tiny = ts.axis_seg_call((0.0, 0.0), (1.5e-6, 0.0), "river")
+        self.assertIsNotNone(tiny)
+        self.assertAlmostEqual(
+            evaluate_call(tiny, function, {"X": 1.5e-6, "Y": 0.0}),
+            0.0, delta=1e-12)
+        self.assertAlmostEqual(
+            evaluate_call(tiny, function, {"X": -2e-6, "Y": 0.0}),
+            (2e-6) ** 2, delta=1e-12)
 
     def test_both_orientations_fords_and_gate_dependencies(self):
         rivers = [

@@ -73,7 +73,7 @@ def emit_waterways(rivers, canals):
         for start, end in zip(coords, coords[1:]):
             dx, dy = end[0] - start[0], end[1] - start[1]
             axis = "h" if abs(dx) >= abs(dy) else "v"
-            call = ts.seg_call(start, end, "river")
+            call = ts.axis_seg_call(start, end, "river")
             if call is not None:
                 groups[(group, axis)].append(call)
 
@@ -107,7 +107,7 @@ def emit_waterways(rivers, canals):
             if calls:
                 prototypes.append((
                     f"fe_river_{group}_{axis}", ts.min_tree(calls),
-                    SEG_LOCALS, {"seg": ts.SEG_FN}))
+                    SEG_LOCALS, {"axis_seg": ts.AXIS_SEG_FN}))
 
     def signed(axis):
         terms = []

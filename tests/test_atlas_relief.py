@@ -104,15 +104,16 @@ def evaluate_bank(prototype, lon, lat, *, scale=270.0):
     def clamp(value, low, high):
         return min(high, max(low, value))
 
-    def seg(px, py, ax, ay, ux, uy, a, b):
+    def axis_seg(px, py, ax, ay, m, lo, hi, fac):
         dx, dy = px - ax, py - ay
-        t = clamp(dx * a + dy * b, 0.0, 1.0)
-        ex, ey = dx - t * ux, dy - t * uy
-        return ex * ex + ey * ey
+        p = dx + m * dy
+        along = p - clamp(p, lo, hi)
+        off = dy - m * dx
+        return (along * along + off * off) * fac
 
     functions = {
         "min": min, "max": max, "abs": abs, "clamp": clamp,
-        "sqrt": math.sqrt, "seg": seg,
+        "sqrt": math.sqrt, "axis_seg": axis_seg,
         "basis_noise": lambda *args: 0.0,
     }
     for key, expression in prototype["locals"].items():
@@ -162,8 +163,11 @@ class AtlasReliefTests(unittest.TestCase):
         self.assertEqual(set(prototypes), {"fe_ridge_bank"})
         bank = prototypes["fe_ridge_bank"]
         self.assertEqual(set(bank["locals"]), {"X", "Y"})
-        self.assertIn(ts.SEG_FN, bank["body"])
-        self.assertEqual(lua.count("seg("), report["segments"])
+        self.assertIn(ts.AXIS_SEG_FN, bank["body"])
+        self.assertNotIn(ts.SEG_FN, bank["body"])
+        self.assertEqual(lua.count("axis_seg("), report["segments"])
+        self.assertEqual(
+            len(re.findall(r"(?<!axis_)seg\(", lua)), 0)
         self.assertEqual(lua.count("basis_noise("), 2)
         self.assertEqual(report["terms"], report["segments"] + 2)
         self.assertLessEqual(report["terms"], 622)
@@ -235,6 +239,7 @@ class AtlasReliefTests(unittest.TestCase):
         self.assertEqual(flat_report["segments"], 0)
         self.assertEqual(flat_report["terms"], 2)
         self.assertNotIn("seg(", flat_lua)
+        self.assertNotIn("axis_seg(", flat_lua)
         self.assertNotIn("local_functions", flat_lua)
         flat_bank = parse_prototypes(flat_lua)["fe_ridge_bank"]
         self.assertEqual(flat_bank["expression"], "-1000")

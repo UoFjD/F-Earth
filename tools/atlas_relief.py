@@ -313,7 +313,7 @@ def _group_expression(links, coefficient):
         start = _pixel_degrees(
             link.start_peak.row, link.start_peak.col)
         end = _pixel_degrees(link.end_peak.row, link.end_peak.col)
-        call = ts.seg_call(start, end, "river")
+        call = ts.axis_seg_call(start, end, "river")
         if call is not None:
             calls.append(call)
     if not calls:
@@ -347,7 +347,7 @@ def _emit_lua(links):
             f"x / {WARP_WAVELENGTH}, y / {WARP_WAVELENGTH}, "
             f"map_seed, {WARP_SEED_Y}, 1, 1), -1, 1) / fe_scale"),
     }
-    functions = {"seg": ts.SEG_FN} if terms else None
+    functions = {"axis_seg": ts.AXIS_SEG_FN} if terms else None
     block = emit_earth._emit_noise_prototype(
         "fe_ridge_bank", expression, local_expressions, functions)
     return "data:extend({\n" + block + "\n})\n"
