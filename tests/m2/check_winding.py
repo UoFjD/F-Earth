@@ -11,7 +11,9 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[1] / "tools")]
+from check_bounds import is_native_atlas, vector_version
 from run_headless_tests import prepare_case, run_factorio
+import fast_winding
 import vector_coast
 import vector_model
 
@@ -61,12 +63,31 @@ def batches(points):
         yield indices, encoded, scale
 
 
-def probe(game, package, reference, candidate, points, scale):
+def archive_family(baseline_package=None, candidate_package=None):
+    packages = [Path(path) for path in (baseline_package, candidate_package)
+                if path is not None]
+    if not packages:
+        return False
+    families = [is_native_atlas(vector_version(path)) for path in packages]
+    if any(native != families[0] for native in families):
+        raise ValueError("Cannot compare mixed legacy and Atlas archives")
+    return families[0]
+
+
+def probe(game, package, reference, candidate, points, scale, atlas=False):
     with tempfile.TemporaryDirectory(prefix="fe-winding-") as tmp:
+        overrides = {} if atlas else {
+            "f-earth-lat-north": 90.0, "f-earth-lat-south": -90.0}
         folder, cfg, mods = prepare_case(
-            Path(tmp), "test", game, package,
-            {"f-earth-lat-north": 90.0, "f-earth-lat-south": -90.0})
+            Path(tmp), "test", game, package, overrides)
         qa = mods / "fe-probe_0.1.0"
+        if atlas:
+            locals_a = locals_b = (
+                'local_expressions={u="qa_x",v="qa_y",fe_lat0="0",'
+                'fe_ymin="-90",fe_ymax="90",fe_scale="1"}')
+        else:
+            locals_a = 'local_expressions={fe_lon="qa_x",fe_lat="qa_y"}'
+            locals_b = 'local_expressions={u="qa_x",v="qa_y"}'
         # One native evaluation of each real winding expression, bypassing only
         # the coordinate warp. Raw signed counts expose even same-sign errors.
         (qa / "data-final-fixes.lua").write_text("""
@@ -74,11 +95,11 @@ data:extend({
   {type="noise-expression",name="qa_x",expression="x / %d"},
   {type="noise-expression",name="qa_y",expression="y / %d"},
   {type="noise-expression",name="qa_a",expression=%s,
-   local_expressions={fe_lon="qa_x",fe_lat="qa_y"}},
+   %s},
   {type="noise-expression",name="qa_b",expression=%s,
-   local_expressions={u="qa_x",v="qa_y"}}
+   %s}
 })
-""" % (*scale, json.dumps(reference), json.dumps(candidate)))
+""" % (*scale, json.dumps(reference), locals_a, json.dumps(candidate), locals_b))
         values = json.dumps(points.tolist(), separators=(",", ":"))
         (qa / "points.lua").write_text("return " + values.replace("[", "{").replace("]", "}"))
         (qa / "control.lua").write_text(r"""
@@ -103,14 +124,18 @@ end)
                                 for k in ("qa_x", "qa_y", "qa_a", "qa_b")])
 
 
-def compare(game, package, reference, candidate, edges):
-    if vector_coast.winding_expression(edges) != reference:
+def compare(game, package, reference, candidate, edges, *, baseline_package=None):
+    atlas = archive_family(baseline_package, package)
+    canonical = (fast_winding.winding_expression(edges, rebase=True)
+                 if atlas else vector_coast.winding_expression(edges))
+    if canonical != reference:
         raise ValueError("Reference ZIP does not match the rebuilt shoreline")
     corners, interior = samples(edges)
     points = np.vstack((corners, interior))
     results = np.full((len(points), 2), np.nan)
     for indices, encoded, scale in batches(points):
-        row = probe(game, package, reference, candidate, encoded, scale)
+        kwargs = {"atlas": True} if atlas else {}
+        row = probe(game, package, reference, candidate, encoded, scale, **kwargs)
         if not np.array_equal(row[:, :2].astype("f"), points[indices]):
             raise ValueError("Engine coordinates lost precision or samples")
         results[indices] = row[:, 2:]
@@ -130,7 +155,8 @@ def main():
     args = parser.parse_args()
     edges = vector_model.build_playable_model(args.data, refine_triangles=True)["vector_edges"]
     result = compare(args.game.resolve(), args.candidate.resolve(),
-                     winding(args.baseline), winding(args.candidate), edges)
+                     winding(args.baseline), winding(args.candidate), edges,
+                     baseline_package=args.baseline.resolve())
     result.update(baseline_sha256=sha256(args.baseline.read_bytes()).hexdigest(),
                   candidate_sha256=sha256(args.candidate.read_bytes()).hexdigest())
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")

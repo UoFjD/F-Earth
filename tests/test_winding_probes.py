@@ -1,14 +1,25 @@
 """Checks for the two ways an engine comparison can silently lose coverage."""
+import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "m2"))
 import bench_models
 import check_winding as winding
+
+
+def archive(directory, version):
+    path = Path(directory) / f"f-earth_{version}.zip"
+    with ZipFile(path, "w") as handle:
+        handle.writestr(f"f-earth_{version}/info.json", json.dumps(
+            {"name": "f-earth", "version": version}))
+    return path
 
 
 class WindingProbeTests(unittest.TestCase):
@@ -41,6 +52,84 @@ class WindingProbeTests(unittest.TestCase):
         with patch.object(winding, "probe", return_value=np.zeros((27, 4))):
             with self.assertRaisesRegex(ValueError, "coordinates"):
                 winding.compare(*args)
+
+    def test_atlas_compare_uses_rebased_reference_and_atlas_probe(self):
+        edges = [(51.625, 21.25, 52.125, 22.25),
+                 (52.125, 22.25, 53.125, 23.25)]
+        canonical = winding.fast_winding.winding_expression(edges, rebase=True)
+        self.assertNotEqual(canonical, winding.fast_winding.winding_expression(
+            edges, rebase=False))
+        with tempfile.TemporaryDirectory() as work:
+            base = archive(work, "0.4.1")
+            candidate = archive(work, "0.4.2")
+            seen = []
+
+            def fake(_game, _package, _ref, _candidate, encoded, scale,
+                     atlas=False):
+                seen.append(atlas)
+                values = np.arange(len(encoded)) % 2
+                return np.column_stack((encoded / scale, values, values))
+
+            with patch.object(winding, "probe", side_effect=fake):
+                report = winding.compare(
+                    None, candidate, canonical, canonical, edges,
+                    baseline_package=base)
+            self.assertEqual(report["mismatches"], 0)
+            self.assertTrue(seen and all(seen))
+
+    def test_atlas_rejects_noncanonical_baseline_and_mixed_families(self):
+        edges = [(51.625, 21.25, 52.125, 22.25),
+                 (52.125, 22.25, 53.125, 23.25)]
+        canonical = winding.fast_winding.winding_expression(edges, rebase=True)
+        standard = winding.fast_winding.winding_expression(edges, rebase=False)
+        with tempfile.TemporaryDirectory() as work:
+            base = archive(work, "0.4.1")
+            candidate = archive(work, "0.4.2")
+            legacy = archive(work, "0.2.2")
+            with patch.object(winding, "probe") as probe:
+                with self.assertRaisesRegex(ValueError, "Reference ZIP"):
+                    winding.compare(
+                        None, candidate, standard, canonical, edges,
+                        baseline_package=base)
+                with self.assertRaisesRegex(ValueError, "mixed"):
+                    winding.compare(
+                        None, candidate, canonical, canonical, edges,
+                        baseline_package=legacy)
+                probe.assert_not_called()
+
+    def test_atlas_probe_overrides_guards_without_startup_settings(self):
+        captured = {}
+
+        def fake_prepare(root, name, game, package, overrides):
+            captured["overrides"] = overrides
+            folder = Path(root) / name
+            qa = folder / "mods" / "fe-probe_0.1.0"
+            qa.mkdir(parents=True)
+            return folder, folder / "config.ini", folder / "mods"
+
+        def fake_run(game, config, mods, args, label):
+            captured["text"] = (
+                mods / "fe-probe_0.1.0" / "data-final-fixes.lua").read_text()
+            output = Path(config).parent / "script-output"
+            output.mkdir()
+            (output / "rows.txt").write_text(json.dumps({
+                "qa_x": [1.0], "qa_y": [2.0],
+                "qa_a": [0.0], "qa_b": [0.0],
+            }) + "\n")
+            return ""
+
+        with patch.object(winding, "prepare_case", side_effect=fake_prepare), \
+                patch.object(winding, "run_factorio", side_effect=fake_run):
+            rows = winding.probe(
+                None, "package.zip", "REF", "CAND",
+                np.array([[1.0, 2.0]]), [1, 1], atlas=True)
+        self.assertEqual(captured["overrides"], {})
+        text = captured["text"]
+        for needle in ('u="qa_x"', 'v="qa_y"', 'fe_lat0="0"',
+                       'fe_ymin="-90"', 'fe_ymax="90"', 'fe_scale="1"'):
+            self.assertEqual(text.count(needle), 2)
+        self.assertNotIn("fe_lon", text)
+        np.testing.assert_array_equal(rows, [[1.0, 2.0, 0.0, 0.0]])
 
     def test_compiler_report_cannot_be_partial_or_ambiguous(self):
         lines = [f"{name} noise program processed 91 expressions (36 unique) "
