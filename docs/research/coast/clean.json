@@ -1,0 +1,34 @@
+{
+  "zip_sha256": "bc2cba74dca24f85d452b15341d03c74f8f05a4ab119f2a70f93df40b2196e35",
+  "base": {
+    "install": "F-Earth 0.2.2",
+    "mods": [
+      "base",
+      "f-earth"
+    ],
+    "engine": "2.1.24",
+    "seed": 42,
+    "create_s": [
+      1.2474
+    ],
+    "preview_sha256": "7eea23bbf7005f72e058609c9b04e20cad584140dd9b79e7f722c378d00062b0",
+    "preview_px": 512
+  },
+  "space_age": {
+    "install": "F-Earth 0.2.2",
+    "mods": [
+      "base",
+      "f-earth",
+      "space-age",
+      "elevated-rails",
+      "quality"
+    ],
+    "engine": "2.1.25",
+    "seed": 42,
+    "create_s": [
+      1.6966
+    ],
+    "preview_sha256": "7eea23bbf7005f72e058609c9b04e20cad584140dd9b79e7f722c378d00062b0",
+    "preview_px": 512
+  }
+}

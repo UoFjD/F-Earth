@@ -1,0 +1,85 @@
+{
+  "samples": [
+    {
+      "coord_sha256": "2d5615a2dd034c5909a06ed9a8f393cc30c7c75a1978c35a4a3fb2a447a686d5",
+      "min_area": 0.28274,
+      "mismatches": 0,
+      "nonpositive": 0,
+      "samples": 12350,
+      "scale": 30,
+      "seed": 42,
+      "wrap_mode": "both"
+    },
+    {
+      "coord_sha256": "d7f491b28e0f7b9ed68ec9032cef0c44e69a2e0ac02fa75d2b9ebef5ca087ec3",
+      "min_area": 0.30569,
+      "mismatches": 0,
+      "nonpositive": 0,
+      "samples": 12350,
+      "scale": 30,
+      "seed": 187452619,
+      "wrap_mode": "both"
+    },
+    {
+      "coord_sha256": "6ef9ee402133baa957f4ccbd53ffae974f489c0a33288d73f9a1ab6e4eb6b06a",
+      "min_area": 0.24871,
+      "mismatches": 0,
+      "nonpositive": 0,
+      "samples": 12350,
+      "scale": 270,
+      "seed": 42,
+      "wrap_mode": "both"
+    },
+    {
+      "coord_sha256": "b357130f765a910694744752a21ae1a58dbeb1ced8d76dac8a60451b43568a0f",
+      "min_area": 0.18624,
+      "mismatches": 0,
+      "nonpositive": 0,
+      "samples": 12350,
+      "scale": 270,
+      "seed": 187452619,
+      "wrap_mode": "both"
+    },
+    {
+      "coord_sha256": "23c42a2ac1cc33c00f458404e57015257c66351bb391ad122d09145639638aa3",
+      "min_area": 0.20921,
+      "mismatches": 0,
+      "nonpositive": 0,
+      "samples": 12350,
+      "scale": 450,
+      "seed": 42,
+      "wrap_mode": "both"
+    },
+    {
+      "coord_sha256": "3250bb22604532c3d8c2ac7cde7f2f8ad4bf329c812c567f0b8d202d7f02b4a1",
+      "min_area": 0.23345,
+      "mismatches": 0,
+      "nonpositive": 0,
+      "samples": 12350,
+      "scale": 450,
+      "seed": 187452619,
+      "wrap_mode": "both"
+    },
+    {
+      "coord_sha256": "5aecd4dec0eee50a3023d757014b30a7d6cadc0309618f40a52a29c396eb8295",
+      "min_area": 0.18488,
+      "mismatches": 0,
+      "nonpositive": 0,
+      "samples": 12350,
+      "scale": 5500,
+      "seed": 42,
+      "wrap_mode": "edge"
+    },
+    {
+      "coord_sha256": "4bb35b2573a370f87f19ca20f388148862f2c786269d1fc1fa13692377d8abaa",
+      "min_area": 0.16826,
+      "mismatches": 0,
+      "nonpositive": 0,
+      "samples": 12350,
+      "scale": 5500,
+      "seed": 187452619,
+      "wrap_mode": "edge"
+    }
+  ],
+  "sha256": "bc2cba74dca24f85d452b15341d03c74f8f05a4ab119f2a70f93df40b2196e35"
+}

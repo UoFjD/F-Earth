@@ -1,0 +1,167 @@
+{
+  "coast": {
+    "height": 480,
+    "scale": 450,
+    "seed": 42,
+    "sha256": "bc2cba74dca24f85d452b15341d03c74f8f05a4ab119f2a70f93df40b2196e35",
+    "short_only": false,
+    "sites": {
+      "bass": {
+        "samples": 869,
+        "within3": 88,
+        "within5": 415
+      },
+      "bc": {
+        "samples": 1791,
+        "within3": 77,
+        "within5": 773
+      },
+      "carib": {
+        "samples": 1086,
+        "within3": 54,
+        "within5": 160
+      },
+      "cook": {
+        "samples": 2505,
+        "within3": 155,
+        "within5": 960
+      },
+      "gl": {
+        "samples": 1460,
+        "within3": 154,
+        "within5": 809
+      },
+      "id": {
+        "samples": 1410,
+        "within3": 190,
+        "within5": 689
+      },
+      "it": {
+        "samples": 1416,
+        "within3": 148,
+        "within5": 555
+      },
+      "jp": {
+        "samples": 1908,
+        "within3": 66,
+        "within5": 626
+      }
+    },
+    "total": {
+      "samples": 12445,
+      "within3": 932,
+      "within5": 4987
+    },
+    "width": 768
+  },
+  "fray": {
+    "height": 480,
+    "scale": 450,
+    "seed": 42,
+    "sha256": "cbe77b7220f00ef57c1daa8396fdade37c6ed886937b8e27d8dafb87c72d24d8",
+    "short_only": true,
+    "sites": {
+      "bass": {
+        "samples": 840,
+        "within3": 715,
+        "within5": 773
+      },
+      "bc": {
+        "samples": 1815,
+        "within3": 1024,
+        "within5": 1399
+      },
+      "carib": {
+        "samples": 956,
+        "within3": 266,
+        "within5": 368
+      },
+      "cook": {
+        "samples": 2553,
+        "within3": 1295,
+        "within5": 1822
+      },
+      "gl": {
+        "samples": 1464,
+        "within3": 1200,
+        "within5": 1414
+      },
+      "id": {
+        "samples": 1361,
+        "within3": 976,
+        "within5": 1050
+      },
+      "it": {
+        "samples": 1365,
+        "within3": 831,
+        "within5": 1048
+      },
+      "jp": {
+        "samples": 1851,
+        "within3": 1064,
+        "within5": 1293
+      }
+    },
+    "total": {
+      "samples": 12205,
+      "within3": 7371,
+      "within5": 9167
+    },
+    "width": 768
+  },
+  "raw": {
+    "height": 480,
+    "scale": 450,
+    "seed": 42,
+    "sha256": "cbe77b7220f00ef57c1daa8396fdade37c6ed886937b8e27d8dafb87c72d24d8",
+    "short_only": false,
+    "sites": {
+      "bass": {
+        "samples": 833,
+        "within3": 752,
+        "within5": 768
+      },
+      "bc": {
+        "samples": 1822,
+        "within3": 1346,
+        "within5": 1429
+      },
+      "carib": {
+        "samples": 926,
+        "within3": 315,
+        "within5": 345
+      },
+      "cook": {
+        "samples": 2516,
+        "within3": 1697,
+        "within5": 1799
+      },
+      "gl": {
+        "samples": 1448,
+        "within3": 1374,
+        "within5": 1395
+      },
+      "id": {
+        "samples": 1354,
+        "within3": 1004,
+        "within5": 1045
+      },
+      "it": {
+        "samples": 1335,
+        "within3": 964,
+        "within5": 1037
+      },
+      "jp": {
+        "samples": 1817,
+        "within3": 1202,
+        "within5": 1266
+      }
+    },
+    "total": {
+      "samples": 12051,
+      "within3": 8654,
+      "within5": 9084
+    },
+    "width": 768
+  }
+}

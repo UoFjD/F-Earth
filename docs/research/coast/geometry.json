@@ -1,0 +1,80 @@
+{
+  "archive": {
+    "agreement": 0.9949954748153687,
+    "agreement_note": "Agreement is 4096-vs-50m (4096x2048 simplified vs original Natural Earth 1:50m raster), not the independent high-res score.",
+    "coarse_terms": 544,
+    "combined_terms": 14959,
+    "detail": {
+      "accepted_pairs": 187,
+      "added_edges": 235,
+      "added_lakes": 328,
+      "eligible_pairs": 266,
+      "refined_triangles": 288,
+      "rejections": {
+        "area": 1,
+        "blocked": 1,
+        "gap": 12,
+        "intersecting": 69,
+        "invalid": 1,
+        "same_low": 113,
+        "too_far": 8,
+        "unmatched": 62
+      },
+      "removed_islands": 524,
+      "triangle_added_edges": 761
+    },
+    "digest": "f7bfff4da8cb0b0d3d4fc387f76d607a37b5a4ccafcb61318d94595de4c57e3a",
+    "path": "dist/coast/f-earth_0.2.2.zip",
+    "profile": "coast",
+    "sha256": "bc2cba74dca24f85d452b15341d03c74f8f05a4ab119f2a70f93df40b2196e35",
+    "terms": 14407,
+    "version": "0.2.2",
+    "warp": "coast:0.2.2",
+    "warp_noise_calls": 8
+  },
+  "geometry_before_warp": {
+    "blocked_water": 8,
+    "coarse": 544,
+    "coast_error_rate": 0.16779120924266225,
+    "detail": {
+      "accepted_pairs": 187,
+      "added_edges": 235,
+      "added_lakes": 328,
+      "eligible_pairs": 266,
+      "refined_triangles": 288,
+      "rejections": {
+        "area": 1,
+        "blocked": 1,
+        "gap": 12,
+        "intersecting": 69,
+        "invalid": 1,
+        "same_low": 113,
+        "too_far": 8,
+        "unmatched": 62
+      },
+      "removed_islands": 524,
+      "triangle_added_edges": 761
+    },
+    "digest": "f7bfff4da8cb0b0d3d4fc387f76d607a37b5a4ccafcb61318d94595de4c57e3a",
+    "edges": 14407,
+    "land": {
+      "fitted": 989,
+      "missed": 3623,
+      "missed_ge64": 50,
+      "missed_pixels": 34553,
+      "source": 4852,
+      "unsupported": 38
+    },
+    "raw_agreement": 0.9931893944740295,
+    "reference": "Natural Earth 1:10m",
+    "water": {
+      "fitted": 1737,
+      "missed": 5142,
+      "missed_ge64": 7,
+      "missed_pixels": 29165,
+      "source": 8300,
+      "unsupported": 293
+    },
+    "width": 16384
+  }
+}

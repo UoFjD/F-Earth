@@ -1,8 +1,18 @@
 # F-Earth · 原生矢量地球
 
-F-Earth 在 Factorio 2.1 的默认 `nauvis` 上生成一张覆盖 360° 经度的地球地图，将所选出生点对齐世界原点。后续开发和新地图验收采用 **[原生矢量海岸 0.2.1](#原生矢量海岸-021)**。当前处于 M2 地理验收和 M3 核心回归阶段。详见[规格差距](docs/ryugi/specs/2026-12-27-f-earth-design.md#9-分阶段实施路线图与规格差距)和[矢量版验收记录](docs/research/vector-verification.md)。
+F-Earth 在 Factorio 2.1 的默认 `nauvis` 上生成一张覆盖 360° 经度的地球地图，将所选出生点对齐世界原点。后续开发采用原生矢量海岸，新地图可试用 **[0.2.2 分层弯曲](docs/research/coast.md)**。当前处于 M2 地理验收和 M3 核心回归阶段。详见[规格差距](docs/ryugi/specs/2026-12-27-f-earth-design.md#9-分阶段实施路线图与规格差距)和[矢量版验收记录](docs/research/vector-verification.md)。
 
-构建时显式指定 `--profile vector`。省略参数仍生成 M1 0.1.0，便于复现旧包。混合模型 0.2.0 保留为离线算法对照。
+## 矢量海岸预览 0.2.2
+
+将 `dist/coast/f-earth_0.2.2.zip` 原样复制到 Factorio 的 `mods` 目录，只保留一个 F-Earth 版本，启用后新建 Nauvis 地图。**旧存档请保留原安装包**，不同版本的海岸会发生移动。
+
+新版本在矢量判定前分四层弯曲采样坐标，给过度简化的三角形岛屿恢复部分原始轮廓。八处窗口的近直线占比从 71.8% 降到 7.5%，强制生成吞吐下降约 7.3%。仍可能出现尖岬和小碎片。[实机对照、测量口径与复现](docs/research/coast.md)
+
+```bash
+python tools/package_mod.py --data data-src/cache --profile coast --out-dir dist/coast
+```
+
+首次准备数据时可加 `--fetch`。使用 `--profile vector` 可重建原始矢量版 0.2.1，省略 `--profile` 仍生成 M1 0.1.0。混合模型 0.2.0 保留为离线算法对照。
 
 ## 原生矢量海岸 0.2.1
 
@@ -51,14 +61,14 @@ python tools/package_mod.py --data data-src/cache --profile m2 --base-terms 9500
 
 1. Build the deterministic mod zip with Python 3.13 and the pinned requirements
    in `tools/requirements.txt` (Fiona, Shapely, Rasterio, NumPy, SciPy, Pillow).
-2. For the current vector build, run
-   `python tools/package_mod.py --data data-src/cache --profile vector --out-dir dist/vector --fetch`.
+2. For the curved vector preview, run
+   `python tools/package_mod.py --data data-src/cache --profile coast --out-dir dist/coast --fetch`.
    This retrieves only missing 1:50m and 1:10m land and lake files and verifies SHA-256.
    Omit `--fetch` for offline builds.
-3. Install `dist/vector/f-earth_0.2.1.zip` directly into the Factorio `mods` directory.
+3. Install `dist/coast/f-earth_0.2.2.zip` directly into the Factorio `mods` directory.
    Enable F-Earth and start a new map on Nauvis. Install one version at a time.
    Keep the original package for older saves. Omitting `--profile` builds M1 0.1.0.
-4. See the [vector checks](docs/research/vector-verification.md) for tested engines,
+4. See the [shoreline measurements](docs/research/coast.md) for tested engines,
    terrain limitations and the same-version save test. Rivers and canals are pending.
 
 ## M1 默认值与当前范围
