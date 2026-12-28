@@ -11,6 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import fiona
 import numpy as np
 import shapely as sh
+from scipy.ndimage import distance_transform_edt
 from shapely.geometry import box, mapping
 
 import sys
@@ -34,6 +35,24 @@ def write_shapefile_zip(zip_path, layer, features):
         with ZipFile(zip_path, "w", ZIP_DEFLATED) as archive:
             for path in sorted(Path(work).iterdir()):
                 archive.write(path, arcname=path.name)
+
+
+def tiled_signed_reference(mask, radius):
+    land = np.asarray(mask, dtype=bool)
+    height, width = land.shape
+    if land.all():
+        return np.full((height, width), float(radius), dtype=np.float32)
+    if not land.any():
+        return np.full((height, width), -float(radius), dtype=np.float32)
+    copies = max(1, (radius + width - 1) // width)
+    tiled = np.tile(land, (1, 2 * copies + 1))
+    offset = copies * width
+    d_land = distance_transform_edt(tiled)[:, offset:offset + width]
+    d_water = distance_transform_edt(~tiled)[:, offset:offset + width]
+    signed = np.where(land, d_land.astype(np.float32),
+                      -d_water.astype(np.float32))
+    np.clip(signed, -radius, radius, out=signed)
+    return signed.astype(np.float32)
 
 
 class EarthSourceTests(unittest.TestCase):
@@ -161,6 +180,82 @@ class EarthSourceTests(unittest.TestCase):
         self.assertTrue(all(part.is_valid and part.geom_type == "Polygon"
                             for part in parts))
         self.assertAlmostEqual(sum(part.area for part in parts), 2.0)
+
+    def test_signed_distance_matches_tiled_reference_across_blocks(self):
+        rng = np.random.default_rng(20261228)
+        cases = [
+            (rng.random((17, 13)) < 0.35, 8),
+            (rng.random((11, 7)) < 0.25, 5),
+            (rng.random((9, 3)) < 0.4, 8),
+            (rng.random((5, 2)) < 0.5, 8),
+            (rng.random((1, 7)) < 0.4, 8),
+            (rng.random((2, 1)) < 0.5, 5),
+        ]
+        for mask, radius in cases:
+            original = mask.copy()
+            reference = tiled_signed_reference(mask, radius)
+            for block_rows in (1, 2, 3, 5, mask.shape[0] + 4):
+                result = earth_source.signed_distance(
+                    mask, radius, block_rows=block_rows)
+                self.assertEqual(result.shape, mask.shape)
+                self.assertEqual(result.dtype, np.float32)
+                np.testing.assert_array_equal(mask, original)
+                np.testing.assert_array_equal(result, reference)
+
+    def test_signed_distance_homogeneous_blocks_have_no_phantom_exterior(self):
+        mask = np.zeros((21, 5), dtype=bool)
+        mask[10, 2] = True
+        reference = tiled_signed_reference(mask, 3)
+        result = earth_source.signed_distance(mask, 3, block_rows=1)
+        np.testing.assert_array_equal(result, reference)
+        np.testing.assert_array_equal(result[:8], -3.0)
+        np.testing.assert_array_equal(result[-8:], -3.0)
+
+        land = np.ones((21, 5), dtype=bool)
+        land[10, 2] = False
+        reference = tiled_signed_reference(land, 3)
+        result = earth_source.signed_distance(land, 3, block_rows=1)
+        np.testing.assert_array_equal(result, reference)
+        np.testing.assert_array_equal(result[:8], 3.0)
+        np.testing.assert_array_equal(result[-8:], 3.0)
+
+    def test_signed_distance_validates_parameters(self):
+        mask = np.zeros((3, 5), dtype=bool)
+        mask[0, 0] = True
+        for bad_mask in (np.zeros(5, dtype=bool), np.zeros((0, 5), dtype=bool),
+                         np.zeros((3, 0), dtype=bool),
+                         np.zeros((2, 2, 2), dtype=bool)):
+            with self.assertRaises(ValueError):
+                earth_source.signed_distance(bad_mask)
+        for bad_radius in (0, -2, 1.5, True, "2"):
+            with self.assertRaises(ValueError):
+                earth_source.signed_distance(mask, bad_radius)
+        for bad_rows in (0, -1, 1.5, True, "2"):
+            with self.assertRaises(ValueError):
+                earth_source.signed_distance(mask, 2, block_rows=bad_rows)
+        positional = earth_source.signed_distance(mask, np.int64(2))
+        keyword = earth_source.signed_distance(
+            mask, np.int64(2), block_rows=np.int64(2))
+        np.testing.assert_array_equal(positional, keyword)
+
+    def test_build_raw_mask_is_before_speck_cleaning(self):
+        with self.patched_manifest():
+            raw = earth_source.build_raw_mask(self.data_dir, 8)
+            cleaned = earth_source.build_mask(self.data_dir, 8)
+        expected_raw = self.expected_fixture.copy()
+        expected_raw[3, 4] = True
+        self.assertEqual(raw.dtype, np.bool_)
+        self.assertEqual(raw.shape, (4, 8))
+        np.testing.assert_array_equal(raw, expected_raw)
+        self.assertTrue(raw[3, 4])
+        self.assertFalse(cleaned[3, 4])
+        np.testing.assert_array_equal(cleaned, earth_source.clean_land(raw))
+        with self.patched_manifest():
+            np.testing.assert_array_equal(
+                earth_source.build_raw_mask(self.data_dir, 8), raw)
+        for width in (0, 1, 3, 12, -4, True):
+            with self.assertRaises(ValueError):
+                earth_source.build_raw_mask(self.data_dir, width)
 
     def test_build_mask_deterministic_fixture(self):
         with self.patched_manifest():

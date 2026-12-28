@@ -23,6 +23,7 @@ import shapely as sh
 MANIFEST_PATH = Path(__file__).resolve().parents[1] / "data-src" / "sources.json"
 REQUIRED_LAYERS = ("land", "lakes")
 DOWNLOAD_TIMEOUT = 60
+DEFAULT_BLOCK_ROWS = 128
 
 
 class SourceError(RuntimeError):
@@ -191,11 +192,12 @@ def clean_land(mask):
     return land
 
 
-def signed_distance(mask, radius=8):
+def signed_distance(mask, radius=8, *, block_rows=None):
     """Clipped signed Euclidean distance in pixels, positive on land.
 
     Longitude is periodic; latitude is not. Values are exact for distances up
-    to radius and clamped to [-radius, +radius].
+    to radius and clamped to [-radius, +radius]. Rows are evaluated in bounded
+    windows with horizontal and vertical radius halos.
     """
     land = np.asarray(mask, dtype=bool)
     if land.ndim != 2:
@@ -208,36 +210,61 @@ def signed_distance(mask, radius=8):
     radius = int(radius)
     if radius <= 0:
         raise ValueError("radius must be a positive integer")
+    if block_rows is None:
+        block_rows = DEFAULT_BLOCK_ROWS
+    if isinstance(block_rows, bool) or not isinstance(
+            block_rows, (int, np.integer)):
+        raise ValueError("block_rows must be a positive integer")
+    block_rows = int(block_rows)
+    if block_rows <= 0:
+        raise ValueError("block_rows must be a positive integer")
 
     if land.all():
         return np.full((height, width), float(radius), dtype=np.float32)
     if not land.any():
         return np.full((height, width), -float(radius), dtype=np.float32)
 
-    columns = np.arange(-radius, width + radius) % width
-    padded_land = land[:, columns]
-    d_land_full = distance_transform_edt(padded_land)
-    d_land = d_land_full[:, radius:radius + width].astype(np.float32)
-    del d_land_full
+    columns = np.arange(-radius, width + radius, dtype=np.intp) % width
+    output = np.empty((height, width), dtype=np.float32)
+    for y0 in range(0, height, block_rows):
+        y1 = min(height, y0 + block_rows)
+        r0 = max(0, y0 - radius)
+        r1 = min(height, y1 + radius)
+        block = land[r0:r1]
+        if block.all():
+            output[y0:y1, :] = float(radius)
+            continue
+        if not block.any():
+            output[y0:y1, :] = -float(radius)
+            continue
 
-    padded_water = ~padded_land
-    d_water_full = distance_transform_edt(padded_water)
-    d_water = d_water_full[:, radius:radius + width].astype(np.float32)
-    del d_water_full
+        padded = block[:, columns]
+        target_rows = slice(y0 - r0, y1 - r0)
+        target_cols = slice(radius, radius + width)
+        d_land_full = distance_transform_edt(padded)
+        d_land = d_land_full[target_rows, target_cols].astype(np.float32)
+        del d_land_full
+        d_water_full = distance_transform_edt(~padded)
+        d_water = d_water_full[target_rows, target_cols].astype(np.float32)
+        del d_water_full
+        signed = np.where(land[y0:y1], d_land, -d_water)
+        np.clip(signed, -radius, radius, out=signed)
+        output[y0:y1] = signed.astype(np.float32, copy=False)
+    return output
 
-    signed = np.where(land, d_land, -d_water)
-    np.clip(signed, -radius, radius, out=signed)
-    return signed.astype(np.float32, copy=False)
 
-
-def build_mask(data_dir, width=4096):
-    """Build the cleaned bool land mask from approved land and lakes archives."""
+def _validate_width(width):
     if isinstance(width, bool) or not isinstance(width, (int, np.integer)):
         raise ValueError("width must be a power of two")
     width = int(width)
     if width < 2 or (width & (width - 1)) != 0:
         raise ValueError("width must be a power of two")
+    return width
 
+
+def build_raw_mask(data_dir, width=4096):
+    """Build the raw land-minus-lakes mask before isolated-speck cleaning."""
+    width = _validate_width(width)
     layers = _manifest_layers()
     land_path = verify_source(find_source(data_dir, "land", layers["land"]),
                               "land", layers["land"])
@@ -248,8 +275,12 @@ def build_mask(data_dir, width=4096):
     lake_polygons = load_polygons(lakes_path, "lakes")
     land = _rasterize_polygons(land_polygons, width)
     lakes = _rasterize_polygons(lake_polygons, width)
-    mask = land & ~lakes
-    return clean_land(mask)
+    return land & ~lakes
+
+
+def build_mask(data_dir, width=4096):
+    """Build the cleaned bool land mask from approved land and lakes archives."""
+    return clean_land(build_raw_mask(data_dir, width))
 
 
 def fetch_missing_layers(data_dir, manifest=None):
