@@ -12,6 +12,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
+from check_bounds import vector_version
 from check_warp import positions as warp_positions  # noqa: E402
 from run_headless_tests import prepare_case, run_factorio  # noqa: E402
 
@@ -20,7 +21,7 @@ FIELDS = ("fe_earth_fine", "elevation", "fe_earth_coarse")
 PARAM_KEYS = (
     "fe_lon0", "fe_lat0", "fe_scale", "fe_requested_scale",
     "fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax",
-    "fe_use_oom", "fe_oom_enabled",
+    "fe_use_oom", "fe_oom_enabled", "fe_spawn_assist", "fe_canals_on", "fe_fords_on",
 )
 MIN_SAMPLES, LON0, LAT0 = 8000, 147.33, -42.88
 
@@ -31,6 +32,7 @@ def _params(seed, scale, xmin, xmax, ymin, ymax):
         "fe_scale": scale, "fe_requested_scale": scale,
         "fe_xmin": xmin, "fe_xmax": xmax, "fe_ymin": ymin, "fe_ymax": ymax,
         "fe_use_oom": 1.0, "fe_oom_enabled": 1.0,
+        "fe_spawn_assist": 1.0, "fe_canals_on": 0.0, "fe_fords_on": 0.0,
     }
 
 
@@ -38,6 +40,9 @@ SCENARIOS = {
     "default_450": {
         "seed": 42, "overrides": {},
         "expected": _params(42, 450.0, -79799, 82202, -57546, 7704)},
+    "cropped_north": {
+        "seed": 42, "overrides": {"f-earth-lat-north": 55.0},
+        "expected": _params(42, 450.0, -79799, 82202, -44046, 7704)},
     "auto_30": {
         "seed": 42,
         "overrides": {"f-earth-scale": 30.0,
@@ -128,7 +133,10 @@ def run_snapshot(game, root, name, label, package, seed, overrides, points):
                  f"{name}:{label}")
     if not save.is_file() or save.stat().st_size == 0:
         raise RuntimeError(f"{name}:{label}: --create wrote no save")
-    return read_snapshot(case, len(points))
+    meta, values = read_snapshot(case, len(points))
+    if meta.get("fearth_version") != vector_version(package):
+        raise ValueError(f"{name}: loaded package version differs from {package.name}")
+    return meta, values
 
 
 def validate_snapshot(meta, values, expected, points, *,
@@ -224,11 +232,9 @@ def run_suite(game, baseline_zip, candidate_zip):
                 bmeta, bvalues, expected, points, polar=polar)
             cengine = validate_snapshot(
                 cmeta, cvalues, expected, points, polar=polar)
-            if bengine != cengine:
+            if bengine != cengine or engine_version not in (None, bengine):
                 raise ValueError(f"{name}: engine versions differ: "
                                  f"{bengine} != {cengine}")
-            if bmeta["seed"] != cmeta["seed"]:
-                raise ValueError(f"{name}: observed seeds differ")
             for key in PARAM_KEYS:
                 if float(bmeta["params"][key]) != float(cmeta["params"][key]):
                     raise ValueError(f"{name}: observed {key} differs")
@@ -242,8 +248,7 @@ def run_suite(game, baseline_zip, candidate_zip):
                 **result,
             }
     return {
-        "baseline": {"path": str(baseline), "sha256": bsha},
-        "candidate": {"path": str(candidate), "sha256": csha},
+        "baseline": baseline.name, "candidate": candidate.name,
         "baseline_sha256": bsha, "candidate_sha256": csha,
         "engine_version": engine_version, "cases": cases,
     }

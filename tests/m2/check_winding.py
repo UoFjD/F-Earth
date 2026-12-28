@@ -1,0 +1,142 @@
+"""Probe the two archived winding programs at individual binary32 boundaries."""
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+import tempfile
+from zipfile import ZipFile
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[1] / "tools")]
+from run_headless_tests import prepare_case, run_factorio
+import vector_coast
+import vector_model
+
+
+def winding(package):
+    with ZipFile(package) as archive:
+        lua = archive.read(f"{package.stem}/prototypes/generated/earth.lua").decode()
+    prefix = "vector_winding = "
+    (line,) = (line.strip() for line in lua.splitlines() if line.strip().startswith(prefix))
+    return json.loads(line[len(prefix):].removesuffix(","))
+
+
+def neighbors(x):
+    return np.column_stack((np.nextafter(x, np.float32(-np.inf)), x,
+                            np.nextafter(x, np.float32(np.inf))))
+
+
+def samples(edges):
+    # Match the *reference* export, including decimal rounding before conversion.
+    coords = np.array([[float(f"{v:.11f}") for v in e] for e in edges], dtype="f")
+    vertices = np.unique(coords.reshape(-1, 2), axis=0)
+    xx, yy = map(neighbors, vertices.T)
+    corners = np.column_stack((np.repeat(xx, 3, axis=1).ravel(),
+                               np.tile(yy, (1, 3)).ravel()))
+    x0, y0, _, y1 = coords.T
+    slope = np.array([float(f"{(b-a)/(d-c):.12f}") for a, c, b, d in edges], dtype="f")
+    rng = np.random.default_rng(99841)
+    interior = []
+    for _ in range(3):
+        y = y0 + (y1 - y0) * rng.random(len(edges)).astype("f")
+        x = x0 + (y - y0) * slope
+        interior.append(np.column_stack((neighbors(x).ravel(), np.repeat(y, 3))))
+    return corners, np.concatenate(interior)
+
+
+def batches(points):
+    # MapPosition has 8 fractional bits. Shift each axis by a power of two,
+    # using a separate scale near zero. Check the recovered coordinates in-game.
+    _, exponents = np.frexp(points)
+    shifts = 15 + 7 * ((np.maximum(0, 1 - exponents) + 6) // 7)
+    for pair in np.unique(shifts, axis=0):
+        indices = np.flatnonzero((shifts == pair).all(axis=1))
+        scale = [2 ** int(i) for i in pair]
+        encoded = points[indices].astype(float) * scale
+        if np.abs(encoded).max() >= 2**23 or (encoded * 256 % 1).any():
+            raise ValueError("Coordinates do not fit fixed point")
+        yield indices, encoded, scale
+
+
+def probe(game, package, reference, candidate, points, scale):
+    with tempfile.TemporaryDirectory(prefix="fe-winding-") as tmp:
+        folder, cfg, mods = prepare_case(
+            Path(tmp), "test", game, package,
+            {"f-earth-lat-north": 90.0, "f-earth-lat-south": -90.0})
+        qa = mods / "fe-probe_0.1.0"
+        # One native evaluation of each real winding expression, bypassing only
+        # the coordinate warp. Raw signed counts expose even same-sign errors.
+        (qa / "data-final-fixes.lua").write_text("""
+data:extend({
+  {type="noise-expression",name="qa_x",expression="x / %d"},
+  {type="noise-expression",name="qa_y",expression="y / %d"},
+  {type="noise-expression",name="qa_a",expression=%s,
+   local_expressions={fe_lon="qa_x",fe_lat="qa_y"}},
+  {type="noise-expression",name="qa_b",expression=%s,
+   local_expressions={u="qa_x",v="qa_y"}}
+})
+""" % (*scale, json.dumps(reference), json.dumps(candidate)))
+        values = json.dumps(points.tolist(), separators=(",", ":"))
+        (qa / "points.lua").write_text("return " + values.replace("[", "{").replace("]", "}"))
+        (qa / "control.lua").write_text(r"""
+local p = require("points")
+script.on_init(function()
+  local s = game.surfaces.nauvis
+  local rows = {}
+  for i = 1, #p, 1000 do
+    local block = {}
+    for j = i, math.min(i+999, #p) do block[#block+1] = p[j] end
+    rows[#rows+1] = helpers.table_to_json(s.calculate_tile_properties(
+      {"qa_x", "qa_y", "qa_a", "qa_b"}, block))
+  end
+  helpers.write_file("rows.txt", table.concat(rows, "\n"))
+end)
+""")
+        run_factorio(game, cfg, mods, ["--create", folder / "world.zip",
+                                      "--map-gen-seed", 42], "winding")
+        path = folder / "script-output" / "rows.txt"
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        return np.column_stack([np.concatenate([r[k] for r in rows])
+                                for k in ("qa_x", "qa_y", "qa_a", "qa_b")])
+
+
+def compare(game, package, reference, candidate, edges):
+    if vector_coast.winding_expression(edges) != reference:
+        raise ValueError("Reference ZIP does not match the rebuilt shoreline")
+    corners, interior = samples(edges)
+    points = np.vstack((corners, interior))
+    results = np.full((len(points), 2), np.nan)
+    for indices, encoded, scale in batches(points):
+        row = probe(game, package, reference, candidate, encoded, scale)
+        if not np.array_equal(row[:, :2].astype("f"), points[indices]):
+            raise ValueError("Engine coordinates lost precision or samples")
+        results[indices] = row[:, 2:]
+    if not np.isfinite(results).all() or np.unique(results[:, 0]).size < 2:
+        raise ValueError("Missing or degenerate winding samples")
+    bad = np.flatnonzero(results[:, 0] != results[:, 1])
+    return dict(edges=len(edges), vertex_samples=len(corners),
+                edge_samples=len(interior), mismatches=len(bad),
+                first=None if not len(bad) else dict(xy=points[bad[0]].tolist(),
+                                                     counts=results[bad[0]].tolist()))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for arg in ("data", "game", "baseline", "candidate", "output"):
+        parser.add_argument("--" + arg, type=Path, required=True)
+    args = parser.parse_args()
+    edges = vector_model.build_playable_model(args.data, refine_triangles=True)["vector_edges"]
+    result = compare(args.game.resolve(), args.candidate.resolve(),
+                     winding(args.baseline), winding(args.candidate), edges)
+    result.update(baseline_sha256=sha256(args.baseline.read_bytes()).hexdigest(),
+                  candidate_sha256=sha256(args.candidate.read_bytes()).hexdigest())
+    args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+    if result["mismatches"]:
+        raise SystemExit("Winding differs, inspect the report")
+
+
+if __name__ == "__main__":
+    main()

@@ -50,6 +50,7 @@ end)
 -- including coordinates, every tile name and sorted resource positions/amounts.
 script.on_event(defines.events.on_tick, function(event)
   if event.tick ~= 10 then return end
+  emit("loaded_version", script.active_mods["f-earth"])
   local s = game.surfaces.nauvis
   local props = s.map_gen_settings.property_expression_names
   for key, value in pairs(props) do

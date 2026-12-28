@@ -155,7 +155,7 @@ class VectorBoundsTests(unittest.TestCase):
 
     def test_archive_version_must_match_the_loaded_vector_mod(self):
         with tempfile.TemporaryDirectory() as temp:
-            for version in ("0.1.0", "0.2.0", "0.2.1", "0.2.2"):
+            for version in ("0.1.0", "0.2.0", "0.2.1", "0.2.2", "0.2.3"):
                 path = Path(temp) / f"f-earth_{version}.zip"
                 with ZipFile(path, "w") as z:
                     z.writestr(f"{path.stem}/info.json", json.dumps(

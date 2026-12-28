@@ -1,7 +1,7 @@
 """Fast balanced winding compiler for native vector shorelines."""
 from __future__ import annotations
 
-from collections import namedtuple
+from collections import defaultdict, namedtuple
 import math
 import struct
 
@@ -12,23 +12,23 @@ import vector_coast
 
 _F32 = struct.Struct("f")
 _Line = namedtuple("_Line", "x y slope low high")
+_Span = namedtuple("_Span", "low high up test")
 _MAX_GROUP = 16
+# All four warp amplitudes together move latitude by at most 0.0366 degrees.
+# Extend each bin by more than this to cover rounding at the saved map edges.
+_LATITUDE_MARGIN = 0.1
 
 
 def _f32(value):
     try:
         return _F32.unpack(_F32.pack(value))[0]
-    except (OverflowError, struct.error):
-        return math.copysign(math.inf, value) if value else 0.0
+    except OverflowError:
+        return math.copysign(math.inf, value)
 
 
 def _norm(value, places):
-    if not math.isfinite(value):
-        raise ValueError("normalized literal must be finite")
-    try:
-        rounded = _f32(float(f"{0.0 if value == 0.0 else value:.{places}f}"))
-    except (OverflowError, ValueError) as exc:
-        raise ValueError("normalized literal must be finite") from exc
+    # Quantize only after matching the 0.2.2 export's decimal precision.
+    rounded = _f32(float(f"{value:.{places}f}"))
     if not math.isfinite(rounded):
         raise ValueError("normalized literal must be finite")
     return rounded
@@ -75,62 +75,44 @@ def _runs(edges):
 
 
 def _bounds(line, y):
+    # Two binary32 operands multiply exactly in binary64. Include both separate
+    # instructions and a fused multiply-add, enclosing a possible double rounding.
     product = _f32(y - line.y) * line.slope
     split = _f32(line.x + _f32(product))
     total = line.x + product
-    fused = _f32(total)
-    down = _f32(math.nextafter(total, -math.inf))
-    up = _f32(math.nextafter(total, math.inf))
-    return min(split, fused, down), max(split, fused, up)
+    return (min(split, _f32(math.nextafter(total, -math.inf))),
+            max(split, _f32(math.nextafter(total, math.inf))))
 
 
 def _prove_le(left, right, low, high, splits=64):
-    """Prove rounded left<=right on f32 [low,high]; reject unsafe/uncertain.
-
-    Both split and fused bounds are checked at both endpoints; endpoint
-    failure rejects immediately, otherwise intervals split until separated or
-    the conservative 64-split budget is exhausted (fallback: do not merge).
-    """
+    """Certify left <= right over an inclusive binary32 interval."""
     if low > high:
         return True
-    fa, fb = _bounds(left, low), _bounds(right, low)
-    if fa[1] > fb[0]:
-        return False
-    if low == high:
-        return True
-    ga, gb = _bounds(left, high), _bounds(right, high)
-    if ga[1] > gb[0]:
-        return False
-    stack, used = [(low, high, fa, fb, ga, gb)], 0
+
+    def limits(y):
+        return _bounds(left, y)[1], _bounds(right, y)[0]
+
+    stack = [(low, high, limits(low), limits(high))]
     while stack:
-        first, last, fa, fb, ga, gb = stack.pop()
-        if max(fa[1], ga[1]) <= min(fb[0], gb[0]):
+        lo, hi, (a0, b0), (a1, b1) = stack.pop()
+        # Both rounded affine functions are monotone. Disjoint endpoint
+        # ranges prove the order throughout, even for opposite slopes.
+        if not all(map(math.isfinite, (a0, b0, a1, b1))):
+            return False
+        if max(a0, a1) <= min(b0, b1):
             continue
-        if first >= last or used >= splits:
+        if a0 > b0 or a1 > b1 or splits <= 0:
             return False
-        middle = _f32(0.5 * (first + last))
-        if middle >= last:
-            middle = _prev32(last)
-        if middle < first:
-            middle = first
-        if middle >= last:
-            return False
-        if middle == first:
-            ma, mb = fa, fb
-        else:
-            ma, mb = _bounds(left, middle), _bounds(right, middle)
-            if ma[1] > mb[0]:
-                return False
-        after = _next32(middle)
-        if after == last:
-            aa, ab = ga, gb
-        else:
-            aa, ab = _bounds(left, after), _bounds(right, after)
-            if aa[1] > ab[0]:
-                return False
-        used += 1
-        stack.append((after, last, aa, ab, ga, gb))
-        stack.append((first, middle, fa, fb, ma, mb))
+        splits -= 1
+        mid = _f32((lo + hi) * 0.5)
+        if mid == hi:
+            mid = _prev32(hi)
+        after = _next32(mid)
+        # A singleton half is an already checked endpoint.
+        if lo < mid:
+            stack.append((lo, mid, (a0, b0), limits(mid)))
+        if after < hi:
+            stack.append((after, hi, limits(after), (a1, b1)))
     return True
 
 
@@ -165,79 +147,59 @@ def _line_expr(line):
     return f"{_fmt(line.x)}+(v-{_fmt(line.y)})*{_fmt(line.slope)}"
 
 
-def _make_term(group, up, expression):
-    low, high = group[0].low, group[-1].high
-    test = f"u<{expression}"
-    if up:
-        gate, sign = f"((v>={_fmt(low)})-(v>={_fmt(high)}))", 1
-    else:
-        gate, sign = f"((v>={_fmt(high)})-(v>={_fmt(low)}))", -1
-    return {"expr": f"{gate}*({test})", "lo": low, "hi": high,
-            "sign": sign, "test": test}
-
-
 def _process_run(lines, up):
-    ordered = lines if up else list(reversed(lines))
-    run_high = ordered[-1].high
-    terms, group, expression = [], [], ""
-    for line in ordered:
-        if not group:
-            group, expression = [line], _line_expr(line)
-            continue
-        operation = (None if len(group) >= _MAX_GROUP
-                     else _append_op(group, line, run_high))
-        if operation is None:
-            terms.append(_make_term(group, up, expression))
+    # Work from south to north without reversing any line's arithmetic.
+    ordered = lines if up else lines[::-1]
+    group = [ordered[0]]
+    expression = _line_expr(ordered[0])
+    for line in ordered[1:]:
+        op = (_append_op(group, line, ordered[-1].high)
+              if len(group) < _MAX_GROUP else None)
+        if op is None:
+            yield _Span(group[0].low, group[-1].high, up, f"u<{expression}")
             group, expression = [line], _line_expr(line)
         else:
-            expression = f"{operation}({expression},{_line_expr(line)})"
+            expression = f"{op}({expression},{_line_expr(line)})"
             group.append(line)
-    if group:
-        terms.append(_make_term(group, up, expression))
-    return terms
+    yield _Span(group[0].low, group[-1].high, up, f"u<{expression}")
 
 
-def _pair_terms(terms):
-    result, pending = [], {}
-    for term in terms:
-        key = (term["lo"], term["hi"])
-        if key[0] == key[1]:
-            result.append(term)
-            continue
-        opposite = pending.get(key, {}).get(-term["sign"])
-        if opposite:
+def _pair_terms(spans):
+    """Share a latitude gate between two crossings of opposite sign."""
+    result, pending = [], defaultdict(list)
+    for span in spans:
+        low, high, up, test = span
+        opposite = pending.get((low, high, not up))
+        if opposite and low != high:
             index = opposite.pop()
-            other = result[index]
-            pos, neg = ((term, other) if term["sign"] > 0
-                        else (other, term))
-            gate = f"((v>={_fmt(key[0])})-(v>={_fmt(key[1])}))"
-            result[index] = {
-                "expr": f"{gate}*(({pos['test']})-({neg['test']}))",
-                "lo": key[0], "hi": key[1], "sign": 0, "test": None}
+            other = result[index].test
+            pos, neg = (test, other) if up else (other, test)
+            result[index] = _Span(low, high, True, f"({pos})-({neg})")
         else:
-            result.append(term)
-            pending.setdefault(key, {}).setdefault(
-                term["sign"], []).append(len(result) - 1)
+            pending[low, high, up].append(len(result))
+            result.append(span)
     return result
+
+
+def _term(span):
+    start, end = (span.low, span.high) if span.up else (span.high, span.low)
+    return f"((v>={_fmt(start)})-(v>={_fmt(end)}))*({span.test})"
 
 
 def winding_expression(edges):
     """Compile validated edges into a signed, latitude-binned expression."""
-    terms = []
-    for lines, up in _runs(edges):
-        terms.extend(_process_run(lines, up))
-    terms = _pair_terms(terms)
-    if not terms:
-        return "0"
-    bins = {}
-    for term in terms:
-        bins.setdefault(math.floor(term["lo"] / 30.0), []).append(term)
+    spans = (span for lines, up in _runs(edges) for span in _process_run(lines, up))
+    bins = defaultdict(list)
+    for span in _pair_terms(spans):
+        bins[math.floor(span.low / 30)].append(span)
     parts = []
     for key in sorted(bins):
+        # A segment can extend into a neighboring bin. Use true extents and
+        # only saved, map-wide constants so the engine can fold the condition.
         grouped = bins[key]
-        low = min(term["lo"] for term in grouped) - 0.1
-        high = max(term["hi"] for term in grouped) + 0.1
-        body = emit_earth.balanced_sum([term["expr"] for term in grouped])
+        low = min(t.low for t in grouped) - _LATITUDE_MARGIN
+        high = max(t.high for t in grouped) + _LATITUDE_MARGIN
+        body = emit_earth.balanced_sum(_term(t) for t in grouped)
         parts.append(
             f"if((fe_lat0 - fe_ymin / fe_scale >= {_fmt(_norm(low, 11))}) * "
             f"(fe_lat0 - fe_ymax / fe_scale <= {_fmt(_norm(high, 11))}), "

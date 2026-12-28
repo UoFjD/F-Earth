@@ -23,6 +23,8 @@ script.on_event(defines.events.on_tick, function(event)
   if i < 1 or i > #sites + 1 then return end
   local s = game.surfaces.nauvis
   if i == 1 then
+    local props = s.map_gen_settings.property_expression_names
+    log("GEO_BOUNDS " .. props.fe_ymin .. "," .. props.fe_ymax)
     verify_requests(s, false)
     before = count(s)
     log("GEO_START")

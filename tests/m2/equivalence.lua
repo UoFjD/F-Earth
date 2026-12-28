@@ -3,7 +3,7 @@ local points = require("points")
 local PARAM_KEYS = {
   "fe_lon0", "fe_lat0", "fe_scale", "fe_requested_scale",
   "fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax",
-  "fe_use_oom", "fe_oom_enabled",
+  "fe_use_oom", "fe_oom_enabled", "fe_spawn_assist", "fe_canals_on", "fe_fords_on",
 }
 
 script.on_init(function()

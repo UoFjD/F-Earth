@@ -3,6 +3,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import shutil
 import tempfile
 
 from check_bounds import enable_space_age, vector_version
@@ -24,11 +25,13 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def snapshot(game, cfg, mods, save, settings):
+def snapshot(game, cfg, mods, save, settings, version):
     write_mod_settings(mods, {"f-earth-" + k: v for k, v in settings.items()})
     output = run_factorio(game, cfg, mods, [
         "--benchmark", save, "--benchmark-ticks", 15], "reload")
     evidence = parse_markers(output, "reload")
+    if evidence.pop("loaded_version") != version:
+        raise RuntimeError(f"Reload did not use F-Earth {version}")
     for key, value in settings.items():
         if evidence.pop("startup_" + key) != str(value):
             raise RuntimeError(f"Startup override not active: {key}")
@@ -49,7 +52,7 @@ def snapshot(game, cfg, mods, save, settings):
     return evidence
 
 
-def verify(root, game, package, space_age):
+def verify(root, game, package, space_age, upgrade_from=None):
     expected = vector_version(package)
     case, cfg, mods = prepare_case(root, "remote", game, package, {},
                                    Path(__file__).with_name("world.lua"))
@@ -73,15 +76,35 @@ def verify(root, game, package, space_age):
 
     save = case / "default.zip"
     original = digest(save)
-    control = snapshot(game, cfg, mods, save, CONTROL)
+    control = snapshot(game, cfg, mods, save, CONTROL, expected)
     if digest(save) != original:
         raise RuntimeError("Control run modified the source save")
-    changed = snapshot(game, cfg, mods, save, CHANGED)
+    changed = snapshot(game, cfg, mods, save, CHANGED, expected)
     if digest(save) != original or changed != control:
         diff = sorted(k for k in control.keys() | changed.keys()
                       if control.get(k) != changed.get(k))
         raise RuntimeError(f"Save or generated data changed: {diff}")
     result.update(control=CONTROL, changed=CHANGED, identical=True, snapshot=control)
+    if upgrade_from is not None:
+        previous = vector_version(upgrade_from)
+        if previous == expected:
+            raise ValueError("Upgrade requires two distinct versions")
+        case, cfg, mods = prepare_case(root, "upgrade", game, upgrade_from, {},
+                                       Path(__file__).with_name("world.lua"))
+        if space_age:
+            enable_space_age(mods)
+        save = case / "before.zip"
+        run_factorio(game, cfg, mods, ["--create", save, "--map-gen-seed", 42], "old")
+        original = digest(save)
+        old = snapshot(game, cfg, mods, save, CONTROL, previous)
+        # Replace only the temporary copy. Never mutate the input ZIP or save.
+        (mods / upgrade_from.name).unlink()
+        shutil.copyfile(package, mods / package.name)
+        new = snapshot(game, cfg, mods, save, CHANGED, expected)
+        if digest(save) != original or old != new or old != control:
+            raise RuntimeError("Old, upgraded and fresh snapshots differ")
+        result["upgrade"] = dict(previous=previous, sha256=digest(upgrade_from),
+                                 identical=True, source_save_unchanged=True)
     return result
 
 
@@ -90,9 +113,12 @@ def main():
     for arg in ("game", "zip", "output"):
         parser.add_argument("--" + arg, type=Path, required=True)
     parser.add_argument("--space-age", action="store_true")
+    parser.add_argument("--upgrade-from", type=Path,
+                        help="also require old and upgraded saves to match the fresh map")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="fe-world-") as tmp:
-        report = verify(Path(tmp), args.game.resolve(), args.zip.resolve(), args.space_age)
+        report = verify(Path(tmp), args.game.resolve(), args.zip.resolve(), args.space_age,
+                        args.upgrade_from.resolve() if args.upgrade_from else None)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
 
 

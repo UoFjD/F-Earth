@@ -240,13 +240,7 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
             config_path.write_text(replaced, encoding="utf-8", newline="\n")
         generated_path = (
             build_root / "prototypes" / "generated" / "earth.lua")
-        if optimized:
-            _emit_model_lua(
-                generated_path, model, bent=True, optimized=True)
-        elif bent:
-            _emit_model_lua(generated_path, model, bent=True)
-        else:
-            _emit_model_lua(generated_path, model)
+        _emit_model_lua(generated_path, model, bent=bent, optimized=optimized)
         shutil.copyfile(license_path, build_root / "LICENSE")
         shutil.copyfile(notice_path, build_root / "NOTICE.md")
         (build_root / "thumbnail.png").write_bytes(
@@ -398,21 +392,10 @@ def _mask_agreement(field, mask):
 def _emit_model_lua(generated, model, *, bent=False, optimized=False):
     generated.parent.mkdir(parents=True, exist_ok=True)
     if "vector_edges" in model:
-        if optimized:
-            emit_earth.write_vector_lua(
-                generated, model["width"], model["height"], model["count"],
-                model["digest"], model["coarse_terms"],
-                model["vector_edges"], bent=True, optimized=True)
-        elif bent:
-            emit_earth.write_vector_lua(
-                generated, model["width"], model["height"], model["count"],
-                model["digest"], model["coarse_terms"],
-                model["vector_edges"], bent=True)
-        else:
-            emit_earth.write_vector_lua(
-                generated, model["width"], model["height"], model["count"],
-                model["digest"], model["coarse_terms"],
-                model["vector_edges"])
+        emit_earth.write_vector_lua(
+            generated, model["width"], model["height"], model["count"],
+            model["digest"], model["coarse_terms"], model["vector_edges"],
+            bent=bent, optimized=optimized)
     elif "ellipses" in model:
         emit_earth.write_lua(
             generated, model["width"], model["height"], model["count"],
@@ -508,29 +491,16 @@ def _validate_vector_model(model, *, warp_noise_calls=0):
 
 def _package_vector_model(model, out_dir, repo_root, *, profile, version,
                           bent, warp_noise_calls, optimized=False):
-    if warp_noise_calls:
-        terms, coarse_count, agreement = _validate_vector_model(
-            model, warp_noise_calls=warp_noise_calls)
-    else:
-        terms, coarse_count, agreement = _validate_vector_model(model)
+    terms, coarse_count, agreement = _validate_vector_model(
+        model, warp_noise_calls=warp_noise_calls)
     detail = json.loads(json.dumps(model["detail"], sort_keys=True))
     digest = model["digest"]
     root = Path(repo_root).resolve() if repo_root is not None else REPO_ROOT
     module_dir = root / "f-earth"
     notice_path = root / "data-src" / "NOTICE-50m.md"
-    if optimized:
-        version, zip_path = _stage_and_write_archive(
-            root, module_dir, model, out_dir, version=version,
-            rewrite_version=True, notice_path=notice_path,
-            bent=True, optimized=True)
-    elif bent:
-        version, zip_path = _stage_and_write_archive(
-            root, module_dir, model, out_dir, version=version,
-            rewrite_version=True, notice_path=notice_path, bent=True)
-    else:
-        version, zip_path = _stage_and_write_archive(
-            root, module_dir, model, out_dir, version=version,
-            rewrite_version=True, notice_path=notice_path)
+    version, zip_path = _stage_and_write_archive(
+        root, module_dir, model, out_dir, version=version, rewrite_version=True,
+        notice_path=notice_path, bent=bent, optimized=optimized)
     archive_digest = sha256_file(zip_path)
     report = {
         "profile": profile,
