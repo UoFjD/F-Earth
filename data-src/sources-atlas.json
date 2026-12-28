@@ -25,12 +25,6 @@
       "filename": "earth_relief_10m_p.grd",
       "sha256": "bf61348f617ae6c3d6df4f71192362f6eae6861eccabaa0c0334bf3686de8ec9"
     },
-    "metal": {
-      "version": "Jasansky et al. 2023 DOI 10.5281/zenodo.7369478",
-      "url": "https://zenodo.org/records/7369478/files/open_database_mine_production.zip?download=1",
-      "filename": "open_database_mine_production.zip",
-      "sha256": "40c733543450341ed65abdcf36a34eb0c79a9979cdd09dc56e3b9e68e570dba6"
-    },
     "coal": {
       "version": "Global Energy Monitor GCMT 2026-08",
       "url": "https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/Current_maps/gcmt-smp/gcmt-smp_map_2026-08.geojson",
@@ -48,6 +42,24 @@
       "url": "https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/interim_maps/goget_map_2026-03.geojson",
       "filename": "goget_map_2026-03.geojson",
       "sha256": "a91682aff0a60cc143d09c7f6c0c4d8236af6c523e1330ccf5a9329e531261f7"
+    },
+    "copper_porphyry": {
+      "version": "USGS MRDS via GCDD b4ac3852",
+      "url": "https://raw.githubusercontent.com/dawn-a/Global-copper-deposit-dataset/b4ac3852ea0d36e25d3fbbf456ff8ee43e966318/USGS_MRDS_Porphyry_copper_deposit.csv",
+      "filename": "USGS_MRDS_Porphyry_copper_deposit.csv",
+      "sha256": "b603bb584f2e91a366b8e2fb0269b5fbeb72ede49bf1a762ca5daac3bc30847b"
+    },
+    "copper_sed": {
+      "version": "USGS MRDS via GCDD b4ac3852",
+      "url": "https://raw.githubusercontent.com/dawn-a/Global-copper-deposit-dataset/b4ac3852ea0d36e25d3fbbf456ff8ee43e966318/USGS_MRDS_Sed_copper_deposit.csv",
+      "filename": "USGS_MRDS_Sed_copper_deposit.csv",
+      "sha256": "18dd8b00c17b97b114d1eec25da24b109527c8823cf41f337487a151a94e285c"
+    },
+    "copper_vms": {
+      "version": "USGS MRDS via GCDD b4ac3852",
+      "url": "https://raw.githubusercontent.com/dawn-a/Global-copper-deposit-dataset/b4ac3852ea0d36e25d3fbbf456ff8ee43e966318/USGS_MRDS_VMS_deposit.csv",
+      "filename": "USGS_MRDS_VMS_deposit.csv",
+      "sha256": "ae9c83212dbae2f6db1c761c4367a9d8663f8358421a93be8ca555a2a80fd0f6"
     }
   }
 }
