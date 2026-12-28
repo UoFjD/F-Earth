@@ -164,6 +164,17 @@ def _is_seam(point):
     return abs(abs(point[0]) - _LON_LIMIT) <= _SEAM_TOL
 
 
+def _edit_box(points, index, *extra):
+    count = len(points)
+    included = [
+        points[(index - 1) % count], points[index],
+        points[(index + 1) % count], *extra,
+    ]
+    xs = [point[0] for point in included]
+    ys = [point[1] for point in included]
+    return sh.box(min(xs), min(ys), max(xs), max(ys))
+
+
 def _plan_bank(point, state):
     segment, _qx, _qy, projection = _project_to_exterior(
         point, state["exterior"])
@@ -179,15 +190,18 @@ def _plan_bank(point, state):
     new_protected = list(protected)
     anchor = (float(point[0]), float(point[1]))
     if index is not None and vertex_distance < threshold:
+        old = points[index]
         new_points[index] = anchor
         new_protected[index] = True
+        extent = _edit_box(new_points, index, old)
     else:
         insert_at = segment + 1
         if insert_at >= len(new_points):
             insert_at = len(new_points)
         new_points.insert(insert_at, anchor)
         new_protected.insert(insert_at, True)
-    return (new_points, new_protected), None
+        extent = _edit_box(new_points, insert_at)
+    return (new_points, new_protected, extent), None
 
 
 def _new_collision(old_a, new_a, old_b, new_b):
@@ -202,6 +216,27 @@ def _new_collision(old_a, new_a, old_b, new_b):
 
 def _reject(rejections, reason):
     rejections[reason] = rejections.get(reason, 0) + 1
+
+
+def _nearby_pairs(parts, max_gap):
+    if len(parts) < 2:
+        return []
+    prepared = sh.get_geometry(parts, 0)
+    sh.prepare(prepared)
+    bounds = sh.bounds(parts)
+    boxes = sh.box(*(
+        bounds + [-max_gap, -max_gap, max_gap, max_gap]).T)
+    first, second = sh.STRtree(parts).query(boxes)
+    keep = first < second
+    first, second = first[keep], second[keep]
+    if not len(first):
+        return []
+    sizes = sh.get_num_coordinates(prepared)
+    left = np.where(sizes[first] >= sizes[second], first, second)
+    right = np.where(sizes[first] >= sizes[second], second, first)
+    near = sh.dwithin(prepared[left], prepared[right], max_gap)
+    return sorted(
+        (int(i), int(j)) for i, j in zip(first[near], second[near]))
 
 
 def _match_high_to_low(high_parts, low_parts, low_tree):
@@ -296,16 +331,11 @@ def restore_banks(simplified, reference, *, min_area=0.03, max_gap=0.08,
         if reference_parts else None
     eligible_pairs = []
     if len(high_parts) >= 2:
-        high_tree = sh.STRtree(high_parts)
-        pairs = set()
-        for index, polygon in enumerate(high_parts):
-            hits = high_tree.query(
-                polygon, predicate="dwithin", distance=max_gap)
-            for other in hits:
-                other = int(other)
-                if other != index:
-                    pairs.add((min(index, other), max(index, other)))
-        for first, second in sorted(pairs):
+        high_rims = [polygon.exterior for polygon in high_parts]
+        # Prepare local copies only; nearest_points uses the cached raw rims.
+        prepared_rims = sh.get_geometry(high_rims, 0)
+        sh.prepare(prepared_rims)
+        for first, second in _nearby_pairs(high_parts, max_gap):
             low_first = matches[first]
             low_second = matches[second]
             if low_first is None or low_second is None:
@@ -315,7 +345,7 @@ def restore_banks(simplified, reference, *, min_area=0.03, max_gap=0.08,
                 _reject(rejections, "same_low")
                 continue
             point_first, point_second = nearest_points(
-                high_parts[first].exterior, high_parts[second].exterior)
+                high_rims[first], high_rims[second])
             pa = (float(point_first.x), float(point_first.y))
             pb = (float(point_second.x), float(point_second.y))
             gap = math.hypot(pa[0] - pb[0], pa[1] - pb[1])
@@ -373,7 +403,7 @@ def restore_banks(simplified, reference, *, min_area=0.03, max_gap=0.08,
             continue
 
         modifications = {}
-        for low_index, (new_points, new_protected) in plans.items():
+        for low_index, (new_points, new_protected, extent) in plans.items():
             state = states[low_index]
             old_poly = state["poly"]
             old_sign = _signed_area(state["exterior"])
@@ -398,7 +428,8 @@ def restore_banks(simplified, reference, *, min_area=0.03, max_gap=0.08,
             delta = (_nonhorizontal_count(new_points)
                      - _nonhorizontal_count(state["exterior"]))
             modifications[low_index] = (
-                new_points, new_protected, new_poly, delta, old_poly)
+                new_points, new_protected, new_poly, delta, old_poly,
+                extent)
         if reject_reason is not None:
             _reject(rejections, reject_reason)
             continue
@@ -409,9 +440,9 @@ def restore_banks(simplified, reference, *, min_area=0.03, max_gap=0.08,
             continue
 
         for low_index, (new_points, new_protected, new_poly,
-                        _delta, old_poly) in modifications.items():
+                        _delta, old_poly, extent) in modifications.items():
             nearby = set(modified_indices) | set(modifications)
-            nearby.update(int(value) for value in low_tree.query(new_poly))
+            nearby.update(int(value) for value in low_tree.query(extent))
             nearby.discard(low_index)
             for other_index in sorted(nearby):
                 other_state = states[other_index]
@@ -429,7 +460,7 @@ def restore_banks(simplified, reference, *, min_area=0.03, max_gap=0.08,
             if reference_tree is not None:
                 excluded = low_matched_refs.get(low_index, set())
                 for ref_index in sorted(
-                        int(value) for value in reference_tree.query(new_poly)):
+                        int(value) for value in reference_tree.query(extent)):
                     if ref_index in excluded:
                         continue
                     reference_poly = reference_parts[ref_index]
@@ -445,7 +476,7 @@ def restore_banks(simplified, reference, *, min_area=0.03, max_gap=0.08,
             continue
 
         for low_index, (new_points, new_protected, new_poly,
-                        delta, old_poly) in modifications.items():
+                        delta, old_poly, _extent) in modifications.items():
             state = states[low_index]
             state["exterior"] = new_points
             state["protected"] = new_protected

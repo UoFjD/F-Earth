@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import unittest
 
+import shapely as sh
 from shapely import wkb
 from shapely.geometry import MultiPolygon, Polygon, box
 
@@ -84,6 +85,68 @@ class VectorDetailTests(unittest.TestCase):
             simplified, reference)
         self.assertTrue(again.equals(restored))
         self.assertEqual(again_stats, stats)
+
+    def test_nearby_pairs_bruteforce_gap_holes_and_no_mutation(self):
+        outer = Polygon(
+            [(0, 0), (10, 0), (10, 10), (0, 10)],
+            [[(2, 2), (2, 8), (8, 8), (8, 2)]])
+        inside_hole = box(4, 4, 5, 5)
+        near_outer = box(10.125, 0, 11, 1)
+        far = box(20, 20, 21, 21)
+        parts = [outer, inside_hole, near_outer, far]
+        before = [wkb.dumps(part) for part in parts]
+        for gap, expected in (
+                (0.124, []), (0.125, [(0, 2)]), (0.5, [(0, 2)])):
+            self.assertEqual(
+                vector_detail._nearby_pairs(parts, gap), expected)
+        for gap in (0.0, 0.5):
+            brute = sorted(
+                (first, second)
+                for first in range(len(parts))
+                for second in range(first + 1, len(parts))
+                if parts[first].distance(parts[second]) <= gap)
+            self.assertEqual(
+                vector_detail._nearby_pairs(parts, gap), brute)
+        self.assertEqual(
+            [wkb.dumps(part) for part in parts], before)
+        self.assertFalse(any(sh.is_prepared(part) for part in parts))
+        self.assertEqual(
+            vector_detail._nearby_pairs(
+                [box(0, 0, 1, 1), box(5, 5, 6, 6)], 0.1), [])
+        self.assertEqual(
+            vector_detail._nearby_pairs([box(0, 0, 1, 1)], 1.0), [])
+
+    def test_edit_box_overhang_and_wrap_around_neighbors(self):
+        points = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)]
+        moved = vector_detail._edit_box(points, 0, (-1.0, 5.0))
+        self.assertEqual(moved.bounds, (-1.0, 0.0, 10.0, 10.0))
+        wrapped = vector_detail._edit_box(points, 3)
+        self.assertEqual(wrapped.bounds, (0.0, 0.0, 10.0, 10.0))
+
+        state = {"exterior": points, "protected": [False] * 4}
+        modification, reason = vector_detail._plan_bank((0.01, 0.01), state)
+        self.assertIsNone(reason)
+        new_points, _new_protected, extent = modification
+        self.assertEqual(new_points[0], (0.01, 0.01))
+        self.assertEqual(extent.bounds, (0.0, 0.0, 10.0, 10.0))
+
+        append, reason = vector_detail._plan_bank((0.05, 5.0), state)
+        self.assertIsNone(reason)
+        insert_points, _protected, insert_extent = append
+        self.assertEqual(insert_points[-1], (0.05, 5.0))
+        self.assertEqual(insert_extent.bounds, (0.0, 0.0, 0.05, 10.0))
+
+    def test_restore_banks_keeps_inputs_unprepared(self):
+        main_ref = box(-0.5, 0.0, 0.42, 1.0)
+        island_ref = Polygon([(0.47, 0.5), (0.9, 0.0), (0.9, 1.0)])
+        main_low = box(-0.5, -1.0, 0.32, 2.0)
+        island_low = box(0.57, -1.0, 0.9, 2.0)
+        lows = [main_low, island_low]
+        highs = [main_ref, island_ref]
+        vector_detail.restore_banks(
+            MultiPolygon(lows), highs)
+        self.assertFalse(any(sh.is_prepared(part) for part in lows))
+        self.assertFalse(any(sh.is_prepared(part) for part in highs))
 
     def test_unmatchable_obstructed_and_new_collision_channels(self):
         main_ref = box(-0.5, 0.0, 0.42, 1.0)
