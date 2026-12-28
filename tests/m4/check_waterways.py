@@ -11,7 +11,8 @@ from scipy import ndimage as ndi
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent/"m2"))
-from check_bounds import ATLAS_VERSIONS, enable_space_age, vector_version
+from ablate import omit
+from check_bounds import ATLAS_VERSION, enable_space_age, vector_version
 from run_headless_tests import prepare_case, run_factorio
 
 # Geographic windows are observations only. Never pass them into the compiler.
@@ -25,16 +26,14 @@ RIVERS = {"nile": (33.23, 17.02, 34.40, 18.25),
           "yangtze": (115.08, 29.36, 116.77, 30.33)}
 
 
-def sample(game, package, scale, seed, sites, *, canals=True, rivers=True, fords=True,
-           space_age=False, targets=None):
+def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, targets=None):
     expected_version = vector_version(package)
-    if expected_version not in ATLAS_VERSIONS:
+    if expected_version != ATLAS_VERSION:
         raise ValueError("Waterways require an Atlas package")
-    switches = {"f-earth-scale": float(scale), "f-earth-canals": canals,
-                "f-earth-rivers": rivers, "f-earth-river-fords": fords}
     with tempfile.TemporaryDirectory(prefix="fe-atlas-check-") as tmp:
         folder, config, mods = prepare_case(
-            Path(tmp), "check", game, package, switches, HERE / "water.lua")
+            Path(tmp), "check", game, package, {"f-earth-scale": float(scale)}, HERE / "water.lua")
+        omit(mods, excluded)
         if space_age:
             enable_space_age(mods)
         sizes, items = {}, []
@@ -48,8 +47,7 @@ def sample(game, package, scale, seed, sites, *, canals=True, rivers=True, fords
                 coords = ",".join(f"{{{px},{py}}}" for px, py in targets[key])
                 goals = ",targets={" + coords + "}"
             items.append(f'{{key="{key}",x={x},y={y},w={width},h={height},'
-                         f'scale={scale},seed={seed},canals={int(canals)},'
-                         f'rivers={int(rivers)},fords={int(fords)}{goals}}}')
+                         f'scale={scale},seed={seed}{goals}}}')
         (mods/"fe-probe_0.1.0/windows.lua").write_text("return {"+",".join(items)+"}")
         save = folder/"world.zip"
         run_factorio(game, config, mods, ["--no-crash-handler", "--create", save, "--map-gen-seed", seed], "create")
@@ -130,13 +128,13 @@ def verify(game, package, *, space_age=False, seeds=(42,)):
     for seed in seeds:
         for scale in (30, 270, 450):
             on = sample(game, package, scale, seed, CANALS, space_age=space_age)
-            off = sample(game, package, scale, seed, CANALS, canals=False, space_age=space_age)
+            off = sample(game, package, scale, seed, CANALS, excluded={"canals"}, space_age=space_age)
             for key in CANALS:
                 result["canals"].append(dict(site=key, scale=scale, seed=seed,
                                              **canal_check(off[key][0], on[key][0])))
         on = sample(game, package, 450, seed, RIVERS, space_age=space_age)
-        off = sample(game, package, 450, seed, RIVERS, fords=False, space_age=space_age)
-        dry = sample(game, package, 450, seed, RIVERS, rivers=False, space_age=space_age)
+        off = sample(game, package, 450, seed, RIVERS, excluded={"fords"}, space_age=space_age)
+        dry = sample(game, package, 450, seed, RIVERS, excluded={"rivers"}, space_age=space_age)
         for key in RIVERS:
             result["rivers"].append(dict(site=key, seed=seed, scale=450,
                                          **ford_check(off[key][0], on[key], dry[key][0])))

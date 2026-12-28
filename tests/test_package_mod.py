@@ -418,7 +418,7 @@ class PackageModTests(unittest.TestCase):
                     contextlib.redirect_stdout(stdout):
                 status = package_mod.main([
                     "--data", str(data_dir), "--out-dir", str(out_dir),
-                    "--fetch",
+                    "--fetch", "--profile", "m1",
                 ])
             self.assertEqual(status, 0)
             generator.assert_called_once()

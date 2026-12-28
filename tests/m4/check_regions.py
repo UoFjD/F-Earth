@@ -1,4 +1,4 @@
-"""Compare real world layers and the disabled Atlas profile on fixed geographic windows."""
+"""Observe climate, relief and native resource controls on fixed geographic windows."""
 import argparse
 from hashlib import sha256
 import json
@@ -8,7 +8,8 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "m2"))
-from check_bounds import ATLAS_FLAGS as SWITCHES, ATLAS_VERSIONS, enable_space_age, vector_version
+from check_bounds import ATLAS_VERSION, enable_space_age, vector_version
+from ablate import omit
 from run_headless_tests import prepare_case, run_factorio
 
 CLIMATE = {"amazon": (-60.0, -2.0), "sahara": (15.0, 22.0), "siberia": (100, 65),
@@ -30,13 +31,8 @@ RIDGES = {"himalaya": (87.4167, 28), "alps": (8.9167, 46.3333),
           "rockies": (-114, 49.1667), "ethiopia": (37, 5.9167)}
 
 
-def probe(game, package, enabled, *, scale=270, seed=42, space_age=False, controls=None):
+def probe(game, package, *, excluded=(), scale=270, seed=42, space_age=False, controls=None):
     settings = {"f-earth-scale": float(scale)}
-    flags = []
-    if vector_version(package) in ATLAS_VERSIONS:
-        for key, flag in SWITCHES.items():
-            settings["f-earth-"+key] = key in enabled
-            flags.append(f"{flag}={int(key in enabled)}")
     regions = [(key, lon, lat, None) for key, (lon, lat) in (CLIMATE | RIDGES).items()]
     for ore, coords in DEPOSITS.items():
         regions.extend((f"{ore}-{i}", x, y, ore) for i, (x, y) in enumerate(coords))
@@ -51,8 +47,8 @@ def probe(game, package, enabled, *, scale=270, seed=42, space_age=False, contro
             Path(tmp), "regions", game, package, settings, HERE / "regions.lua")
         if space_age:
             enable_space_age(mods)
-        text = ("return {regions={" + ",".join(sites) + "},flags={" + ",".join(flags)
-                + f"}},seed={seed},scale={scale}}}\n")
+        omit(mods, excluded)
+        text = ("return {regions={" + ",".join(sites) + f"}},seed={seed},scale={scale}}}\n")
         (mods / "fe-probe_0.1.0/regions_input.lua").write_text(text)
         arguments = ["--no-crash-handler", "--create", folder / "world.zip", "--map-gen-seed", seed]
         if controls:
@@ -77,24 +73,18 @@ def check(condition, reason):
         raise RuntimeError(reason)
 
 
-def verify(game, package, coast, space_age=False):
-    check(vector_version(package) in ATLAS_VERSIONS and vector_version(coast) == "0.2.3",
-          "Expected Atlas and coast 0.2.3")
+def verify(game, package, space_age=False):
+    check(vector_version(package) == ATLAS_VERSION, "Expected an Atlas package")
 
-    def read(enabled, *, seed=42, controls=None, archive=package):
-        return probe(game, archive, enabled, seed=seed, controls=controls, space_age=space_age)
+    def read(**options):
+        return probe(game, package, space_age=space_age, **options)
 
-    current = read(SWITCHES)
+    current = read()
     on = current["regions"]
-    off = read([])["regions"]
-    reference = read([], archive=coast)["regions"]
-    for name, row in reference.items():
-        check(all(off[name][k] == v for k, v in row.items()), "Disabled layers differ at " + name)
     report = dict(base=current["base"], expansion=current["expansion"],
-                  atlas=sha256(package.read_bytes()).hexdigest(),
-                  coast=sha256(coast.read_bytes()).hexdigest(), scale=270,
-                  matches_when_disabled=len(off), climate={}, ridges={}, cores={}, districts={})
-    for seed, obs in ((42, on), (963, read(SWITCHES, seed=963)["regions"])):
+                  atlas=sha256(package.read_bytes()).hexdigest(), scale=270,
+                  windows=len(on), climate={}, ridges={}, cores={}, districts={})
+    for seed, obs in ((42, on), (963, read(seed=963)["regions"])):
         check(obs["amazon"]["moisture"] > obs["sahara"]["moisture"] + .45,
               "Missing dry/wet gradient")
         check(obs["siberia"]["temperature"] + 10 < obs["borneo"]["temperature"],
@@ -113,14 +103,14 @@ def verify(game, package, coast, space_age=False):
             check(not obs[k]["pass_blocks"], "Cliff in reserved crossing at " + k)
         report["ridges"][seed] = {k: obs[k]["cliffs"] for k in RIDGES}
 
-    ordinary = read(set(SWITCHES)-{"resources"})["regions"]
+    ordinary = read(excluded={"resources"})["regions"]
     for ore, sites in DEPOSITS.items():
         report["cores"][ore] = []
         for i in range(len(sites)):
             name = f"{ore}-{i}"
             a, b = on[name], ordinary[name]
             check(a["amount"] > b["amount"] and a["count"] > 0, "Missing ore at " + name)
-            check(a["tiles_sha256"] == b["tiles_sha256"], "Resource switch changed terrain")
+            check(a["tiles_sha256"] == b["tiles_sha256"], "Resource hook changed terrain")
             report["cores"][ore].append([a["count"], a["amount"], b["count"], b["amount"]])
         a, b = on["district-"+ore], ordinary["district-"+ore]
         check(a["amount"] > b["amount"] > 0, "Missing enrichment of ordinary " + ore)
@@ -131,7 +121,7 @@ def verify(game, package, coast, space_age=False):
         for values in controls.values():
             values[field] = 0
         controls["nauvis_cliff"] = dict(size=0, frequency=0, richness=0)
-        gated = read(SWITCHES, controls=controls)["regions"]
+        gated = read(controls=controls)["regions"]
         for k, v in gated.items():
             check(not v["all_resources"] and not v["cliffs"], f"Disabled {field} leaked at {k}")
             check(isinstance(v["cliff_elevation"], (float, int)), "Non-finite cliff field")
@@ -141,9 +131,9 @@ def verify(game, package, coast, space_age=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for arg in ("game", "zip", "coast", "output"):
+    for arg in ("game", "zip", "output"):
         parser.add_argument("--"+arg, type=Path, required=True)
     parser.add_argument("--space-age", action="store_true")
     args = parser.parse_args()
-    report = verify(args.game.resolve(), args.zip.resolve(), args.coast.resolve(), args.space_age)
+    report = verify(args.game.resolve(), args.zip.resolve(), args.space_age)
     args.output.write_text(json.dumps(report, indent=2)+"\n")

@@ -58,16 +58,14 @@ script.on_init(function()
   local p = s.map_gen_settings.property_expression_names
   assert(tonumber(p.fe_scale)==input.scale and s.map_gen_settings.seed==input.seed)
   assert(math.abs(tonumber(p.fe_lon0)-147.33)<1e-5 and math.abs(tonumber(p.fe_lat0)+42.88)<1e-5)
-  for k,v in pairs(input.flags) do assert(tonumber(p[k])==v,k) end
+  assert(p.fe_atlas_active=="fe_atlas_nauvis")
   local positions = {}
   for i,r in ipairs(input.regions) do positions[i]={r.x,r.y} end
   local fields = {"temperature","moisture","aux","cliff_elevation","cliffiness","elevation"}
-  if p.fe_atlas_on then
-    fields[#fields+1]="fe_ridge_bank"
-    fields[#fields+1]="fe_ore_reach"
-    fields[#fields+1]="fe_climate_temperature"
-    fields[#fields+1]="fe_climate_moisture"
-  end
+  fields[#fields+1]="fe_ridge_bank"
+  fields[#fields+1]="fe_ore_reach"
+  fields[#fields+1]="fe_climate_temperature"
+  fields[#fields+1]="fe_climate_moisture"
   local values = s.calculate_tile_properties(fields,positions)
   local out = {}
   for i,r in ipairs(input.regions) do out[r.key] = observe(s,r,values,i) end

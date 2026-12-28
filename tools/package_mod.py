@@ -1,4 +1,4 @@
-"""Deterministic offline F-Earth M1 mod package builder."""
+"""Build the complete F-Earth world or an explicit research profile."""
 from __future__ import annotations
 
 import os
@@ -203,32 +203,17 @@ def write_deterministic_zip(entries, path):
 
 def _stage_atlas(build_root, root, atlas):
     atlas_dir = Path(root) / "atlas"
-    copies = (
-        ("atlas.lua", Path("prototypes") / "atlas.lua"),
-        ("settings.lua", Path("prototypes") / "atlas_settings.lua"),
-        ("resources.lua", Path("prototypes") / "atlas_resources.lua"),
-        ("locale/en.cfg", Path("locale") / "en" / "atlas.cfg"),
-        ("locale/zh-CN.cfg", Path("locale") / "zh-CN" / "atlas.cfg"),
-    )
-    for source, destination in copies:
-        target = build_root / destination
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(atlas_dir / source, target)
+    for name in ("atlas", "resources"):
+        output = "atlas.lua" if name == "atlas" else "atlas_resources.lua"
+        shutil.copyfile(atlas_dir / f"{name}.lua", build_root / "prototypes" / output)
     generated_dir = build_root / "prototypes" / "generated"
     for name, content in sorted(atlas.get("generated", {}).items()):
         target = generated_dir / f"{name}.lua"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(
             str(content), encoding="utf-8", newline="\n")
-    for filename, module in (
-            ("data.lua", "atlas"), ("settings.lua", "atlas_settings")):
-        path = build_root / filename
-        text = path.read_text(encoding="utf-8")
-        if text and not text.endswith("\n"):
-            text += "\n"
-        path.write_text(
-            text + f'require("prototypes.{module}")\n',
-            encoding="utf-8", newline="\n")
+    with (build_root / "data.lua").open("a", encoding="utf-8", newline="\n") as handle:
+        handle.write('\nrequire("prototypes.atlas")\n')
 
 
 def _stage_and_write_archive(root, module_dir, model, out_dir, *,
@@ -330,7 +315,7 @@ def generate_model(data_dir, width=WIDTH, terms=TERMS, iterations=ITERATIONS,
 
 def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
                   terms=TERMS, iterations=ITERATIONS, repo_root=None, *,
-                  profile="m1", ranking=None, base_terms=None,
+                  profile=ATLAS_PROFILE, ranking=None, base_terms=None,
                   residual_terms=None):
     profile, base, residual, rank = _validate_profile_options(
         profile, ranking, base_terms, residual_terms)
@@ -718,7 +703,7 @@ def build_m2_package(data_dir, out_dir="dist", fetch=False,
 def _parse_args(argv=None):
     parser = argparse.ArgumentParser(
         description="Build the deterministic F-Earth mod package "
-                    "(default profile m1; experimental m2 hybrid profile "
+                    "(default profile atlas; experimental m2 hybrid profile "
                     "defaults to 16384 source, 14000 base + 2000 residual "
                     "ellipses, exact ranking; use M2 with fresh maps; "
                     "experimental vector profile 0.2.1 uses Natural Earth "
@@ -733,14 +718,14 @@ def _parse_args(argv=None):
     parser.add_argument("--profile",
                         choices=("m1", "m2", "vector", "coast",
                                  "coast-022", "atlas"),
-                        default="m1",
-                        help="package profile: m1 (default, stable 0.1.0), "
+                        default=ATLAS_PROFILE,
+                        help="package profile: m1 (prototype 0.1.0), "
                              "m2 (experimental 0.2.0; use only with fresh "
                              "maps), vector (experimental 0.2.1 vector "
                              "shoreline profile using 1:50m + 1:10m inputs), "
                              "coast (optional 0.2.3 native optimized shore "
                              "preview), coast-022 (0.2.2 reference), or "
-                             "atlas (0.3.1 rivers, canals, fords, climate, ridges and deposits)")
+                             "atlas (default 0.3.1 rivers, canals, fords, climate, ridges and deposits)")
     parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
                         help="M2 only: candidate ranking mode "
                              "(default: exact); rejected with --profile m1")
@@ -762,7 +747,7 @@ def main(argv=None):
             args.residual_terms)
         if profile == "m1":
             report = build_package(args.data, out_dir=args.out_dir,
-                                   fetch=args.fetch)
+                                   fetch=args.fetch, profile="m1")
         elif profile == VECTOR_PROFILE:
             report = build_vector_package(
                 args.data, out_dir=args.out_dir, fetch=args.fetch)

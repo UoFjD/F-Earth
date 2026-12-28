@@ -1,0 +1,29 @@
+"""Test-only omissions in the temporary probe mod. Nothing is injected into F-Earth."""
+
+# Each edit operates on the final prototype registry, after the unmodified
+# F-Earth ZIP has loaded. Never write inside the mod or a player's mod folder.
+EDITS = {
+    "rivers": 'n.fe_river_cut.expression="100"',
+    "canals": 'n.fe_canal_cut.expression="100"',
+    "fords": 'data.raw.tile["water-shallow"].autoplace.probability_expression="-inf"',
+    "climate": "p.temperature=nil p.moisture=nil p.aux=nil",
+    "mountains": "p.cliffiness=nil p.cliff_elevation=nil",
+    "resources": """
+for _,ore in ipairs({"iron-ore","copper-ore","coal","crude-oil","uranium-ore"}) do
+  p["default-"..ore.."-patches"]=nil
+end""",
+}
+
+
+def omit(mods, names):
+    removed = set(names)
+    if not removed:
+        return
+    if "rivers" in removed:
+        removed.add("fords")
+    target = mods / "fe-probe_0.1.0" / "data-final-fixes.lua"
+    code = ['local n=data.raw["noise-expression"]',
+            'local p=data.raw.planet.nauvis.map_gen_settings.property_expression_names']
+    code.extend(EDITS[name] for name in sorted(removed))
+    with target.open("x", encoding="utf-8") as f:
+        f.write("\n".join(code)+"\n")

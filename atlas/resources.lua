@@ -36,7 +36,7 @@ return function(props, define)
         locals.core = strength .. " * fe_ore_reach * clamp(1 + fe_ore_warp - reach / radius, 0, 1)"
         locals.district = "clamp(1 - reach / clamp(3.5 * fe_scale, 160, 1800), 0, 1)"
         locals.enriched = "base + 0.35 * fe_ore_reach * district * max(0, base)"
-        field = "if(fe_atlas_active * (fe_ores_on > 0.5),"
+        field = "if(fe_atlas_active,"
                 .. " if(core > 0, max(enriched, core), enriched), base)"
       end
       -- Passing zero frequency to the native spot generator can produce

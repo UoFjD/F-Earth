@@ -160,7 +160,7 @@ class VectorBoundsTests(unittest.TestCase):
                 with ZipFile(path, "w") as z:
                     z.writestr(f"{path.stem}/info.json", json.dumps(
                         {"name": "f-earth", "version": version}))
-                if version in ("0.1.0", "0.2.0", "0.3.9"):
+                if version in ("0.1.0", "0.2.0", "0.3.0", "0.3.9"):
                     with self.assertRaises(ValueError):
                         check_bounds.vector_version(path)
                 else:

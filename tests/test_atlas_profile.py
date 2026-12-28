@@ -160,16 +160,22 @@ class AtlasProfileTests(unittest.TestCase):
                     lua = read(f"prototypes/generated/{name}.lua")
                     self.assertEqual(lua, text)
                     self.assertEqual(report["atlas"][name]["sha256"], hashlib.sha256(lua.encode()).hexdigest())
-                for src, dest in (("settings", "atlas_settings"), ("atlas", "atlas"),
+                for src, dest in (("atlas", "atlas"),
                                   ("resources", "atlas_resources")):
                     self.assertEqual(read(f"prototypes/{dest}.lua"), (root/"atlas"/f"{src}.lua").read_text())
-                for lang in ("en", "zh-CN"):
-                    text = read(f"locale/{lang}/atlas.cfg")
-                    self.assertEqual(text, (root/"atlas/locale"/f"{lang}.cfg").read_text())
-                    for key in ("rivers", "river-fords", "canals", "climate", "mountains", "resources"):
-                        self.assertEqual(text.count(f"f-earth-{key}="), 2)
-                self.assertEqual(read("data.lua"), '-- fixture data\nrequire("prototypes.atlas")\n')
-                self.assertEqual(read("settings.lua"), '-- fixture settings\nrequire("prototypes.atlas_settings")\n')
+                self.assertTrue(read("data.lua").endswith('require("prototypes.atlas")\n'))
+                self.assertEqual(read("settings.lua"), "-- fixture settings\n")
+                self.assertFalse(any("atlas_settings" in f or f.endswith("atlas.cfg") for f in names))
+                self.assertNotIn("settings.startup", read("prototypes/atlas.lua"))
+                self.assertNotIn("_on", read("prototypes/generated/water.lua"))
+
+    def test_default_is_the_complete_world(self):
+        with mock.patch.object(package_mod,"build_atlas_package",return_value={}) as build:
+            with contextlib.redirect_stdout(io.StringIO()):
+                package_mod.main(["--data", "cache"])
+            build.assert_called_once_with(Path("cache"), out_dir=Path("dist"), fetch=False)
+            package_mod.build_package(Path("cache"))
+            self.assertEqual(build.call_count, 2)
 
     def test_build_atlas_package_calls_expected_inputs(self):
         model = synthetic_model()
