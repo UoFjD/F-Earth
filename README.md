@@ -1,8 +1,8 @@
-# F-Earth（M1 Alpha）
+# F-Earth（M1 Alpha / M2 实验版）
 
 F-Earth 是一个 Factorio 2.1 地球地图模组，在默认 `nauvis` 上生成连续的
-360° 全球等距圆柱地球地图，并将出生点对齐到世界原点 `(0, 0)`。当前版本为
-`0.1.0` M1 alpha，适合尝鲜与反馈，不承诺每个尺度下的玩法平衡或地理精度。
+360° 全球等距圆柱地球地图，并将出生点对齐到世界原点 `(0, 0)`。默认构建为
+`0.1.0` M1 Alpha，另提供 [M2 实验版](#m2-实验包) 测试高分辨率海岸和离线学习。
 
 ## 安装与开局
 
@@ -16,6 +16,24 @@ F-Earth 是一个 Factorio 2.1 地球地图模组，在默认 `nauvis` 上生成
 [实测记录](docs/research/m1-verification.md)包含 300 个开局样本、三档跨海回运和存档回归。
 
 ![太平洋视角和地区海陆分类误差](docs/research/m1/world.png)
+
+## M2 实验包
+
+M2 在 16384 × 8192 的参考网格上自动修复海岸、岛湖和被堵住的水道。玩家端运行原生噪声表达式。模型与实机瓦片见[八处海岸对照](docs/research/m2.md)。
+
+按下文准备锁定依赖和同一份 Natural Earth 数据。以下命令依次生成默认精算版、神经网络版和轻量神经网络版。
+
+```bash
+python tools/package_mod.py --data data-src/cache --profile m2 --out-dir dist/m2
+python tools/package_mod.py --data data-src/cache --profile m2 --base-terms 11500 \
+  --residual-terms 2500 --ranking mlp --out-dir dist/m2-mlp
+python tools/package_mod.py --data data-src/cache --profile m2 --base-terms 9500 \
+  --residual-terms 2000 --ranking mlp --out-dir dist/m2-lite
+```
+
+**三个包同名同版本，只选一个。** 把对应目录中的 `f-earth_0.2.0.zip` 放进 `mods`，新建地图。请保留旧存档所用的原包，切换模型会改变未生成区块的地形。M1 仍是省略 `--profile` 时的默认构建。
+
+`--ranking` 支持按实测局部收益排序的 `exact`（M2 默认值）、神经网络 `mlp`、线性回归 `linear` 和面积 `area`。可用 `--base-terms` 和 `--residual-terms` 控制主场和修正项数。两者与 544 项资源粗场合计必须少于 20,000。
 
 ## English Quick Start
 
@@ -31,6 +49,9 @@ F-Earth 是一个 Factorio 2.1 地球地图模组，在默认 `nauvis` 上生成
    start a **fresh** game on Nauvis. Changes to startup settings apply to new
    worlds. Keep spawn assistance enabled for your first game. Deep ocean
    starts can run short of stone before you reach other land.
+
+For the experimental 0.2.0 build, add `--profile m2` and use a separate
+output directory. Install only one model per game and use a fresh map.
 
 ## M1 默认值与当前范围
 

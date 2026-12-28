@@ -1,0 +1,452 @@
+{
+  "grid": [
+    16384,
+    8192
+  ],
+  "coast_pixels": 5428133,
+  "generalization": {
+    "min_land_pixels": 5,
+    "near_radius": 8,
+    "near_stable_tiny_components": 1703,
+    "protected_enclosing_components": 0,
+    "raw_land_components": 4852,
+    "removed_components": 1703,
+    "removed_pixels": 3298,
+    "stable_components": 2595,
+    "tiny_components": 2257
+  },
+  "budgets": {
+    "11500": {
+      "base_terms": 9500,
+      "residual_terms": 2000,
+      "models": {
+        "tent": {
+          "digest": "171fbcaafae053888d2695e92d36db4501fdade252076496df3f2824d2ff2e50",
+          "terms": 11500,
+          "coarse": 544,
+          "raw_agreement": 0.9914051219820976,
+          "target_agreement": 0.9914243146777153,
+          "blocked_water": 163,
+          "coast_errors": 1136745,
+          "coast_error_rate": 0.20941730793994914,
+          "land": {
+            "source": 4852,
+            "fitted": 645,
+            "missed": 3725,
+            "missed_pixels": 58662,
+            "missed_ge64": 225,
+            "unsupported": 11
+          },
+          "water": {
+            "source": 8300,
+            "fitted": 885,
+            "missed": 6700,
+            "missed_pixels": 79172,
+            "missed_ge64": 297,
+            "unsupported": 13
+          }
+        },
+        "mlp": {
+          "digest": "8b5c7ef260c2949d2e1eea9693ab59da103eefc47e7b4a031b6c471f4a5bfd04",
+          "terms": 11500,
+          "coarse": 544,
+          "raw_agreement": 0.9918807819485664,
+          "target_agreement": 0.9918999895453453,
+          "blocked_water": 15,
+          "coast_errors": 1071281,
+          "coast_error_rate": 0.19735717603087471,
+          "land": {
+            "source": 4852,
+            "fitted": 872,
+            "missed": 3439,
+            "missed_pixels": 38621,
+            "missed_ge64": 116,
+            "unsupported": 7
+          },
+          "water": {
+            "source": 8300,
+            "fitted": 717,
+            "missed": 6599,
+            "missed_pixels": 78779,
+            "missed_ge64": 301,
+            "unsupported": 11
+          },
+          "selection": {
+            "requested_ranking": "mlp",
+            "effective_ranking": "mlp",
+            "fallback": false,
+            "fallback_reason": null,
+            "candidates": 8545,
+            "selected": 2000,
+            "land": 909,
+            "water": 1091,
+            "selected_land": 909,
+            "selected_water": 1091,
+            "counts": {
+              "land": 909,
+              "water": 1091
+            },
+            "budget": 2000,
+            "passages": {
+              "budget": 400,
+              "detected_gaps": 23706,
+              "eligible_gaps": 168,
+              "connected_paths": 110,
+              "terms": 397,
+              "budget_skips": 15
+            },
+            "rejected": {
+              "conflict": 1,
+              "redundant": 0,
+              "unsafe": 24
+            }
+          }
+        },
+        "exact": {
+          "digest": "b32759c83707d6014836ee2d97eb04a17642623024f8c9eaab0d01af4bc4a72b",
+          "terms": 11500,
+          "coarse": 544,
+          "raw_agreement": 0.9919600933790207,
+          "target_agreement": 0.9919793158769608,
+          "blocked_water": 15,
+          "coast_errors": 1060362,
+          "coast_error_rate": 0.1953456188343211,
+          "land": {
+            "source": 4852,
+            "fitted": 847,
+            "missed": 3456,
+            "missed_pixels": 39563,
+            "missed_ge64": 121,
+            "unsupported": 6
+          },
+          "water": {
+            "source": 8300,
+            "fitted": 694,
+            "missed": 6620,
+            "missed_pixels": 79434,
+            "missed_ge64": 302,
+            "unsupported": 11
+          },
+          "selection": {
+            "requested_ranking": "exact",
+            "effective_ranking": "exact",
+            "fallback": false,
+            "fallback_reason": null,
+            "candidates": 8545,
+            "selected": 2000,
+            "land": 911,
+            "water": 1089,
+            "selected_land": 911,
+            "selected_water": 1089,
+            "counts": {
+              "land": 911,
+              "water": 1089
+            },
+            "budget": 2000,
+            "passages": {
+              "budget": 400,
+              "detected_gaps": 24016,
+              "eligible_gaps": 170,
+              "connected_paths": 112,
+              "terms": 397,
+              "budget_skips": 15
+            },
+            "rejected": {
+              "conflict": 0,
+              "redundant": 0,
+              "unsafe": 26
+            }
+          }
+        }
+      }
+    },
+    "14000": {
+      "base_terms": 11500,
+      "residual_terms": 2500,
+      "models": {
+        "tent": {
+          "digest": "d2960e969fefce634e8b484cca2ee1fda532210e20b04a3925d1cf71b24d4122",
+          "terms": 14000,
+          "coarse": 544,
+          "raw_agreement": 0.9920126646757126,
+          "target_agreement": 0.9920322895050049,
+          "blocked_water": 154,
+          "coast_errors": 1062395,
+          "coast_error_rate": 0.19572014908256669,
+          "land": {
+            "source": 4852,
+            "fitted": 841,
+            "missed": 3611,
+            "missed_pixels": 49951,
+            "missed_ge64": 169,
+            "unsupported": 11
+          },
+          "water": {
+            "source": 8300,
+            "fitted": 1200,
+            "missed": 6582,
+            "missed_pixels": 64930,
+            "missed_ge64": 223,
+            "unsupported": 15
+          }
+        },
+        "mlp": {
+          "digest": "1a8a4d509aa60e790f43672725bdbc46d279e3ce7140fc82e07efe4df1810752",
+          "terms": 14000,
+          "coarse": 544,
+          "raw_agreement": 0.9926209002733231,
+          "target_agreement": 0.9926407188177109,
+          "blocked_water": 17,
+          "coast_errors": 980048,
+          "coast_error_rate": 0.18054973966186902,
+          "land": {
+            "source": 4852,
+            "fitted": 1108,
+            "missed": 3288,
+            "missed_pixels": 30717,
+            "missed_ge64": 91,
+            "unsupported": 11
+          },
+          "water": {
+            "source": 8300,
+            "fitted": 1044,
+            "missed": 6413,
+            "missed_pixels": 65339,
+            "missed_ge64": 241,
+            "unsupported": 13
+          },
+          "selection": {
+            "requested_ranking": "mlp",
+            "effective_ranking": "mlp",
+            "fallback": false,
+            "fallback_reason": null,
+            "candidates": 9634,
+            "selected": 2500,
+            "land": 1180,
+            "water": 1320,
+            "selected_land": 1180,
+            "selected_water": 1320,
+            "counts": {
+              "land": 1180,
+              "water": 1320
+            },
+            "budget": 2500,
+            "passages": {
+              "budget": 400,
+              "detected_gaps": 26732,
+              "eligible_gaps": 184,
+              "connected_paths": 129,
+              "terms": 396,
+              "budget_skips": 21
+            },
+            "rejected": {
+              "conflict": 1,
+              "redundant": 0,
+              "unsafe": 12
+            }
+          }
+        },
+        "exact": {
+          "digest": "0fd58f49e83f986c2595d01f822a27cf552e2879bf0826d83a833eaab7fde7cd",
+          "terms": 14000,
+          "coarse": 544,
+          "raw_agreement": 0.9926884025335312,
+          "target_agreement": 0.9927083104848862,
+          "blocked_water": 16,
+          "coast_errors": 970828,
+          "coast_error_rate": 0.1788511814283106,
+          "land": {
+            "source": 4852,
+            "fitted": 1077,
+            "missed": 3311,
+            "missed_pixels": 31339,
+            "missed_ge64": 93,
+            "unsupported": 10
+          },
+          "water": {
+            "source": 8300,
+            "fitted": 1007,
+            "missed": 6442,
+            "missed_pixels": 66034,
+            "missed_ge64": 242,
+            "unsupported": 12
+          },
+          "selection": {
+            "requested_ranking": "exact",
+            "effective_ranking": "exact",
+            "fallback": false,
+            "fallback_reason": null,
+            "candidates": 9634,
+            "selected": 2500,
+            "land": 1173,
+            "water": 1327,
+            "selected_land": 1173,
+            "selected_water": 1327,
+            "counts": {
+              "land": 1173,
+              "water": 1327
+            },
+            "budget": 2500,
+            "passages": {
+              "budget": 400,
+              "detected_gaps": 27131,
+              "eligible_gaps": 177,
+              "connected_paths": 126,
+              "terms": 400,
+              "budget_skips": 19
+            },
+            "rejected": {
+              "conflict": 2,
+              "redundant": 0,
+              "unsafe": 15
+            }
+          }
+        }
+      }
+    },
+    "16000": {
+      "base_terms": 14000,
+      "residual_terms": 2000,
+      "models": {
+        "tent": {
+          "digest": "ad54199460933de706f27f2b2a1370f16d0dc3bdf487755f716878335f2a6a3e",
+          "terms": 16000,
+          "coarse": 544,
+          "raw_agreement": 0.9924187883734703,
+          "target_agreement": 0.992438830435276,
+          "blocked_water": 135,
+          "coast_errors": 1011542,
+          "coast_error_rate": 0.18635173456508897,
+          "land": {
+            "source": 4852,
+            "fitted": 1123,
+            "missed": 3487,
+            "missed_pixels": 40125,
+            "missed_ge64": 127,
+            "unsupported": 24
+          },
+          "water": {
+            "source": 8300,
+            "fitted": 1562,
+            "missed": 6365,
+            "missed_pixels": 54624,
+            "missed_ge64": 166,
+            "unsupported": 20
+          }
+        },
+        "mlp": {
+          "digest": "d1acf3ffd0254878115d99770104d40f500b1a134031b88bdba111ed60dbfa0d",
+          "terms": 16000,
+          "coarse": 544,
+          "raw_agreement": 0.9929363504052162,
+          "target_agreement": 0.9929563775658607,
+          "blocked_water": 16,
+          "coast_errors": 941594,
+          "coast_error_rate": 0.1734655359402579,
+          "land": {
+            "source": 4852,
+            "fitted": 1200,
+            "missed": 3259,
+            "missed_pixels": 27722,
+            "missed_ge64": 64,
+            "unsupported": 10
+          },
+          "water": {
+            "source": 8300,
+            "fitted": 1276,
+            "missed": 6367,
+            "missed_pixels": 54447,
+            "missed_ge64": 187,
+            "unsupported": 14
+          },
+          "selection": {
+            "requested_ranking": "mlp",
+            "effective_ranking": "mlp",
+            "fallback": false,
+            "fallback_reason": null,
+            "candidates": 10581,
+            "selected": 2000,
+            "land": 917,
+            "water": 1083,
+            "selected_land": 917,
+            "selected_water": 1083,
+            "counts": {
+              "land": 917,
+              "water": 1083
+            },
+            "budget": 2000,
+            "passages": {
+              "budget": 400,
+              "detected_gaps": 28105,
+              "eligible_gaps": 175,
+              "connected_paths": 128,
+              "terms": 397,
+              "budget_skips": 22
+            },
+            "rejected": {
+              "conflict": 0,
+              "redundant": 0,
+              "unsafe": 14
+            }
+          }
+        },
+        "exact": {
+          "digest": "924a55371b38f099a6af576576b9ae77d938881112f2d20e42d068c767a435d8",
+          "terms": 16000,
+          "coarse": 544,
+          "raw_agreement": 0.9929971396923065,
+          "target_agreement": 0.9930171370506287,
+          "blocked_water": 14,
+          "coast_errors": 933300,
+          "coast_error_rate": 0.17193757043167512,
+          "land": {
+            "source": 4852,
+            "fitted": 1165,
+            "missed": 3285,
+            "missed_pixels": 28603,
+            "missed_ge64": 66,
+            "unsupported": 10
+          },
+          "water": {
+            "source": 8300,
+            "fitted": 1265,
+            "missed": 6376,
+            "missed_pixels": 54731,
+            "missed_ge64": 187,
+            "unsupported": 14
+          },
+          "selection": {
+            "requested_ranking": "exact",
+            "effective_ranking": "exact",
+            "fallback": false,
+            "fallback_reason": null,
+            "candidates": 10581,
+            "selected": 2000,
+            "land": 886,
+            "water": 1114,
+            "selected_land": 886,
+            "selected_water": 1114,
+            "counts": {
+              "land": 886,
+              "water": 1114
+            },
+            "budget": 2000,
+            "passages": {
+              "budget": 400,
+              "detected_gaps": 28433,
+              "eligible_gaps": 166,
+              "connected_paths": 123,
+              "terms": 400,
+              "budget_skips": 20
+            },
+            "rejected": {
+              "conflict": 0,
+              "redundant": 0,
+              "unsafe": 17
+            }
+          }
+        }
+      }
+    }
+  }
+}

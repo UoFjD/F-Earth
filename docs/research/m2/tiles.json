@@ -1,0 +1,967 @@
+{
+  "scale": 270,
+  "seed": 42,
+  "sample_tiles": 6406144,
+  "cases": {
+    "control": {
+      "errors": 412680,
+      "holdout_errors": 92186,
+      "matching_water_directions": 15,
+      "sites32_largest_abs_error": 439250,
+      "regions": {
+        "adriatic": {
+          "actual": {
+            "islands": 0,
+            "largest_sites32": 238409,
+            "sites32": 258558,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 46047,
+          "height": 736,
+          "reference": {
+            "islands": 41,
+            "largest_sites32": 230559,
+            "sites32": 250753,
+            "tiny": 6,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -36128,
+          "y": -23744
+        },
+        "baltic": {
+          "actual": {
+            "islands": 3,
+            "largest_sites32": 133648,
+            "sites32": 137659,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 47768,
+          "height": 736,
+          "reference": {
+            "islands": 158,
+            "largest_sites32": 102973,
+            "sites32": 105275,
+            "tiny": 17,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -34592,
+          "y": -28192
+        },
+        "bass": {
+          "actual": {
+            "islands": 3,
+            "largest_sites32": 42579,
+            "sites32": 46336,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 39842,
+          "height": 736,
+          "reference": {
+            "islands": 11,
+            "largest_sites32": 32894,
+            "sites32": 39109,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -704,
+          "y": -1248
+        },
+        "caribbean": {
+          "actual": {
+            "islands": 2,
+            "largest_sites32": 897,
+            "sites32": 976,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 18399,
+          "height": 736,
+          "reference": {
+            "islands": 18,
+            "largest_sites32": 932,
+            "sites32": 1307,
+            "tiny": 4,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": 40096,
+          "y": -16352
+        },
+        "cook": {
+          "actual": {
+            "islands": 1,
+            "largest_sites32": 160935,
+            "sites32": 277398,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 44418,
+          "height": 736,
+          "reference": {
+            "islands": 4,
+            "largest_sites32": 146210,
+            "sites32": 257788,
+            "tiny": 1,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": 6752,
+          "y": -832
+        },
+        "indonesia": {
+          "actual": {
+            "islands": 2,
+            "largest_sites32": 47213,
+            "sites32": 95607,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 54486,
+          "height": 736,
+          "reference": {
+            "islands": 14,
+            "largest_sites32": 44198,
+            "sites32": 82647,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -7872,
+          "y": -9632
+        },
+        "japan": {
+          "actual": {
+            "islands": 1,
+            "largest_sites32": 367154,
+            "sites32": 367321,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "errors": 69044,
+          "height": 736,
+          "reference": {
+            "islands": 75,
+            "largest_sites32": 246449,
+            "sites32": 337766,
+            "tiny": 13,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "width": 1088,
+          "x": -4192,
+          "y": -21152
+        },
+        "pacific": {
+          "actual": {
+            "islands": 0,
+            "largest_sites32": 431536,
+            "sites32": 431536,
+            "tiny": 0,
+            "water_ew": false,
+            "water_ns": false
+          },
+          "errors": 92676,
+          "height": 736,
+          "reference": {
+            "islands": 42,
+            "largest_sites32": 178976,
+            "sites32": 290078,
+            "tiny": 2,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "width": 1088,
+          "x": 22976,
+          "y": -25376
+        }
+      }
+    },
+    "mlp": {
+      "errors": 392524,
+      "holdout_errors": 88468,
+      "matching_water_directions": 15,
+      "sites32_largest_abs_error": 333706,
+      "regions": {
+        "adriatic": {
+          "actual": {
+            "islands": 3,
+            "largest_sites32": 236661,
+            "sites32": 256815,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 42831,
+          "height": 736,
+          "reference": {
+            "islands": 41,
+            "largest_sites32": 230559,
+            "sites32": 250753,
+            "tiny": 6,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -36128,
+          "y": -23744
+        },
+        "baltic": {
+          "actual": {
+            "islands": 3,
+            "largest_sites32": 128831,
+            "sites32": 132835,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 46007,
+          "height": 736,
+          "reference": {
+            "islands": 158,
+            "largest_sites32": 102973,
+            "sites32": 105275,
+            "tiny": 17,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -34592,
+          "y": -28192
+        },
+        "bass": {
+          "actual": {
+            "islands": 4,
+            "largest_sites32": 42671,
+            "sites32": 45226,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 38730,
+          "height": 736,
+          "reference": {
+            "islands": 11,
+            "largest_sites32": 32894,
+            "sites32": 39109,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -704,
+          "y": -1248
+        },
+        "caribbean": {
+          "actual": {
+            "islands": 7,
+            "largest_sites32": 687,
+            "sites32": 846,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 9545,
+          "height": 736,
+          "reference": {
+            "islands": 18,
+            "largest_sites32": 932,
+            "sites32": 1307,
+            "tiny": 4,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": 40096,
+          "y": -16352
+        },
+        "cook": {
+          "actual": {
+            "islands": 0,
+            "largest_sites32": 161076,
+            "sites32": 274658,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 42461,
+          "height": 736,
+          "reference": {
+            "islands": 4,
+            "largest_sites32": 146210,
+            "sites32": 257788,
+            "tiny": 1,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": 6752,
+          "y": -832
+        },
+        "indonesia": {
+          "actual": {
+            "islands": 3,
+            "largest_sites32": 46148,
+            "sites32": 94267,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 55454,
+          "height": 736,
+          "reference": {
+            "islands": 14,
+            "largest_sites32": 44198,
+            "sites32": 82647,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -7872,
+          "y": -9632
+        },
+        "japan": {
+          "actual": {
+            "islands": 1,
+            "largest_sites32": 261271,
+            "sites32": 353112,
+            "tiny": 1,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "errors": 68013,
+          "height": 736,
+          "reference": {
+            "islands": 75,
+            "largest_sites32": 246449,
+            "sites32": 337766,
+            "tiny": 13,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "width": 1088,
+          "x": -4192,
+          "y": -21152
+        },
+        "pacific": {
+          "actual": {
+            "islands": 1,
+            "largest_sites32": 439062,
+            "sites32": 439062,
+            "tiny": 1,
+            "water_ew": false,
+            "water_ns": false
+          },
+          "errors": 89483,
+          "height": 736,
+          "reference": {
+            "islands": 42,
+            "largest_sites32": 178976,
+            "sites32": 290078,
+            "tiny": 2,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "width": 1088,
+          "x": 22976,
+          "y": -25376
+        }
+      }
+    },
+    "paired14": {
+      "errors": 397066,
+      "holdout_errors": 89710,
+      "matching_water_directions": 15,
+      "sites32_largest_abs_error": 333633,
+      "regions": {
+        "adriatic": {
+          "actual": {
+            "islands": 2,
+            "largest_sites32": 236661,
+            "sites32": 256815,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 43202,
+          "height": 736,
+          "reference": {
+            "islands": 41,
+            "largest_sites32": 230559,
+            "sites32": 250753,
+            "tiny": 6,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -36128,
+          "y": -23744
+        },
+        "baltic": {
+          "actual": {
+            "islands": 3,
+            "largest_sites32": 128831,
+            "sites32": 132835,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 46007,
+          "height": 736,
+          "reference": {
+            "islands": 158,
+            "largest_sites32": 102973,
+            "sites32": 105275,
+            "tiny": 17,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -34592,
+          "y": -28192
+        },
+        "bass": {
+          "actual": {
+            "islands": 3,
+            "largest_sites32": 42671,
+            "sites32": 46446,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 40088,
+          "height": 736,
+          "reference": {
+            "islands": 11,
+            "largest_sites32": 32894,
+            "sites32": 39109,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -704,
+          "y": -1248
+        },
+        "caribbean": {
+          "actual": {
+            "islands": 6,
+            "largest_sites32": 687,
+            "sites32": 846,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 10203,
+          "height": 736,
+          "reference": {
+            "islands": 18,
+            "largest_sites32": 932,
+            "sites32": 1307,
+            "tiny": 4,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": 40096,
+          "y": -16352
+        },
+        "cook": {
+          "actual": {
+            "islands": 0,
+            "largest_sites32": 161076,
+            "sites32": 277037,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 43703,
+          "height": 736,
+          "reference": {
+            "islands": 4,
+            "largest_sites32": 146210,
+            "sites32": 257788,
+            "tiny": 1,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": 6752,
+          "y": -832
+        },
+        "indonesia": {
+          "actual": {
+            "islands": 3,
+            "largest_sites32": 46148,
+            "sites32": 94267,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 55454,
+          "height": 736,
+          "reference": {
+            "islands": 14,
+            "largest_sites32": 44198,
+            "sites32": 82647,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -7872,
+          "y": -9632
+        },
+        "japan": {
+          "actual": {
+            "islands": 1,
+            "largest_sites32": 261271,
+            "sites32": 353112,
+            "tiny": 1,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "errors": 68013,
+          "height": 736,
+          "reference": {
+            "islands": 75,
+            "largest_sites32": 246449,
+            "sites32": 337766,
+            "tiny": 13,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "width": 1088,
+          "x": -4192,
+          "y": -21152
+        },
+        "pacific": {
+          "actual": {
+            "islands": 2,
+            "largest_sites32": 438989,
+            "sites32": 438989,
+            "tiny": 1,
+            "water_ew": false,
+            "water_ns": false
+          },
+          "errors": 90396,
+          "height": 736,
+          "reference": {
+            "islands": 42,
+            "largest_sites32": 178976,
+            "sites32": 290078,
+            "tiny": 2,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "width": 1088,
+          "x": 22976,
+          "y": -25376
+        }
+      }
+    },
+    "exact": {
+      "errors": 383467,
+      "holdout_errors": 90201,
+      "matching_water_directions": 15,
+      "sites32_largest_abs_error": 324564,
+      "regions": {
+        "adriatic": {
+          "actual": {
+            "islands": 1,
+            "largest_sites32": 238409,
+            "sites32": 258558,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 42785,
+          "height": 736,
+          "reference": {
+            "islands": 41,
+            "largest_sites32": 230559,
+            "sites32": 250753,
+            "tiny": 6,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -36128,
+          "y": -23744
+        },
+        "baltic": {
+          "actual": {
+            "islands": 3,
+            "largest_sites32": 127730,
+            "sites32": 131741,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 45783,
+          "height": 736,
+          "reference": {
+            "islands": 158,
+            "largest_sites32": 102973,
+            "sites32": 105275,
+            "tiny": 17,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -34592,
+          "y": -28192
+        },
+        "bass": {
+          "actual": {
+            "islands": 3,
+            "largest_sites32": 42579,
+            "sites32": 46336,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 39842,
+          "height": 736,
+          "reference": {
+            "islands": 11,
+            "largest_sites32": 32894,
+            "sites32": 39109,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -704,
+          "y": -1248
+        },
+        "caribbean": {
+          "actual": {
+            "islands": 6,
+            "largest_sites32": 1860,
+            "sites32": 1939,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 11976,
+          "height": 736,
+          "reference": {
+            "islands": 18,
+            "largest_sites32": 932,
+            "sites32": 1307,
+            "tiny": 4,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": 40096,
+          "y": -16352
+        },
+        "cook": {
+          "actual": {
+            "islands": 1,
+            "largest_sites32": 160935,
+            "sites32": 277398,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 44418,
+          "height": 736,
+          "reference": {
+            "islands": 4,
+            "largest_sites32": 146210,
+            "sites32": 257788,
+            "tiny": 1,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": 6752,
+          "y": -832
+        },
+        "indonesia": {
+          "actual": {
+            "islands": 3,
+            "largest_sites32": 47213,
+            "sites32": 95214,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 52918,
+          "height": 736,
+          "reference": {
+            "islands": 14,
+            "largest_sites32": 44198,
+            "sites32": 82647,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -7872,
+          "y": -9632
+        },
+        "japan": {
+          "actual": {
+            "islands": 1,
+            "largest_sites32": 259832,
+            "sites32": 354321,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "errors": 60214,
+          "height": 736,
+          "reference": {
+            "islands": 75,
+            "largest_sites32": 246449,
+            "sites32": 337766,
+            "tiny": 13,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "width": 1088,
+          "x": -4192,
+          "y": -21152
+        },
+        "pacific": {
+          "actual": {
+            "islands": 0,
+            "largest_sites32": 429197,
+            "sites32": 429197,
+            "tiny": 0,
+            "water_ew": false,
+            "water_ns": false
+          },
+          "errors": 85531,
+          "height": 736,
+          "reference": {
+            "islands": 42,
+            "largest_sites32": 178976,
+            "sites32": 290078,
+            "tiny": 2,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "width": 1088,
+          "x": 22976,
+          "y": -25376
+        }
+      }
+    },
+    "lite": {
+      "errors": 411428,
+      "holdout_errors": 93353,
+      "matching_water_directions": 15,
+      "sites32_largest_abs_error": 332061,
+      "regions": {
+        "adriatic": {
+          "actual": {
+            "islands": 1,
+            "largest_sites32": 235483,
+            "sites32": 255471,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 42502,
+          "height": 736,
+          "reference": {
+            "islands": 41,
+            "largest_sites32": 230559,
+            "sites32": 250753,
+            "tiny": 6,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -36128,
+          "y": -23744
+        },
+        "baltic": {
+          "actual": {
+            "islands": 2,
+            "largest_sites32": 128923,
+            "sites32": 132308,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 47193,
+          "height": 736,
+          "reference": {
+            "islands": 158,
+            "largest_sites32": 102973,
+            "sites32": 105275,
+            "tiny": 17,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -34592,
+          "y": -28192
+        },
+        "bass": {
+          "actual": {
+            "islands": 2,
+            "largest_sites32": 42338,
+            "sites32": 46077,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 39010,
+          "height": 736,
+          "reference": {
+            "islands": 11,
+            "largest_sites32": 32894,
+            "sites32": 39109,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -704,
+          "y": -1248
+        },
+        "caribbean": {
+          "actual": {
+            "islands": 4,
+            "largest_sites32": 687,
+            "sites32": 906,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 9799,
+          "height": 736,
+          "reference": {
+            "islands": 18,
+            "largest_sites32": 932,
+            "sites32": 1307,
+            "tiny": 4,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": 40096,
+          "y": -16352
+        },
+        "cook": {
+          "actual": {
+            "islands": 0,
+            "largest_sites32": 159847,
+            "sites32": 275767,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 46160,
+          "height": 736,
+          "reference": {
+            "islands": 4,
+            "largest_sites32": 146210,
+            "sites32": 257788,
+            "tiny": 1,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": 6752,
+          "y": -832
+        },
+        "indonesia": {
+          "actual": {
+            "islands": 2,
+            "largest_sites32": 46892,
+            "sites32": 95883,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "errors": 56451,
+          "height": 736,
+          "reference": {
+            "islands": 14,
+            "largest_sites32": 44198,
+            "sites32": 82647,
+            "tiny": 0,
+            "water_ew": true,
+            "water_ns": true
+          },
+          "width": 1088,
+          "x": -7872,
+          "y": -9632
+        },
+        "japan": {
+          "actual": {
+            "islands": 3,
+            "largest_sites32": 260279,
+            "sites32": 357503,
+            "tiny": 2,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "errors": 79699,
+          "height": 736,
+          "reference": {
+            "islands": 75,
+            "largest_sites32": 246449,
+            "sites32": 337766,
+            "tiny": 13,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "width": 1088,
+          "x": -4192,
+          "y": -21152
+        },
+        "pacific": {
+          "actual": {
+            "islands": 1,
+            "largest_sites32": 440313,
+            "sites32": 440313,
+            "tiny": 1,
+            "water_ew": false,
+            "water_ns": false
+          },
+          "errors": 90614,
+          "height": 736,
+          "reference": {
+            "islands": 42,
+            "largest_sites32": 178976,
+            "sites32": 290078,
+            "tiny": 2,
+            "water_ew": true,
+            "water_ns": false
+          },
+          "width": 1088,
+          "x": 22976,
+          "y": -25376
+        }
+      }
+    }
+  }
+}

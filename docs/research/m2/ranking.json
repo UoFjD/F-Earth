@@ -1,0 +1,110 @@
+{
+  "band_sizes": [
+    2307,
+    3671,
+    2999,
+    2988
+  ],
+  "base_digest": "ce0fe053d5d36e5f4f93927f896e89f724fcdca3c0e7fba265045703d7b7317c",
+  "base_terms": 11500,
+  "candidates": 11965,
+  "positive": 7241,
+  "results": {
+    "exact": {
+      "gain_at_terms": {
+        "500": 50731,
+        "1000": 79857,
+        "2000": 117317
+      },
+      "screened_candidates": 11965,
+      "screened_gain": 79021,
+      "screened_gain_at_250_per_band": [
+        19145,
+        22747,
+        18671,
+        18458
+      ],
+      "terms_for_75000": 904
+    },
+    "gradient": {
+      "gain_at_terms": {
+        "500": 34564,
+        "1000": 56461,
+        "2000": 88782
+      },
+      "screened_candidates": 2989,
+      "screened_gain": 73570,
+      "screened_gain_at_250_per_band": [
+        17340,
+        21357,
+        17771,
+        17102
+      ],
+      "terms_for_75000": 1522
+    },
+    "linear": {
+      "gain_at_terms": {
+        "500": 41478,
+        "1000": 66679,
+        "2000": 101461
+      },
+      "screened_candidates": 2989,
+      "screened_gain": 78300,
+      "screened_gain_at_250_per_band": [
+        18866,
+        22662,
+        18494,
+        18278
+      ],
+      "terms_for_75000": 1209
+    },
+    "mlp": {
+      "gain_at_terms": {
+        "500": 42495,
+        "1000": 69303,
+        "2000": 105631
+      },
+      "screened_candidates": 2989,
+      "screened_gain": 78808,
+      "screened_gain_at_250_per_band": [
+        19113,
+        22710,
+        18579,
+        18406
+      ],
+      "terms_for_75000": 1130
+    },
+    "pixel_count": {
+      "gain_at_terms": {
+        "500": 31971,
+        "1000": 51175,
+        "2000": 83731
+      },
+      "screened_candidates": 2989,
+      "screened_gain": 74595,
+      "screened_gain_at_250_per_band": [
+        17479,
+        21871,
+        17688,
+        17557
+      ],
+      "terms_for_75000": 1740
+    },
+    "tent_weighted": {
+      "gain_at_terms": {
+        "500": 31979,
+        "1000": 53082,
+        "2000": 86479
+      },
+      "screened_candidates": 2989,
+      "screened_gain": 72040,
+      "screened_gain_at_250_per_band": [
+        16443,
+        20784,
+        17567,
+        17246
+      ],
+      "terms_for_75000": 1625
+    }
+  }
+}
