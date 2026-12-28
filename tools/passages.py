@@ -1,7 +1,7 @@
 """Offline automatic restoration of blocked natural water passages."""
 from __future__ import annotations
 
-from collections import deque
+import heapq
 import math
 
 import numpy as np
@@ -80,24 +80,28 @@ def _shortest_gap_path(gap_patch, full_width, starts, targets, clearance):
     if not starts or not targets:
         return None
     nrows, ncols = gap_patch.shape
-    flat_clearance = np.asarray(clearance, dtype=np.float64).reshape(-1)
-    ordered_starts = sorted(
-        (int(value) for value in starts),
-        key=lambda value: (-flat_clearance[value], value))
+    flat = np.minimum(
+        np.asarray(clearance, dtype=np.float64).reshape(-1), 8.0)
+    weight = 1.0 / np.maximum(flat, 0.5)
     target_set = set(int(value) for value in targets)
     parent = {}
-    queue = deque()
-    for start in ordered_starts:
-        parent[start] = -1
-        queue.append(start)
+    distance = {}
+    queue = []
+    for start in sorted(int(value) for value in starts):
+        cost = float(weight[start])
+        if cost < distance.get(start, math.inf) - 1e-12:
+            distance[start] = cost
+            parent[start] = -1
+            heapq.heappush(queue, (cost, start))
     found = None
     while queue:
-        current = queue.popleft()
+        cost, current = heapq.heappop(queue)
+        if cost > distance.get(current, math.inf) + 1e-12:
+            continue
         if current in target_set:
             found = current
             break
         row, col = divmod(current, ncols)
-        neighbors = []
         for dy, dx in ((-1, 0), (0, -1), (1, 0), (0, 1)):
             nr = row + dy
             if nr < 0 or nr >= nrows:
@@ -111,13 +115,11 @@ def _shortest_gap_path(gap_patch, full_width, starts, targets, clearance):
             if not gap_patch[nr, nc]:
                 continue
             nxt = nr * ncols + nc
-            if nxt in parent or nxt in neighbors:
-                continue
-            neighbors.append(nxt)
-        neighbors.sort(key=lambda value: (-flat_clearance[value], value))
-        for nxt in neighbors:
-            parent[nxt] = current
-            queue.append(nxt)
+            new_cost = cost + float(weight[nxt])
+            if new_cost < distance.get(nxt, math.inf) - 1e-12:
+                distance[nxt] = new_cost
+                parent[nxt] = current
+                heapq.heappush(queue, (new_cost, nxt))
     if found is None:
         return None
     path = []
@@ -127,6 +129,19 @@ def _shortest_gap_path(gap_patch, full_width, starts, targets, clearance):
         current = parent[current]
     path.reverse()
     return path
+
+
+def _safe_circle(cx, cy, full_radius, min_radius, target, width, height):
+    for factor in (1.0, 0.75, 0.5, 0.25):
+        radius = max(0.25, full_radius * factor)
+        if radius + 1e-12 < min_radius:
+            continue
+        a = 1.0 / (radius * radius)
+        ellipse = (False, cx, cy, float(a), 0.0, float(a))
+        ys, xs, _ = coast_shapes.support((height, width), ellipse, 1.0)
+        if ys.size and not np.any(target[ys, xs]):
+            return ellipse, radius
+    return None, None
 
 
 def _encode_path(path, columns, row0, ncols, edt, target, width, height):
@@ -139,35 +154,53 @@ def _encode_path(path, columns, row0, ncols, edt, target, width, height):
             index += 1
         if index >= len(path_cells):
             break
-        row, col = path_cells[index]
-        dist_value = float(edt[row, col])
-        radius = (8.0 if not math.isfinite(dist_value)
-                  else min(8.0, 0.95 * dist_value))
-        if radius <= 0.0:
-            radius = 0.95
-        cx = float(columns[col])
-        cy = float(row0 + row)
-        chosen = None
-        for factor in (1.0, 0.75, 0.5, 0.25):
-            candidate_radius = max(0.25, radius * factor)
-            a = 1.0 / (candidate_radius * candidate_radius)
-            candidate = (False, cx, cy, float(a), 0.0, float(a))
-            ys, xs, _ = coast_shapes.support(
-                (height, width), candidate, 1.0)
-            if ys.size and not np.any(target[ys, xs]):
-                chosen = candidate
-                break
-        if chosen is None:
-            candidate_radius = 0.25
-            a = 1.0 / (candidate_radius * candidate_radius)
-            candidate = (False, cx, cy, float(a), 0.0, float(a))
-            ys, xs, _ = coast_shapes.support(
-                (height, width), candidate, 1.0)
-            if ys.size == 0 or np.any(target[ys, xs]):
-                return None
-            chosen = candidate
-        chain.append(chosen)
-        a = chosen[3]
+        start_row, start_col = path_cells[index]
+        start_x = float(columns[start_col])
+        start_y = float(row0 + start_row)
+        best_key = None
+        best_ellipse = None
+        stop = min(len(path_cells), index + 17)
+        for center_index in range(index, stop):
+            row, col = path_cells[center_index]
+            dist_value = float(edt[row, col])
+            full_radius = (8.0 if not math.isfinite(dist_value)
+                           else min(8.0, 0.95 * dist_value))
+            if full_radius <= 0.0:
+                full_radius = 0.95
+            cx = float(columns[col])
+            cy = float(row0 + row)
+            dx = start_x - cx
+            dx -= width * math.floor((dx + width / 2.0) / width)
+            distance = math.hypot(dx, start_y - cy)
+            if distance > full_radius + 1e-12:
+                continue
+            ellipse, radius = _safe_circle(
+                cx, cy, full_radius, distance, target, width, height)
+            if ellipse is None:
+                continue
+            a = ellipse[3]
+            run = 0
+            for later in range(index, len(path_cells)):
+                other_row, other_col = path_cells[later]
+                dx = float(columns[other_col]) - cx
+                dx -= width * math.floor((dx + width / 2.0) / width)
+                dy = float(row0 + other_row) - cy
+                if a * dx * dx + a * dy * dy <= 1.0:
+                    run += 1
+                else:
+                    break
+            if run == 0:
+                continue
+            key = (run, radius, -center_index)
+            if best_key is None or key > best_key:
+                best_key = key
+                best_ellipse = ellipse
+        if best_ellipse is None:
+            return None
+        chain.append(best_ellipse)
+        a = best_ellipse[3]
+        cx = best_ellipse[1]
+        cy = best_ellipse[2]
         for later in range(index, len(path_cells)):
             if covered[later]:
                 continue
@@ -234,6 +267,58 @@ def _reconnects(fitted_patch, full_width, covered, portal_a, portal_b,
     return label_a > 0 and label_a == label_b
 
 
+def _sparse_covered(applied_by_row, row0, nrows, col_start, width, ncols):
+    covered = np.zeros((nrows, ncols), dtype=bool)
+    for global_y, xs_set in applied_by_row.items():
+        local_r = global_y - row0
+        if local_r < 0 or local_r >= nrows:
+            continue
+        xs = np.fromiter(xs_set, dtype=np.intp)
+        local_c = (xs - col_start) % width
+        valid = local_c < ncols
+        if valid.any():
+            covered[local_r, local_c[valid]] = True
+    return covered
+
+
+def _candidate_remainder(candidate, fitted_array, target_array,
+                         applied_by_row, applied_ellipses, height, width):
+    (row0, row1, columns, full_width, col_start,
+     nrows, ncols) = candidate["window"]
+    remainder = [ellipse for ellipse in candidate["chain"]
+                 if ellipse not in applied_ellipses]
+    if not remainder:
+        return None
+    target_patch = target_array[row0:row1 + 1][:, columns]
+    fitted_patch = fitted_array[row0:row1 + 1][:, columns]
+    prior = _sparse_covered(
+        applied_by_row, row0, nrows, col_start, width, ncols)
+    current_fitted = fitted_patch & ~prior
+    added = np.zeros((nrows, ncols), dtype=bool)
+    _mark_covered(added, remainder, row0, height, width, full_width,
+                  col_start, nrows, ncols)
+    if not np.any(added & ~prior):
+        return None
+    water_labels = _label_local(~current_fitted, 4, full_width)
+    label_a = int(water_labels[
+        candidate["portal_a"] // ncols,
+        candidate["portal_a"] % ncols])
+    label_b = int(water_labels[
+        candidate["portal_b"] // ncols,
+        candidate["portal_b"] % ncols])
+    if label_a > 0 and label_a == label_b:
+        return None
+    if not _reconnects(current_fitted, full_width, added,
+                       candidate["portal_a"], candidate["portal_b"], ncols):
+        return None
+    blocked = _unsupported_land(
+        current_fitted, target_patch, row0, row1, height, width,
+        full_width, nrows, ncols, added)
+    if blocked.any():
+        return None
+    return remainder
+
+
 def plan_passages(target, fitted, budget, min_area=128, margin=32):
     """Plan water ellipse connectors for blocked natural passages."""
     target_array = np.asarray(target)
@@ -262,13 +347,11 @@ def plan_passages(target, fitted, budget, min_area=128, margin=32):
         raise ValueError("margin must be a non-negative integer")
     margin = int(margin)
 
-    ellipses = []
-    budget_skips = 0
-    connected_paths = 0
     missing_water = fitted_array & ~target_array
     if not missing_water.any():
-        return ellipses, {
+        return [], {
             "detected_gaps": 0,
+            "eligible_gaps": 0,
             "connected_paths": 0,
             "terms": 0,
             "budget_skips": 0,
@@ -277,6 +360,8 @@ def plan_passages(target, fitted, budget, min_area=128, margin=32):
     components = _group_components(labels)
     del labels
 
+    candidates = []
+    eligible_gaps = 0
     for gap_ys, gap_xs in components:
         window = _gap_window(gap_ys, gap_xs, height, width, margin)
         if window is None:
@@ -402,14 +487,61 @@ def plan_passages(target, fitted, budget, min_area=128, margin=32):
         if not _reconnects(fitted_patch, full_width, covered,
                            portal_a, portal_b, ncols):
             continue
-        if len(ellipses) + len(chain) > budget:
+        area_a = int(areas[side_a])
+        area_b = int(areas[side_b])
+        eligible_gaps += 1
+        candidates.append({
+            "chain": chain,
+            "window": (row0, row1, columns, full_width, col_start,
+                       nrows, ncols),
+            "portal_a": int(portal_a),
+            "portal_b": int(portal_b),
+            "area_a": area_a,
+            "area_b": area_b,
+            "gap_area": int(gap_ys.size),
+            "anchor_y": int(gap_ys[anchor_index]),
+            "anchor_x": int(unwrapped[anchor_index] % width),
+            "utility": (math.sqrt(float(area_a) * float(area_b))
+                        / len(chain)),
+        })
+    del components
+
+    candidates.sort(key=lambda item: (
+        -item["utility"],
+        -min(item["area_a"], item["area_b"]),
+        -max(item["area_a"], item["area_b"]),
+        len(item["chain"]),
+        -item["gap_area"],
+        item["anchor_y"],
+        item["anchor_x"],
+    ))
+
+    ellipses = []
+    applied_ellipses = set()
+    applied_by_row = {}
+    budget_skips = 0
+    connected_paths = 0
+    for candidate in candidates:
+        remainder = _candidate_remainder(
+            candidate, fitted_array, target_array,
+            applied_by_row, applied_ellipses, height, width)
+        if not remainder:
+            continue
+        if len(ellipses) + len(remainder) > budget:
             budget_skips += 1
             continue
-        ellipses.extend(chain)
+        for ellipse in remainder:
+            ellipses.append(ellipse)
+            applied_ellipses.add(ellipse)
+            ys, xs, _ = coast_shapes.support(
+                (height, width), ellipse, 1.0)
+            for y_value, x_value in zip(ys.tolist(), xs.tolist()):
+                applied_by_row.setdefault(y_value, set()).add(x_value)
         connected_paths += 1
 
     return ellipses, {
         "detected_gaps": int(gap_count),
+        "eligible_gaps": int(eligible_gaps),
         "connected_paths": int(connected_paths),
         "terms": int(len(ellipses)),
         "budget_skips": int(budget_skips),

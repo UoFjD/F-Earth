@@ -118,6 +118,7 @@ class PassageTests(unittest.TestCase):
         np.testing.assert_array_equal(fitted, fitted_before)
         self.assertEqual(json.loads(json.dumps(stats)), stats)
         self.assertEqual(stats["detected_gaps"], 1)
+        self.assertEqual(stats["eligible_gaps"], 1)
         self.assertEqual(stats["connected_paths"], 1)
         self.assertEqual(stats["budget_skips"], 0)
         self.assertEqual(stats["terms"], len(ellipses))
@@ -135,8 +136,10 @@ class PassageTests(unittest.TestCase):
         ellipses, stats = passages.plan_passages(
             target, fitted, 96, min_area=48)
         self.assertEqual(stats["detected_gaps"], 1)
+        self.assertEqual(stats["eligible_gaps"], 1)
         self.assertEqual(stats["connected_paths"], 1)
         self.assertGreaterEqual(len(ellipses), 2)
+        self.assertLessEqual(len(ellipses), 12)
         assert_ellipses_supported(self, target, ellipses)
         post = apply_ellipses(target.shape, fitted, ellipses)
         _, labels = water_label_at(~post, points)
@@ -160,6 +163,7 @@ class PassageTests(unittest.TestCase):
         np.testing.assert_array_equal(target, target_before)
         np.testing.assert_array_equal(fitted, fitted_before)
         self.assertEqual(stats["detected_gaps"], 1)
+        self.assertEqual(stats["eligible_gaps"], 1)
         self.assertEqual(stats["connected_paths"], 1)
         assert_ellipses_supported(self, target, ellipses)
         post = apply_ellipses(shape, fitted, ellipses)
@@ -203,6 +207,7 @@ class PassageTests(unittest.TestCase):
                 target, fitted, points = pole_map(top)
                 ellipses, stats = passages.plan_passages(target, fitted, 64)
                 self.assertEqual(stats["detected_gaps"], 1)
+                self.assertEqual(stats["eligible_gaps"], 1)
                 self.assertEqual(stats["connected_paths"], 1)
                 self.assertGreater(len(ellipses), 0)
                 assert_ellipses_supported(self, target, ellipses)
@@ -218,6 +223,7 @@ class PassageTests(unittest.TestCase):
         ellipses, stats = passages.plan_passages(
             target, fitted, 128, min_area=64)
         self.assertEqual(stats["detected_gaps"], 1)
+        self.assertEqual(stats["eligible_gaps"], 1)
         self.assertEqual(stats["connected_paths"], 1)
         assert_ellipses_supported(self, target, ellipses)
         post = apply_ellipses(target.shape, fitted, ellipses)
@@ -240,6 +246,7 @@ class PassageTests(unittest.TestCase):
         ellipses, stats = passages.plan_passages(
             target, fitted, 64, min_area=48)
         self.assertEqual(stats["detected_gaps"], 1)
+        self.assertEqual(stats["eligible_gaps"], 1)
         self.assertEqual(stats["connected_paths"], 1)
         self.assertEqual(stats["terms"], len(ellipses))
         assert_ellipses_supported(self, target, ellipses)
@@ -254,6 +261,7 @@ class PassageTests(unittest.TestCase):
         target_before, fitted_before = target.copy(), fitted.copy()
         required, stats = passages.plan_passages(target, fitted, 64)
         self.assertEqual(stats["connected_paths"], 1)
+        self.assertEqual(stats["eligible_gaps"], 1)
         self.assertGreater(len(required), 1)
         for budget in (0, len(required) - 1):
             with self.subTest(budget=budget):
@@ -261,6 +269,7 @@ class PassageTests(unittest.TestCase):
                     target, fitted, budget)
                 self.assertEqual(ellipses, [])
                 self.assertEqual(skipped["detected_gaps"], 1)
+                self.assertEqual(skipped["eligible_gaps"], 1)
                 self.assertEqual(skipped["connected_paths"], 0)
                 self.assertEqual(skipped["terms"], 0)
                 self.assertGreaterEqual(skipped["budget_skips"], 1)
@@ -282,19 +291,19 @@ class PassageTests(unittest.TestCase):
         target[20:60, 10:60] = False
         target[20:60, 100:150] = False
         target[36:44, 60:100] = False
-        target[84:124, 10:60] = False
-        target[84:124, 150:200] = False
-        target[100:108, 60:150] = False
+        target[84:124, 30:86] = False
+        target[84:124, 120:176] = False
+        target[100:108, 86:120] = False
         fitted = target.copy()
         fitted[36:44, 76:84] = True
-        fitted[100:108, 102:110] = True
-        fitted_single = target.copy()
-        fitted_single[36:44, 76:84] = True
-        single_ellipses, single_stats = passages.plan_passages(
-            target, fitted_single, 64, min_area=32)
-        self.assertEqual(single_stats["connected_paths"], 1)
-        terms_a = len(single_ellipses)
-        self.assertGreater(terms_a, 0)
+        fitted[100:108, 100:108] = True
+        fitted_second = target.copy()
+        fitted_second[100:108, 100:108] = True
+        second_ellipses, second_stats = passages.plan_passages(
+            target, fitted_second, 64, min_area=32)
+        self.assertEqual(second_stats["connected_paths"], 1)
+        terms_second = len(second_ellipses)
+        self.assertGreater(terms_second, 0)
 
         target_before, fitted_before = target.copy(), fitted.copy()
         all_ellipses, all_stats = passages.plan_passages(
@@ -302,25 +311,124 @@ class PassageTests(unittest.TestCase):
         np.testing.assert_array_equal(target, target_before)
         np.testing.assert_array_equal(fitted, fitted_before)
         self.assertEqual(all_stats["detected_gaps"], 2)
+        self.assertEqual(all_stats["eligible_gaps"], 2)
         self.assertEqual(all_stats["connected_paths"], 2)
-        self.assertGreater(len(all_ellipses), terms_a)
-        self.assertEqual(all_ellipses[:terms_a], single_ellipses)
+        self.assertGreater(len(all_ellipses), terms_second)
+        # The lower gap has larger sides, so it wins before scan order.
+        self.assertEqual(all_ellipses[:terms_second], second_ellipses)
         assert_ellipses_supported(self, target, all_ellipses)
 
         truncated, truncated_stats = passages.plan_passages(
-            target, fitted, terms_a, min_area=32)
+            target, fitted, terms_second, min_area=32)
         self.assertEqual(truncated_stats["detected_gaps"], 2)
+        self.assertEqual(truncated_stats["eligible_gaps"], 2)
         self.assertEqual(truncated_stats["connected_paths"], 1)
         self.assertEqual(truncated_stats["budget_skips"], 1)
-        self.assertEqual(truncated_stats["terms"], terms_a)
-        self.assertEqual(truncated, single_ellipses)
+        self.assertEqual(truncated_stats["terms"], terms_second)
+        self.assertEqual(truncated, second_ellipses)
 
         skipped, skipped_stats = passages.plan_passages(
-            target, fitted, terms_a - 1, min_area=32)
+            target, fitted, terms_second - 1, min_area=32)
         self.assertEqual(skipped, [])
         self.assertEqual(skipped_stats["connected_paths"], 0)
         self.assertEqual(skipped_stats["terms"], 0)
         self.assertEqual(skipped_stats["budget_skips"], 2)
+
+    def test_global_priority_prefers_larger_sides_across_flip_and_seam(self):
+        def tile(distance):
+            tile_target = np.ones((90, 160), dtype=bool)
+            tile_target[45 - distance:45 + distance,
+                         62 - 2 * distance:62] = False
+            tile_target[45 - distance:45 + distance,
+                         80:80 + 2 * distance] = False
+            tile_target[43:48, 60:82] = False
+            tile_fitted = tile_target.copy()
+            tile_fitted[:, 62:80] = True
+            return tile_target, tile_fitted
+
+        small_target, small_fitted = tile(11)
+        large_target, large_fitted = tile(25)
+        target = np.vstack((small_target, large_target))
+        fitted = np.vstack((small_fitted, large_fitted))
+        self.assertEqual(small_target.shape, large_target.shape)
+        small_single, _ = passages.plan_passages(
+            small_target, small_fitted, 64)
+        large_single, _ = passages.plan_passages(
+            large_target, large_fitted, 64)
+        self.assertEqual(len(small_single), len(large_single))
+        cost = len(large_single)
+        self.assertGreater(cost, 1)
+        self.assertLessEqual(cost, 8)
+        budget = 6 if 4 <= cost <= 6 else cost
+        self.assertGreaterEqual(budget, cost)
+        self.assertLess(budget, 2 * cost)
+
+        variants = []
+        variants.append((target, fitted, (
+            ((120, 30), (120, 110)), ((35, 50), (35, 90)))))
+        flipped_target = target[::-1].copy()
+        flipped_fitted = fitted[::-1].copy()
+        variants.append((flipped_target, flipped_fitted, (
+            ((30, 30), (30, 110)), ((125, 50), (125, 90)))))
+        shift = 85
+
+        def shift_columns(array):
+            return np.roll(array, shift, axis=1)
+
+        shifted_target = shift_columns(target)
+        shifted_fitted = shift_columns(fitted)
+        variants.append((shifted_target, shifted_fitted, (
+            ((120, (30 + shift) % 160), (120, (110 + shift) % 160)),
+            ((35, (50 + shift) % 160), (35, (90 + shift) % 160)))))
+        flipped_shifted_target = shift_columns(flipped_target)
+        flipped_shifted_fitted = shift_columns(flipped_fitted)
+        variants.append((flipped_shifted_target, flipped_shifted_fitted, (
+            ((30, (30 + shift) % 160), (30, (110 + shift) % 160)),
+            ((125, (50 + shift) % 160), (125, (90 + shift) % 160)))))
+        for index, (variant_target, variant_fitted, (large_points,
+                                                    small_points)) in enumerate(
+                variants):
+            with self.subTest(variant=index):
+                ellipses, stats = passages.plan_passages(
+                    variant_target, variant_fitted, budget)
+                self.assertEqual(stats["detected_gaps"], 2)
+                self.assertEqual(stats["eligible_gaps"], 2)
+                self.assertEqual(stats["connected_paths"], 1)
+                self.assertEqual(stats["terms"], cost)
+                self.assertEqual(stats["budget_skips"], 1)
+                self.assertEqual(len(ellipses), cost)
+                assert_ellipses_supported(self, variant_target, ellipses)
+                post = apply_ellipses(
+                    variant_target.shape, variant_fitted, ellipses)
+                _, labels = water_label_at(~post, large_points)
+                self.assertGreater(labels[0], 0)
+                self.assertEqual(labels[0], labels[1])
+                _, small_labels = water_label_at(~post, small_points)
+                self.assertNotEqual(small_labels[0], small_labels[1])
+
+    def test_recheck_skips_already_connected_and_duplicate_spending(self):
+        shape = (100, 160)
+        target = np.ones(shape, dtype=bool)
+        target[20:80, 40:70] = False
+        target[20:80, 90:120] = False
+        target[30:36, 70:90] = False
+        target[64:70, 70:90] = False
+        fitted = target.copy()
+        fitted[30:36, 78:82] = True
+        fitted[64:70, 78:82] = True
+        ellipses, stats = passages.plan_passages(
+            target, fitted, 64, min_area=32)
+        self.assertEqual(stats["detected_gaps"], 2)
+        self.assertEqual(stats["eligible_gaps"], 2)
+        self.assertEqual(stats["connected_paths"], 1)
+        self.assertEqual(stats["terms"], len(ellipses))
+        self.assertEqual(stats["terms"], 1)
+        self.assertEqual(stats["budget_skips"], 0)
+        assert_ellipses_supported(self, target, ellipses)
+        post = apply_ellipses(shape, fitted, ellipses)
+        _, labels = water_label_at(~post, ((25, 50), (25, 100)))
+        self.assertEqual(labels[0], labels[1])
+        self.assertTrue(np.all(post[64:70, 78:82]))
 
     def test_stability_and_input_preservation(self):
         target, fitted, _ = bent_map()
@@ -339,6 +447,7 @@ class PassageTests(unittest.TestCase):
         self.assertEqual(ellipses, [])
         self.assertEqual(stats, {
             "detected_gaps": 0,
+            "eligible_gaps": 0,
             "connected_paths": 0,
             "terms": 0,
             "budget_skips": 0,
