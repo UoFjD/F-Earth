@@ -38,6 +38,19 @@ class DepositTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             deposits.select(sites, -np.ones_like(land), 2)
 
+    def test_longitude_pruning_preserves_every_reachable_district(self):
+        for site in (-180., -178.5, -174.5, -174.49, -30., 0., 174.49, 177., 180.):
+            code = deposits._offset(site)
+            self.assertEqual("360 -" in code, abs(site) >= 174.5)
+            for x in (-180, -179.5, -176, -41, 0, 167, 177, 179.99):
+                dx = abs(x - site)
+                exact = min(dx, 360-dx)
+                proposed = abs(eval(code, {"__builtins__": {}},
+                                    {"abs": abs, "min": min, "fe_lon": x}))
+                for scale in (30, 150, 450, 5500):
+                    reach = min(max(3.5*scale, 160), 1800)
+                    self.assertAlmostEqual(min(reach, proposed*scale), min(reach, exact*scale))
+
     def test_distances_and_counts(self):
         samples = {key: [(179.98, -1, 2), (-50, 5, 1)] for key in deposits.LIMITS}
         with patch.object(deposits, "raw_sites", return_value=samples) as read:

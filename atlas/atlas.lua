@@ -28,10 +28,12 @@ switch("fe_ores_on", "resources")
 -- independent of all detailed coast and channel terms.
 require("prototypes.generated.water")
 local natural = noise.fe_natural_elevation
-natural.expression = "min(" .. natural.expression .. ", if(fe_atlas_active, fe_water_cut, 100))"
+natural.expression = "if(fe_atlas_active * (fe_rivers_on + fe_canals_on > 0.5), min("
+                     .. natural.expression .. ", fe_water_cut), " .. natural.expression .. ")"
 local shallow = data.raw.tile["water-shallow"]
 shallow.autoplace = shallow.autoplace or {}
 local prior = shallow.autoplace.probability_expression or "-inf"
+if prior == "" then prior = "-inf" end
 shallow.autoplace.probability_expression =
   "if(fe_atlas_active * (fe_rivers_on > 0.5) * (fe_fords_on > 0.5),"
   .. " if((fe_d_box > 1) * (fe_earth_fine > 0) * (elevation < 0) * (fe_ford_mask > 0)"

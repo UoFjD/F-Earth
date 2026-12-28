@@ -27,7 +27,6 @@ import numpy as np
 from PIL import Image
 
 import atlas_canals
-import atlas_water
 import build_waterways
 import earth_source
 import emit_earth
@@ -59,7 +58,7 @@ COAST_REFERENCE_PROFILE = "coast-022"
 COAST_REFERENCE_VERSION = "0.2.2"
 COAST_WARP_NOISE_CALLS = 8
 ATLAS_PROFILE = "atlas"
-ATLAS_VERSION = "0.3.0"
+ATLAS_VERSION = "0.3.1"
 
 
 def sha256_file(path):
@@ -645,6 +644,8 @@ def _atlas_layers(data_dir, model, *, fetch=False):
 
 def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root=None):
     """Count the full geographic budget before staging a new-world Atlas ZIP."""
+    import atlas_water
+
     terms, coarse_count, _ = _validate_vector_model(
         model, warp_noise_calls=COAST_WARP_NOISE_CALLS)
     if set(layers) != {"climate", "relief", "ores"}:
@@ -739,7 +740,7 @@ def _parse_args(argv=None):
                              "shoreline profile using 1:50m + 1:10m inputs), "
                              "coast (optional 0.2.3 native optimized shore "
                              "preview), coast-022 (0.2.2 reference), or "
-                             "atlas (0.3.0 rivers, canals, fords, climate, ridges and deposits)")
+                             "atlas (0.3.1 rivers, canals, fords, climate, ridges and deposits)")
     parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
                         help="M2 only: candidate ranking mode "
                              "(default: exact); rejected with --profile m1")

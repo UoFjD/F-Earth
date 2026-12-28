@@ -13,7 +13,9 @@ Jake Mismas, Copyright (C) 2026 Jake Mismas. Source at version 1.3.0:
 https://github.com/jakemismas/factorio-terra-nauvis/blob/b701cf97cd4a4ba1c851fb4c0d35bd097edf8cef/tools/build_waterways.py
 (SHA-256 d173a2321cc90dbee8685661f8601afaaf324515bc6f58f50310ad9344a44962).
 F-Earth extracted these routines on 2026-12-28 for use on global geographic
-coordinates with a continuous map scale. Terra Nauvis is a modified work
+coordinates with a continuous map scale. F-Earth subsequently adapted the
+projection for rivers and ridges using bounded slopes in a local orthogonal
+frame. The original projection is retained for canals. Terra Nauvis is a modified work
 based on EarthMaps by HySpeed, descended from Factorio World by TheOddler.
 No Terra Nauvis geographic data, art, game assets or precompiled maps are
 included or used to generate Atlas. Terra Nauvis is not a runtime dependency.

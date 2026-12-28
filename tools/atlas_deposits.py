@@ -101,6 +101,16 @@ def select(sites, land, limit):
     return chosen
 
 
+def _offset(x):
+    # In resources.lua even the largest district reaches at most
+    # max(3.5, 160 / 30) degrees. A centre farther than 5.5 degrees from
+    # the seam cannot contribute through its periodic image at any scale.
+    dx = f"(fe_lon - ({x:.7f}))"
+    if abs(x) < 174.5:
+        return dx
+    return f"min(abs{dx}, 360 - abs{dx})"
+
+
 def compile_deposits(data_dir, field, *, fetch=False):
     by_resource = raw_sites(data_dir, fetch=fetch)
     out = ["data:extend({"]
@@ -109,9 +119,7 @@ def compile_deposits(data_dir, field, *, fetch=False):
         sites = select(by_resource[key], field, limit)
         calls = []
         for x, y in sites:
-            # Equirectangular tile radii. Wrap centres across the longitude seam.
-            dx = f"abs(fe_lon - ({x:.7f}))"
-            calls.append(f"min({dx}, 360 - {dx})^2 + (fe_lat - ({y:.7f}))^2")
+            calls.append(f"{_offset(x)}^2 + (fe_lat - ({y:.7f}))^2")
         out.append('  {type="noise-expression",name="fe_ore_' + key +
                    '_distance",expression="fe_scale * sqrt(' + min_tree(calls) + ')"},')
         report[key] = dict(source_sites=len(by_resource[key]), centres=len(sites),

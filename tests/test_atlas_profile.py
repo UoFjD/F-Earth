@@ -122,7 +122,7 @@ class AtlasProfileTests(unittest.TestCase):
             out_dir = Path(work) / "dist"
             with mock.patch.object(package_mod, "render_thumbnail", return_value=b"THUMB"):
                 report = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
-                path = out_dir / "f-earth_0.3.0.zip"
+                path = out_dir / "f-earth_0.3.1.zip"
                 content = path.read_bytes()
                 again = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
             self.assertEqual(report, again)
@@ -131,7 +131,7 @@ class AtlasProfileTests(unittest.TestCase):
             np.testing.assert_array_equal(model.pop("field"), original.pop("field"))
             self.assertEqual(model, original)
             self.assertEqual(report["profile"], "atlas")
-            self.assertEqual(report["version"], "0.3.0")
+            self.assertEqual(report["version"], "0.3.1")
             self.assertEqual(report["sha256"], hashlib.sha256(content).hexdigest())
             self.assertEqual(report["digest"], model["digest"])
             self.assertAlmostEqual(report["agreement"], .875)
@@ -146,8 +146,8 @@ class AtlasProfileTests(unittest.TestCase):
                 names = archive.namelist()
                 self.assertEqual(names, sorted(names))
                 self.assertTrue(all(k.startswith(path.stem + "/") for k in names))
-                self.assertEqual(json.loads(read("info.json"))["version"], "0.3.0")
-                self.assertIn('config.version = "0.3.0"', read("prototypes/config.lua"))
+                self.assertEqual(json.loads(read("info.json"))["version"], "0.3.1")
+                self.assertIn('config.version = "0.3.1"', read("prototypes/config.lua"))
                 self.assertEqual(read("NOTICE.md"), "FIXTURE ATLAS NOTICE\n")
                 self.assertEqual(read("LICENSE"), "FIXTURE LICENSE\n")
                 self.assertEqual(read("thumbnail.png"), "THUMB")
@@ -263,7 +263,7 @@ class AtlasProfileTests(unittest.TestCase):
                     package_mod.main(["--help"])
             self.assertEqual(caught.exception.code, 0)
             text = help_output.getvalue()
-            for needle in ("atlas", "0.3.0", "rivers", "canals", "fords"):
+            for needle in ("atlas", "0.3.1", "rivers", "canals", "fords"):
                 self.assertIn(needle, text)
 
     def test_atlas_budget_and_nonempty_layers_before_staging(self):
