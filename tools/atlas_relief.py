@@ -9,6 +9,7 @@ import rasterio
 from scipy.ndimage import gaussian_filter
 
 import atlas_sources
+import emit_earth
 import terra_segments as ts
 
 GRID_SHAPE = (1080, 2160)
@@ -32,31 +33,6 @@ Peak = namedtuple(
     "Peak", "block_row block_col row col salience height")
 Link = namedtuple(
     "Link", "start_peak end_peak score midpoint_latitude")
-
-
-def _lua_string(value):
-    return '"' + str(value).replace("\\", "\\\\").replace('"', '\\"') \
-        .replace("\n", "\\n").replace("\r", "\\r") + '"'
-
-
-def _prototype(name, expression, local_expressions, local_functions=None):
-    lines = [
-        "  {",
-        '    type = "noise-expression",',
-        f"    name = {_lua_string(name)},",
-        f"    expression = {_lua_string(expression)},",
-        "    local_expressions = {",
-    ]
-    for key, value in local_expressions.items():
-        lines.append(f"      {key} = {_lua_string(value)},")
-    lines.append("    },")
-    if local_functions:
-        lines.append("    local_functions = {")
-        for key, value in local_functions.items():
-            lines.append(f"      {key} = {value},")
-        lines.append("    },")
-    lines.extend(["  },",])
-    return "\n".join(lines)
 
 
 def _dataset_bounds(dataset, width, height):
@@ -372,7 +348,7 @@ def _emit_lua(links):
             f"map_seed, {WARP_SEED_Y}, 1, 1), -1, 1) / fe_scale"),
     }
     functions = {"seg": ts.SEG_FN} if terms else None
-    block = _prototype(
+    block = emit_earth._emit_noise_prototype(
         "fe_ridge_bank", expression, local_expressions, functions)
     return "data:extend({\n" + block + "\n})\n"
 

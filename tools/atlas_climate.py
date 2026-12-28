@@ -1,6 +1,7 @@
 """Compile global Atlas climate fields from NCEP/NCAR monthly normals."""
 from __future__ import annotations
 
+from collections import Counter
 import warnings
 
 import numpy as np
@@ -138,8 +139,6 @@ def _gameplay_fields(mean_celsius, annual_mm):
     denominator = np.clip(650.0 + 22.0 * mean_celsius, 420.0, 1320.0)
     moisture = np.clip(
         0.025 + 0.93 * (annual_mm - 60.0) / denominator, 0.025, 0.98)
-    temperature = np.clip(temperature, -20.0, 50.0)
-    moisture = np.clip(moisture, 0.0, 1.0)
     return temperature, moisture
 
 
@@ -217,18 +216,27 @@ def _grid_terms(values):
 def _emit_grid(name, width, height, values):
     if values.shape != (height, width):
         raise ValueError("grid values do not match output dimensions")
+    # The four active bilinear basis weights sum to one, including at the
+    # longitude seam. Subtract a repeated level once, then omit zero residuals.
     terms = _grid_terms(values)
+    counts = Counter(v for _, _, _, v in terms)
+    mode, frequency = counts.most_common(1)[0]
+    baseline = mode if frequency > counts[0] + 1 else 0.
+    terms = [(step, row, col, round(value - baseline, 6))
+             for step, row, col, value in terms if value != baseline]
     u_expression = f"(fe_lon + 180) * {width} / 360"
-    v_expression = f"(90 - fe_lat) * {height - 1} / 180"
+    v_expression = f"clamp((90 - fe_lat) * {height - 1} / 180, 0, {height - 1})"
     part = emit_earth.build_expression(width, terms, "U", "V")
     local_expressions = {
         "U": u_expression,
         "V": v_expression,
         **part["local_expressions"],
     }
-    block = emit_earth._emit_noise_prototype(
-        name, part["expression"], local_expressions)
-    return block, len(terms)
+    expr = part["expression"]
+    if baseline:
+        expr = f"({baseline}) + ({expr})"
+    block = emit_earth._emit_noise_prototype(name, expr, local_expressions)
+    return block, len(terms) + int(bool(baseline))
 
 
 def compile_climate(data_dir, *, fetch=False):

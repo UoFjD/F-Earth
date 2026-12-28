@@ -265,17 +265,24 @@ def _vector_bend_prototype(name, axis, u_input, v_input, wave, amp, seed,
     return _emit_noise_prototype(name, expression, local_expressions)
 
 
-def _emit_noise_prototype(name, expression, local_expressions):
+def _emit_noise_prototype(name, expression, local_expressions=None, local_functions=None):
     lines = [
         "  {",
         '    type = "noise-expression",',
         f"    name = {_lua_string(name)},",
         f"    expression = {_lua_string(expression)},",
-        "    local_expressions = {",
     ]
-    for key, value in local_expressions.items():
-        lines.append(f"      {key} = {_lua_string(value)},")
-    lines.extend(["    },", "  },"])
+    if local_expressions is not None:
+        lines.append("    local_expressions = {")
+        for key, value in local_expressions.items():
+            lines.append(f"      {key} = {_lua_string(value)},")
+        lines.append("    },")
+    if local_functions:
+        lines.append("    local_functions = {")
+        for key, value in local_functions.items():
+            lines.append(f"      {key} = {value},")
+        lines.append("    },")
+    lines.append("  },")
     return "\n".join(lines)
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 import numbers
 
+import emit_earth
 import terra_segments as ts
 
 RIVER_GROUPS = (
@@ -17,11 +18,6 @@ FORD_LOCALS = {
     "fx": "abs(tx - 216 * floor(tx / 216 + 0.5)) < 3",
     "fy": "abs(ty - 216 * floor(ty / 216 + 0.5)) < 3",
 }
-
-
-def _lua_string(value):
-    return '"' + str(value).replace("\\", "\\\\").replace('"', '\\"') \
-        .replace("\n", "\\n").replace("\r", "\\r") + '"'
 
 
 def _points(value):
@@ -65,27 +61,6 @@ def _rank(value):
             or not 1 <= int(value) <= 4):
         raise ValueError("river rank must be an integer from 1 to 4")
     return int(value)
-
-
-def _prototype(name, expression, *, locals_=None, functions=None):
-    lines = [
-        "  {",
-        '    type = "noise-expression",',
-        f"    name = {_lua_string(name)},",
-        f"    expression = {_lua_string(expression)},",
-    ]
-    if locals_:
-        lines.append("    local_expressions = {")
-        for key, value in locals_.items():
-            lines.append(f"      {key} = {_lua_string(value)},")
-        lines.append("    },")
-    if functions:
-        lines.append("    local_functions = {")
-        for key, value in functions.items():
-            lines.append(f"      {key} = {value},")
-        lines.append("    },")
-    lines.append("  },")
-    return "\n".join(lines)
 
 
 def emit_waterways(rivers, canals):
@@ -179,11 +154,5 @@ def emit_waterways(rivers, canals):
     else:
         prototypes.append(("fe_ford_mask", "0"))
 
-    blocks = []
-    for entry in prototypes:
-        name, expression = entry[0], entry[1]
-        locals_ = entry[2] if len(entry) > 2 else None
-        functions = entry[3] if len(entry) > 3 else None
-        blocks.append(_prototype(
-            name, expression, locals_=locals_, functions=functions))
+    blocks = [emit_earth._emit_noise_prototype(*entry) for entry in prototypes]
     return "data:extend({\n" + "\n".join(blocks) + "\n})\n"

@@ -148,11 +148,12 @@ class AtlasClimateTests(unittest.TestCase):
             self.assertEqual(set(prototypes), {
                 "fe_climate_temperature", "fe_climate_moisture"})
             self.assertEqual(lua.count('type = "noise-expression"'), 2)
-            self.assertEqual(report["terms"], 1884)
-            self.assertEqual(report["temperature"],
-                             {"width": 36, "height": 19, "terms": 684})
-            self.assertEqual(report["moisture"],
-                             {"width": 48, "height": 25, "terms": 1200})
+            for key, size in (("temperature", (36, 19)), ("moisture", (48, 25))):
+                grid = report[key]
+                self.assertEqual((grid["width"], grid["height"]), size)
+                self.assertTrue(0 < grid["terms"] <= size[0]*size[1])
+            self.assertEqual(report["terms"], sum(report[k]["terms"]
+                                                  for k in ("temperature", "moisture")))
             self.assertLessEqual(report["terms"], 1884)
             json.dumps(report, sort_keys=True)
             for name in ("fe_climate_temperature", "fe_climate_moisture"):
@@ -257,8 +258,21 @@ class AtlasClimateTests(unittest.TestCase):
                 decoded, np.rint(
                     (temperature_k - 250.0) / 0.01) * 0.01 + 250.0,
                 rtol=0, atol=1e-6)
-            self.assertEqual(packed_report["terms"], 1884)
+            self.assertLessEqual(packed_report["terms"], 1884)
             self.assertIn("fe_climate_moisture", packed_lua)
+
+    def test_constant_residual_preserves_periodic_bilinear_values(self):
+        values = np.array([[.98, .98, .98, .98], [.2, .98, .98, .5], [.98, .98, .98, .98]])
+        text, count = atlas_climate._emit_grid("test", 4, 3, values)
+        self.assertEqual(count, 3)
+        prototype = parse_climate_lua("data:extend({\n"+text+"\n})\n")["test"]
+        for lon, lat, expected in ((-180, 0, .2), (180, 0, .2), (135, 0, .35),
+                                   (135, 45, .665), (179, 90, .98), (-123, -90, .98)):
+            self.assertAlmostEqual(evaluate_prototype(prototype, lon, lat), expected)
+        for level in (-20., 0., .98):
+            text, count = atlas_climate._emit_grid("test", 4, 3, np.full((3, 4), level))
+            self.assertEqual(count, int(level != 0))
+            self.assertEqual(evaluate_prototype(parse_climate_lua("data:extend({\n"+text+"\n})\n")["test"], -1, 2), level)
 
     def test_day_weighting_integration_and_degree_conversion(self):
         temperature_k = np.empty((12, 2, 2), dtype=float)
