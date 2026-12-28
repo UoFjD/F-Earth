@@ -1,6 +1,6 @@
 # 矢量海岸的长直边与尖角
 
-**0.2.2 预览版保留矢量内外判定，先弯曲整段海岸，再生成小尺度细节。** 对已经缩成三角形的岛屿，离线从原矢量取回部分顶点。使用 `--profile coast` 单独构建。请新建地图，旧存档保留原包。
+**0.2.2 预览版保留矢量内外判定，先弯曲整段海岸，再生成小尺度细节。** 对已经缩成三角形的岛屿，离线从原矢量取回部分顶点。使用 `--profile coast-022` 可重建本次测量的旧版。当前 `--profile coast` 构建的是[同一轮廓的优化版 0.2.3](optimized.md)。
 
 ![明石海峡、小巽他群岛、库克海峡三处海岸的原始矢量、只加短波和分层弯曲对比](coast/compare.png)
 
@@ -51,7 +51,7 @@
 A=dist/vector/f-earth_0.2.1.zip
 B=dist/coast/f-earth_0.2.2.zip
 python tools/package_mod.py --data data-src/cache --profile vector --out-dir dist/vector
-python tools/package_mod.py --data data-src/cache --profile coast --out-dir dist/coast
+python tools/package_mod.py --data data-src/cache --profile coast-022 --out-dir dist/coast
 python tests/m2/check_vector.py --data data-src/cache --coast
 python tests/m2/check_shoreline.py --game factorio --zip "$A" --output dist/coast/raw.json
 python tests/m2/check_shoreline.py --game factorio --zip "$A" --short-only --output dist/coast/fray.json
@@ -78,7 +78,7 @@ import bench_models, package_mod, vector_model
 
 with TemporaryDirectory() as tmp:
     old = vector_model.build_playable_model(Path("data-src/cache"))
-    control = package_mod.package_coast_model(old, Path(tmp) / "no-islands")
+    control = package_mod.package_coast_model(old, Path(tmp) / "no-islands", reference=True)
     paths = [Path("dist/vector/f-earth_0.2.1.zip"), Path(control["path"]),
              Path("dist/coast/f-earth_0.2.2.zip")]
     print(json.dumps(bench_models.run(paths), indent=2))

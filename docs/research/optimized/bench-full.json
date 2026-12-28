@@ -1,0 +1,394 @@
+[
+  {
+    "archive": "f-earth_0.2.2.zip",
+    "create_kib": 281608,
+    "create_s": 1.317,
+    "init_s": 0.362,
+    "label": "f-earth_0.2.2",
+    "launches": [
+      {
+        "create_kib": 280576,
+        "create_s": 1.368,
+        "init_s": 0.36,
+        "preview_kib": 245264,
+        "preview_s": 0.817
+      },
+      {
+        "create_kib": 284628,
+        "create_s": 1.318,
+        "init_s": 0.357,
+        "preview_kib": 254800,
+        "preview_s": 0.816
+      },
+      {
+        "create_kib": 281252,
+        "create_s": 1.319,
+        "init_s": 0.353,
+        "preview_kib": 251136,
+        "preview_s": 0.816
+      },
+      {
+        "create_kib": 280956,
+        "create_s": 1.319,
+        "init_s": 0.353,
+        "preview_kib": 247336,
+        "preview_s": 0.816
+      },
+      {
+        "create_kib": 280860,
+        "create_s": 1.318,
+        "init_s": 0.346,
+        "preview_kib": 253880,
+        "preview_s": 0.817
+      },
+      {
+        "create_kib": 280420,
+        "create_s": 1.368,
+        "init_s": 0.353,
+        "preview_kib": 252244,
+        "preview_s": 0.816
+      }
+    ],
+    "median_KiB": 280136.0,
+    "median_batch_time_s": 3.239,
+    "median_create_s": 1.319,
+    "median_init_s": 0.353,
+    "median_preview_s": 0.816,
+    "median_rate": 568.1,
+    "preview_kib": 253576,
+    "preview_s": 0.817,
+    "preview_sha256": "f2529251c665791bc4085b48771e8d58b2fa79e29bf89a80ee89dba25d730146",
+    "programs": {
+      "Cliff": {
+        "estimated_complexity": 287,
+        "operations": 134,
+        "processed": 377,
+        "registers": 17,
+        "unique": 220
+      },
+      "Entity": {
+        "estimated_complexity": 11940,
+        "operations": 1057,
+        "processed": 3283,
+        "registers": 164,
+        "unique": 1427
+      },
+      "Tile": {
+        "estimated_complexity": 285259,
+        "operations": 158563,
+        "processed": 231544,
+        "registers": 198,
+        "unique": 158706
+      }
+    },
+    "requested": 648,
+    "settings": {
+      "f-earth-lat-north": 90.0,
+      "f-earth-lat-south": -90.0
+    },
+    "sha256": "bc2cba74dca24f85d452b15341d03c74f8f05a4ab119f2a70f93df40b2196e35",
+    "trials": [
+      {
+        "batch_s": [
+          0.411,
+          0.38,
+          0.393,
+          0.39,
+          0.395,
+          0.385,
+          0.4,
+          0.397
+        ],
+        "bench_kib": 274472,
+        "chunks": 1840,
+        "chunks_s": 583.9
+      },
+      {
+        "batch_s": [
+          0.417,
+          0.396,
+          0.398,
+          0.399,
+          0.399,
+          0.416,
+          0.403,
+          0.393
+        ],
+        "bench_kib": 272944,
+        "chunks": 1840,
+        "chunks_s": 571.3
+      },
+      {
+        "batch_s": [
+          0.397,
+          0.405,
+          0.392,
+          0.401,
+          0.416,
+          0.389,
+          0.397,
+          0.408
+        ],
+        "bench_kib": 276432,
+        "chunks": 1840,
+        "chunks_s": 574.1
+      },
+      {
+        "batch_s": [
+          0.395,
+          0.404,
+          0.415,
+          0.391,
+          0.411,
+          0.408,
+          0.41,
+          0.423
+        ],
+        "bench_kib": 282324,
+        "chunks": 1840,
+        "chunks_s": 564.9
+      },
+      {
+        "batch_s": [
+          0.39,
+          0.402,
+          0.392,
+          0.392,
+          0.395,
+          0.393,
+          0.402,
+          0.409
+        ],
+        "bench_kib": 283684,
+        "chunks": 1840,
+        "chunks_s": 579.5
+      },
+      {
+        "batch_s": [
+          0.42,
+          0.411,
+          0.397,
+          0.422,
+          0.412,
+          0.403,
+          0.431,
+          0.419
+        ],
+        "bench_kib": 286604,
+        "chunks": 1840,
+        "chunks_s": 555.1
+      },
+      {
+        "batch_s": [
+          0.418,
+          0.424,
+          0.397,
+          0.415,
+          0.403,
+          0.4,
+          0.405,
+          0.412
+        ],
+        "bench_kib": 277948,
+        "chunks": 1840,
+        "chunks_s": 562.0
+      }
+    ]
+  },
+  {
+    "archive": "f-earth_0.2.3.zip",
+    "create_kib": 275592,
+    "create_s": 1.218,
+    "init_s": 0.329,
+    "label": "f-earth_0.2.3",
+    "launches": [
+      {
+        "create_kib": 282156,
+        "create_s": 1.218,
+        "init_s": 0.328,
+        "preview_kib": 240600,
+        "preview_s": 0.766
+      },
+      {
+        "create_kib": 274724,
+        "create_s": 1.267,
+        "init_s": 0.339,
+        "preview_kib": 249004,
+        "preview_s": 0.816
+      },
+      {
+        "create_kib": 274720,
+        "create_s": 1.167,
+        "init_s": 0.327,
+        "preview_kib": 241144,
+        "preview_s": 0.766
+      },
+      {
+        "create_kib": 277696,
+        "create_s": 1.217,
+        "init_s": 0.331,
+        "preview_kib": 245832,
+        "preview_s": 0.766
+      },
+      {
+        "create_kib": 275768,
+        "create_s": 1.219,
+        "init_s": 0.32,
+        "preview_kib": 251848,
+        "preview_s": 0.767
+      },
+      {
+        "create_kib": 277572,
+        "create_s": 1.269,
+        "init_s": 0.346,
+        "preview_kib": 248696,
+        "preview_s": 0.767
+      }
+    ],
+    "median_KiB": 274756.0,
+    "median_batch_time_s": 2.817,
+    "median_create_s": 1.2185,
+    "median_init_s": 0.3295,
+    "median_preview_s": 0.7665,
+    "median_rate": 653.15,
+    "preview_kib": 247812,
+    "preview_s": 0.716,
+    "preview_sha256": "f2529251c665791bc4085b48771e8d58b2fa79e29bf89a80ee89dba25d730146",
+    "programs": {
+      "Cliff": {
+        "estimated_complexity": 287,
+        "operations": 134,
+        "processed": 377,
+        "registers": 17,
+        "unique": 220
+      },
+      "Entity": {
+        "estimated_complexity": 11940,
+        "operations": 1057,
+        "processed": 3283,
+        "registers": 164,
+        "unique": 1427
+      },
+      "Tile": {
+        "estimated_complexity": 243469,
+        "operations": 137662,
+        "processed": 194828,
+        "registers": 203,
+        "unique": 137845
+      }
+    },
+    "requested": 648,
+    "settings": {
+      "f-earth-lat-north": 90.0,
+      "f-earth-lat-south": -90.0
+    },
+    "sha256": "6529df40909f7185ad4ddbe69ce3bff5a9e60fb414fdcfced0376f9b7754d732",
+    "trials": [
+      {
+        "batch_s": [
+          0.374,
+          0.351,
+          0.347,
+          0.342,
+          0.346,
+          0.34,
+          0.375,
+          0.393
+        ],
+        "bench_kib": 278608,
+        "chunks": 1840,
+        "chunks_s": 641.6
+      },
+      {
+        "batch_s": [
+          0.349,
+          0.348,
+          0.345,
+          0.352,
+          0.344,
+          0.335,
+          0.349,
+          0.352
+        ],
+        "bench_kib": 274984,
+        "chunks": 1840,
+        "chunks_s": 663.3
+      },
+      {
+        "batch_s": [
+          0.35,
+          0.352,
+          0.347,
+          0.367,
+          0.347,
+          0.336,
+          0.35,
+          0.347
+        ],
+        "bench_kib": 274832,
+        "chunks": 1840,
+        "chunks_s": 658.1
+      },
+      {
+        "batch_s": [
+          0.364,
+          0.348,
+          0.345,
+          0.363,
+          0.366,
+          0.336,
+          0.348,
+          0.348
+        ],
+        "bench_kib": 276776,
+        "chunks": 1840,
+        "chunks_s": 652.9
+      },
+      {
+        "batch_s": [
+          0.352,
+          0.349,
+          0.347,
+          0.342,
+          0.353,
+          0.347,
+          0.352,
+          0.391
+        ],
+        "bench_kib": 271984,
+        "chunks": 1840,
+        "chunks_s": 649.5
+      },
+      {
+        "batch_s": [
+          0.347,
+          0.378,
+          0.357,
+          0.343,
+          0.345,
+          0.351,
+          0.351,
+          0.344
+        ],
+        "bench_kib": 274680,
+        "chunks": 1840,
+        "chunks_s": 653.4
+      },
+      {
+        "batch_s": [
+          0.347,
+          0.354,
+          0.395,
+          0.354,
+          0.355,
+          0.362,
+          0.348,
+          0.355
+        ],
+        "bench_kib": 273684,
+        "chunks": 1840,
+        "chunks_s": 641.1
+      }
+    ]
+  }
+]

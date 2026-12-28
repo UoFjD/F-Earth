@@ -1,0 +1,663 @@
+{
+  "archive_checks": {
+    "baseline": "f-earth_0.2.2.zip",
+    "baseline_sha256": "bc2cba74dca24f85d452b15341d03c74f8f05a4ab119f2a70f93df40b2196e35",
+    "candidate": "f-earth_0.2.3.zip",
+    "candidate_sha256": "6529df40909f7185ad4ddbe69ce3bff5a9e60fb414fdcfced0376f9b7754d732",
+    "cases": {
+      "auto_30": {
+        "element_mismatches": 0,
+        "first_mismatch": null,
+        "mismatches": 0,
+        "overrides": {
+          "f-earth-cut-mode": "auto-symmetric",
+          "f-earth-scale": 30.0
+        },
+        "params": {
+          "fe_canals_on": 0.0,
+          "fe_fords_on": 0.0,
+          "fe_lat0": -42.88,
+          "fe_lon0": 147.33,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 30.0,
+          "fe_scale": 30.0,
+          "fe_spawn_assist": 1.0,
+          "fe_use_oom": 1.0,
+          "fe_xmax": 5400.0,
+          "fe_xmin": -5400.0,
+          "fe_ymax": 514.0,
+          "fe_ymin": -3837.0
+        },
+        "samples": 11087,
+        "seed": 42
+      },
+      "auto_5500": {
+        "element_mismatches": 0,
+        "first_mismatch": null,
+        "mismatches": 0,
+        "overrides": {
+          "f-earth-cut-mode": "auto-symmetric",
+          "f-earth-scale": 5500.0
+        },
+        "params": {
+          "fe_canals_on": 0.0,
+          "fe_fords_on": 0.0,
+          "fe_lat0": -42.88,
+          "fe_lon0": 147.33,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 5500.0,
+          "fe_scale": 5500.0,
+          "fe_spawn_assist": 1.0,
+          "fe_use_oom": 1.0,
+          "fe_xmax": 990000.0,
+          "fe_xmin": -990000.0,
+          "fe_ymax": 94160.0,
+          "fe_ymin": -703340.0
+        },
+        "samples": 12515,
+        "seed": 187452619
+      },
+      "cropped_north": {
+        "element_mismatches": 0,
+        "first_mismatch": null,
+        "mismatches": 0,
+        "overrides": {
+          "f-earth-lat-north": 55.0
+        },
+        "params": {
+          "fe_canals_on": 0.0,
+          "fe_fords_on": 0.0,
+          "fe_lat0": -42.88,
+          "fe_lon0": 147.33,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 450.0,
+          "fe_scale": 450.0,
+          "fe_spawn_assist": 1.0,
+          "fe_use_oom": 1.0,
+          "fe_xmax": 82202.0,
+          "fe_xmin": -79799.0,
+          "fe_ymax": 7704.0,
+          "fe_ymin": -44046.0
+        },
+        "samples": 10514,
+        "seed": 42
+      },
+      "default_450": {
+        "element_mismatches": 0,
+        "first_mismatch": null,
+        "mismatches": 0,
+        "overrides": {},
+        "params": {
+          "fe_canals_on": 0.0,
+          "fe_fords_on": 0.0,
+          "fe_lat0": -42.88,
+          "fe_lon0": 147.33,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 450.0,
+          "fe_scale": 450.0,
+          "fe_spawn_assist": 1.0,
+          "fe_use_oom": 1.0,
+          "fe_xmax": 82202.0,
+          "fe_xmin": -79799.0,
+          "fe_ymax": 7704.0,
+          "fe_ymin": -57546.0
+        },
+        "samples": 12461,
+        "seed": 42
+      },
+      "fractional_270_5": {
+        "element_mismatches": 0,
+        "first_mismatch": null,
+        "mismatches": 0,
+        "overrides": {
+          "f-earth-cut-mode": "auto-symmetric",
+          "f-earth-scale": 270.5
+        },
+        "params": {
+          "fe_canals_on": 0.0,
+          "fe_fords_on": 0.0,
+          "fe_lat0": -42.88,
+          "fe_lon0": 147.33,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 270.5,
+          "fe_scale": 270.5,
+          "fe_spawn_assist": 1.0,
+          "fe_use_oom": 1.0,
+          "fe_xmax": 48690.0,
+          "fe_xmin": -48690.0,
+          "fe_ymax": 4631.0,
+          "fe_ymin": -34592.0
+        },
+        "samples": 12490,
+        "seed": 42
+      },
+      "polar_full": {
+        "element_mismatches": 0,
+        "first_mismatch": null,
+        "mismatches": 0,
+        "overrides": {
+          "f-earth-cut-mode": "auto-symmetric",
+          "f-earth-lat-north": 90.0,
+          "f-earth-lat-south": -90.0,
+          "f-earth-scale": 450.0
+        },
+        "params": {
+          "fe_canals_on": 0.0,
+          "fe_fords_on": 0.0,
+          "fe_lat0": -42.88,
+          "fe_lon0": 147.33,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 450.0,
+          "fe_scale": 450.0,
+          "fe_spawn_assist": 1.0,
+          "fe_use_oom": 1.0,
+          "fe_xmax": 81000.0,
+          "fe_xmin": -81000.0,
+          "fe_ymax": 21204.0,
+          "fe_ymin": -59796.0
+        },
+        "samples": 16096,
+        "seed": 187452619
+      }
+    },
+    "engine_version": "2.1.24"
+  },
+  "clean": {
+    "base": {
+      "create_s": [
+        1.1462,
+        1.139,
+        1.1545
+      ],
+      "engine": "2.1.24",
+      "install": "F-Earth 0.2.3",
+      "mods": [
+        "base",
+        "f-earth"
+      ],
+      "preview_px": 512,
+      "preview_sha256": "7eea23bbf7005f72e058609c9b04e20cad584140dd9b79e7f722c378d00062b0",
+      "seed": 42,
+      "warm_median_s": 1.14675
+    },
+    "space_age": {
+      "create_s": [
+        1.5426,
+        1.5247,
+        1.5119
+      ],
+      "engine": "2.1.25",
+      "install": "F-Earth 0.2.3",
+      "mods": [
+        "base",
+        "f-earth",
+        "space-age",
+        "elevated-rails",
+        "quality"
+      ],
+      "preview_px": 512,
+      "preview_sha256": "7eea23bbf7005f72e058609c9b04e20cad584140dd9b79e7f722c378d00062b0",
+      "seed": 42,
+      "warm_median_s": 1.5183
+    },
+    "zip_sha256": "6529df40909f7185ad4ddbe69ce3bff5a9e60fb414fdcfced0376f9b7754d732"
+  },
+  "engines": {
+    "base": {
+      "boundaries": {
+        "clamp:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "clamp:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "lon450:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "lon450:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "newyork:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "newyork:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "pearl1000:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "pearl1000:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "polar-north:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "polar-north:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "polar-south:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "polar-south:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "sym5500:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "sym5500:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "tas450:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "tas450:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "tas5400:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "tas5400:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        }
+      },
+      "changed": {
+        "boundary-tile": "deepwater",
+        "cut-mode": "atlantic",
+        "scale": 1200,
+        "spawn-preset": "london"
+      },
+      "control": {
+        "boundary-tile": "out-of-map",
+        "cut-mode": "pacific",
+        "scale": 450,
+        "spawn-preset": "tasmania"
+      },
+      "engine": "2.1.24",
+      "expansion": "off",
+      "identical": true,
+      "package": "0.2.3",
+      "presets": {
+        "death-world": "fe_elevation_earth",
+        "death-world-marathon": "fe_elevation_earth",
+        "default": "fe_elevation_earth",
+        "island": "elevation_island",
+        "lakes": "elevation_lakes",
+        "marathon": "fe_elevation_earth",
+        "rail-world": "fe_elevation_earth",
+        "ribbon-world": "elevation_lakes",
+        "rich-resources": "fe_elevation_earth"
+      },
+      "seed": 42,
+      "sha256": "6529df40909f7185ad4ddbe69ce3bff5a9e60fb414fdcfced0376f9b7754d732",
+      "snapshot": {
+        "adjacent_old_new_edges": 12,
+        "done": "1",
+        "fe_base_elevation": "fe_elevation_earth",
+        "fe_base_lake_mask": "fe_starting_lake_mask",
+        "fe_canals_on": "0",
+        "fe_fords_on": "0",
+        "fe_lat0": "-42.880000000000003",
+        "fe_lon0": "147.33000000000001",
+        "fe_oom_enabled": "1",
+        "fe_requested_scale": "450",
+        "fe_scale": "450",
+        "fe_spawn_assist": "1",
+        "fe_use_oom": "1",
+        "fe_xmax": "82202",
+        "fe_xmin": "-79799",
+        "fe_ymax": "7704",
+        "fe_ymin": "-57546",
+        "new_chunks": 216,
+        "old_chunks": 3,
+        "resources": 4308,
+        "resources_sha256": "87120d685d7b884cbc5517cd55ad7d210ee786bc84e3151cec6b8a05a07d9db2",
+        "terrain_sha256": "d968d4b2354d09859010cbf4cdfdfbfffc5b3c7126221dd3f44f9cf8a26b2763"
+      },
+      "upgrade": {
+        "identical": true,
+        "previous": "0.2.2",
+        "sha256": "bc2cba74dca24f85d452b15341d03c74f8f05a4ab119f2a70f93df40b2196e35",
+        "source_save_unchanged": true
+      }
+    },
+    "space": {
+      "boundaries": {
+        "clamp:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "clamp:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "lon450:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "lon450:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "newyork:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "newyork:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "pearl1000:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "pearl1000:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "polar-north:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "polar-north:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "polar-south:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "polar-south:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "sym5500:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "sym5500:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "tas450:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "tas450:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "tas5400:deepwater": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "tas5400:out-of-map": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        }
+      },
+      "changed": {
+        "boundary-tile": "deepwater",
+        "cut-mode": "atlantic",
+        "scale": 1200,
+        "spawn-preset": "london"
+      },
+      "control": {
+        "boundary-tile": "out-of-map",
+        "cut-mode": "pacific",
+        "scale": 450,
+        "spawn-preset": "tasmania"
+      },
+      "engine": "2.1.25",
+      "expansion": "2.1.25",
+      "identical": true,
+      "other_surfaces": {
+        "aquilo": "snow-patchy",
+        "fulgora": "fulgoran-paving",
+        "gleba": "midland-cracked-lichen-dull",
+        "vulcanus": "volcanic-soil-dark"
+      },
+      "package": "0.2.3",
+      "presets": {
+        "death-world": "fe_elevation_earth",
+        "death-world-marathon": "fe_elevation_earth",
+        "default": "fe_elevation_earth",
+        "island": "elevation_island",
+        "lakes": "elevation_lakes",
+        "marathon": "fe_elevation_earth",
+        "rail-world": "fe_elevation_earth",
+        "ribbon-world": "elevation_lakes",
+        "rich-resources": "fe_elevation_earth"
+      },
+      "seed": 42,
+      "sha256": "6529df40909f7185ad4ddbe69ce3bff5a9e60fb414fdcfced0376f9b7754d732",
+      "snapshot": {
+        "adjacent_old_new_edges": 12,
+        "done": "1",
+        "fe_base_elevation": "fe_elevation_earth",
+        "fe_base_lake_mask": "fe_starting_lake_mask",
+        "fe_canals_on": "0",
+        "fe_fords_on": "0",
+        "fe_lat0": "-42.880000000000003",
+        "fe_lon0": "147.33000000000001",
+        "fe_oom_enabled": "1",
+        "fe_requested_scale": "450",
+        "fe_scale": "450",
+        "fe_spawn_assist": "1",
+        "fe_use_oom": "1",
+        "fe_xmax": "82202",
+        "fe_xmin": "-79799",
+        "fe_ymax": "7704",
+        "fe_ymin": "-57546",
+        "new_chunks": 216,
+        "old_chunks": 3,
+        "resources": 4308,
+        "resources_sha256": "87120d685d7b884cbc5517cd55ad7d210ee786bc84e3151cec6b8a05a07d9db2",
+        "terrain_sha256": "d968d4b2354d09859010cbf4cdfdfbfffc5b3c7126221dd3f44f9cf8a26b2763"
+      },
+      "upgrade": {
+        "identical": true,
+        "previous": "0.2.2",
+        "sha256": "bc2cba74dca24f85d452b15341d03c74f8f05a4ab119f2a70f93df40b2196e35",
+        "source_save_unchanged": true
+      }
+    }
+  },
+  "masks": {
+    "shape": {
+      "baseline": "bbfd25e4b40b8a19f0dd6ea18038fd77e69ccf04d2684e657bbfa5cd5cc74023",
+      "candidate": "bbfd25e4b40b8a19f0dd6ea18038fd77e69ccf04d2684e657bbfa5cd5cc74023",
+      "mismatches": 0,
+      "samples": 2949120,
+      "sites": [
+        "bass",
+        "bc",
+        "carib",
+        "cook",
+        "gl",
+        "id",
+        "it",
+        "jp"
+      ]
+    },
+    "tiles-187452619": {
+      "baseline": "b8ada3df75f003dac163248315b024c868b4da5ebf869726996d3f9155520b59",
+      "candidate": "b8ada3df75f003dac163248315b024c868b4da5ebf869726996d3f9155520b59",
+      "mismatches": 0,
+      "samples": 6406144,
+      "sites": [
+        "adriatic",
+        "baltic",
+        "bass",
+        "caribbean",
+        "cook",
+        "indonesia",
+        "japan",
+        "pacific"
+      ]
+    },
+    "tiles-42": {
+      "baseline": "b82c12840ca5f3d166658ebd6b3edcf69229567ec2c6a1f8d74a74365774f31a",
+      "candidate": "b82c12840ca5f3d166658ebd6b3edcf69229567ec2c6a1f8d74a74365774f31a",
+      "mismatches": 0,
+      "samples": 6406144,
+      "sites": [
+        "adriatic",
+        "baltic",
+        "bass",
+        "caribbean",
+        "cook",
+        "indonesia",
+        "japan",
+        "pacific"
+      ]
+    }
+  },
+  "warp": {
+    "samples": [
+      {
+        "coord_sha256": "2d5615a2dd034c5909a06ed9a8f393cc30c7c75a1978c35a4a3fb2a447a686d5",
+        "min_area": 0.28274,
+        "mismatches": 0,
+        "nonpositive": 0,
+        "samples": 12350,
+        "scale": 30,
+        "seed": 42,
+        "wrap_mode": "both"
+      },
+      {
+        "coord_sha256": "d7f491b28e0f7b9ed68ec9032cef0c44e69a2e0ac02fa75d2b9ebef5ca087ec3",
+        "min_area": 0.30569,
+        "mismatches": 0,
+        "nonpositive": 0,
+        "samples": 12350,
+        "scale": 30,
+        "seed": 187452619,
+        "wrap_mode": "both"
+      },
+      {
+        "coord_sha256": "6ef9ee402133baa957f4ccbd53ffae974f489c0a33288d73f9a1ab6e4eb6b06a",
+        "min_area": 0.24871,
+        "mismatches": 0,
+        "nonpositive": 0,
+        "samples": 12350,
+        "scale": 270,
+        "seed": 42,
+        "wrap_mode": "both"
+      },
+      {
+        "coord_sha256": "b357130f765a910694744752a21ae1a58dbeb1ced8d76dac8a60451b43568a0f",
+        "min_area": 0.18624,
+        "mismatches": 0,
+        "nonpositive": 0,
+        "samples": 12350,
+        "scale": 270,
+        "seed": 187452619,
+        "wrap_mode": "both"
+      },
+      {
+        "coord_sha256": "23c42a2ac1cc33c00f458404e57015257c66351bb391ad122d09145639638aa3",
+        "min_area": 0.20921,
+        "mismatches": 0,
+        "nonpositive": 0,
+        "samples": 12350,
+        "scale": 450,
+        "seed": 42,
+        "wrap_mode": "both"
+      },
+      {
+        "coord_sha256": "3250bb22604532c3d8c2ac7cde7f2f8ad4bf329c812c567f0b8d202d7f02b4a1",
+        "min_area": 0.23345,
+        "mismatches": 0,
+        "nonpositive": 0,
+        "samples": 12350,
+        "scale": 450,
+        "seed": 187452619,
+        "wrap_mode": "both"
+      },
+      {
+        "coord_sha256": "5aecd4dec0eee50a3023d757014b30a7d6cadc0309618f40a52a29c396eb8295",
+        "min_area": 0.18488,
+        "mismatches": 0,
+        "nonpositive": 0,
+        "samples": 12350,
+        "scale": 5500,
+        "seed": 42,
+        "wrap_mode": "edge"
+      },
+      {
+        "coord_sha256": "4bb35b2573a370f87f19ca20f388148862f2c786269d1fc1fa13692377d8abaa",
+        "min_area": 0.16826,
+        "mismatches": 0,
+        "nonpositive": 0,
+        "samples": 12350,
+        "scale": 5500,
+        "seed": 187452619,
+        "wrap_mode": "edge"
+      }
+    ],
+    "sha256": "6529df40909f7185ad4ddbe69ce3bff5a9e60fb414fdcfced0376f9b7754d732"
+  },
+  "winding": {
+    "baseline_sha256": "bc2cba74dca24f85d452b15341d03c74f8f05a4ab119f2a70f93df40b2196e35",
+    "candidate_sha256": "6529df40909f7185ad4ddbe69ce3bff5a9e60fb414fdcfced0376f9b7754d732",
+    "edge_samples": 129663,
+    "edges": 14407,
+    "first": null,
+    "mismatches": 0,
+    "vertex_samples": 129780
+  }
+}

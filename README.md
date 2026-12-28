@@ -1,18 +1,18 @@
 # F-Earth · 原生矢量地球
 
-F-Earth 在 Factorio 2.1 的默认 `nauvis` 上生成一张覆盖 360° 经度的地球地图，将所选出生点对齐世界原点。后续开发采用原生矢量海岸，新地图可试用 **[0.2.2 分层弯曲](docs/research/coast.md)**。当前处于 M2 地理验收和 M3 核心回归阶段。详见[规格差距](docs/ryugi/specs/2026-12-27-f-earth-design.md#9-分阶段实施路线图与规格差距)和[矢量版验收记录](docs/research/vector-verification.md)。
+F-Earth 在 Factorio 2.1 的默认 `nauvis` 上生成一张覆盖 360° 经度的地球地图，将所选出生点对齐世界原点。后续开发采用原生矢量海岸，新地图可试用 **[0.2.3 矢量海岸](docs/research/optimized.md)**。当前处于 M2 地理验收和 M3 核心回归阶段。详见[规格差距](docs/ryugi/specs/2026-12-27-f-earth-design.md#9-分阶段实施路线图与规格差距)和[矢量版验收记录](docs/research/vector-verification.md)。
 
-## 矢量海岸预览 0.2.2
+## 矢量海岸预览 0.2.3
 
-将 `dist/coast/f-earth_0.2.2.zip` 原样复制到 Factorio 的 `mods` 目录，只保留一个 F-Earth 版本，启用后新建 Nauvis 地图。**旧存档请保留原安装包**，不同版本的海岸会发生移动。
+将 `dist/coast/f-earth_0.2.3.zip` 原样复制到 Factorio 的 `mods` 目录，只保留一个 F-Earth 版本。可新建 Nauvis 地图，或备份 0.2.2 存档后升级。更早版本的地图请保留对应原包。
 
-新版本在矢量判定前分四层弯曲采样坐标，给过度简化的三角形岛屿恢复部分原始轮廓。八处窗口的近直线占比从 71.8% 降到 7.5%，强制生成吞吐下降约 7.3%。仍可能出现尖岬和小碎片。[实机对照、测量口径与复现](docs/research/coast.md)
+保留 [0.2.2 的四层弯曲、岛形和资源生成](docs/research/coast.md)，离线合并可以共用一次判断的相邻岸线。默认范围实测区块生成从每秒 578 个提高到 658 个，抽查的 1,576 万格海陆一致。原有尖岬和小碎片仍可能出现。[性能、存档与复现](docs/research/optimized.md)
 
 ```bash
 python tools/package_mod.py --data data-src/cache --profile coast --out-dir dist/coast
 ```
 
-首次准备数据时可加 `--fetch`。使用 `--profile vector` 可重建原始矢量版 0.2.1，省略 `--profile` 仍生成 M1 0.1.0。混合模型 0.2.0 保留为离线算法对照。
+首次准备数据时可加 `--fetch`。`--profile coast-022` 可重建 0.2.2，`--profile vector` 可重建原始矢量版 0.2.1，省略 `--profile` 仍生成 M1 0.1.0。混合模型 0.2.0 保留为离线算法对照。
 
 ## 原生矢量海岸 0.2.1
 
@@ -65,11 +65,12 @@ python tools/package_mod.py --data data-src/cache --profile m2 --base-terms 9500
    `python tools/package_mod.py --data data-src/cache --profile coast --out-dir dist/coast --fetch`.
    This retrieves only missing 1:50m and 1:10m land and lake files and verifies SHA-256.
    Omit `--fetch` for offline builds.
-3. Install `dist/coast/f-earth_0.2.2.zip` directly into the Factorio `mods` directory.
+3. Install `dist/coast/f-earth_0.2.3.zip` directly into the Factorio `mods` directory.
    Enable F-Earth and start a new map on Nauvis. Install one version at a time.
-   Keep the original package for older saves. Omitting `--profile` builds M1 0.1.0.
-4. See the [shoreline measurements](docs/research/coast.md) for tested engines,
-   terrain limitations and the same-version save test. Rivers and canals are pending.
+   Back up 0.2.2 saves before upgrading. Keep the original package for earlier saves.
+   Use `--profile coast-022` to rebuild 0.2.2. Omitting `--profile` builds M1 0.1.0.
+4. See the [performance and upgrade tests](docs/research/optimized.md) and
+   [shoreline measurements](docs/research/coast.md). Rivers and canals are pending.
 
 ## M1 默认值与当前范围
 
