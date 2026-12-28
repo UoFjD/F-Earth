@@ -143,11 +143,11 @@ def make_fake_repo(root):
     (module / "thumbnail.png").write_bytes(b"old thumbnail asset")
 
     (root / "LICENSE").write_text("FIXTURE LICENSE\n", encoding="utf-8")
-    (root / "NOTICE.md").write_text("FIXTURE NOTICE\n", encoding="utf-8")
     (root / "user-file.txt").write_text("private\n", encoding="utf-8")
     cache_dir = root / "data-src" / "cache"
     cache_dir.mkdir(parents=True)
     (cache_dir / "ne_10m_land.zip").write_bytes(b"cached data")
+    (root / "data-src/NOTICE-10m.md").write_text("FIXTURE NOTICE\n", encoding="utf-8")
     (root / "data-src" / "NOTICE-50m.md").write_text(
         "FIXTURE 50M NOTICE\n", encoding="utf-8")
     return root, files["info.json"], stale_generated

@@ -207,6 +207,7 @@ def _stage_atlas(build_root, root, atlas):
     copies = (
         ("atlas.lua", Path("prototypes") / "atlas.lua"),
         ("settings.lua", Path("prototypes") / "atlas_settings.lua"),
+        ("resources.lua", Path("prototypes") / "atlas_resources.lua"),
         ("locale/en.cfg", Path("locale") / "en" / "atlas.cfg"),
         ("locale/zh-CN.cfg", Path("locale") / "zh-CN" / "atlas.cfg"),
     )
@@ -243,7 +244,7 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
     root_name = f"{name}_{version}"
     module_files = collect_module_files(module_dir)
     license_path = root / "LICENSE"
-    notice_path = (root / "NOTICE.md" if notice_path is None
+    notice_path = (root / "data-src/NOTICE-10m.md" if notice_path is None
                    else Path(notice_path))
     for required in (license_path, notice_path):
         if not required.is_file():
@@ -629,80 +630,66 @@ def _water_segment_count(items, label):
     return total
 
 
-def package_atlas_model(model, rivers, canals, out_dir="dist",
-                        repo_root=None):
-    """Assemble the standalone Atlas preview archive with staged 0.3.0."""
-    try:
-        rivers, canals = list(rivers), list(canals)
-    except TypeError as exc:
-        raise ValueError("Atlas layers must be iterables") from exc
-    if not rivers or not canals:
-        raise ValueError("Atlas requires nonempty river and canal layers")
-    terms, coarse_count, _agreement = _validate_vector_model(
+def _atlas_layers(data_dir, model, *, fetch=False):
+    import atlas_climate
+    import atlas_deposits
+    import atlas_relief
+
+    ores, sites = atlas_deposits.compile_deposits(data_dir, model["field"], fetch=fetch)
+    return {
+        "climate": atlas_climate.compile_climate(data_dir, fetch=fetch),
+        "relief": atlas_relief.compile_relief(data_dir, fetch=fetch),
+        "ores": (ores, {"terms": sum(v["centres"] for v in sites.values()), "sites": sites}),
+    }
+
+
+def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root=None):
+    """Count the full geographic budget before staging a new-world Atlas ZIP."""
+    terms, coarse_count, _ = _validate_vector_model(
         model, warp_noise_calls=COAST_WARP_NOISE_CALLS)
+    if set(layers) != {"climate", "relief", "ores"}:
+        raise ValueError("Atlas requires climate, relief and ore fields")
+    rivers, canals = list(rivers), list(canals)
     river_segments = _water_segment_count(rivers, "river")
     canal_segments = _water_segment_count(canals, "canal")
-    atlas_terms = river_segments + canal_segments + 1
-    total_terms = (
-        terms + coarse_count + COAST_WARP_NOISE_CALLS + atlas_terms)
-    if total_terms >= 20000:
-        raise ValueError("Atlas combined terms must be below 20000")
-    water_lua = atlas_water.emit_waterways(rivers, canals)
-    atlas_digest = hashlib.sha256(water_lua.encode("utf-8")).hexdigest()
-    report = _package_vector_model(
-        model, out_dir, repo_root, profile=ATLAS_PROFILE,
-        version=ATLAS_VERSION, bent=True,
-        warp_noise_calls=COAST_WARP_NOISE_CALLS, optimized=True,
-        atlas={"generated": {"water": water_lua}})
-    base_combined = report.get("combined_terms", (
-        terms + coarse_count + COAST_WARP_NOISE_CALLS))
-    atlas_info = {
-        "digest": atlas_digest,
-        "rivers": len(rivers),
-        "river_count": len(rivers),
+    water = {
+        "river_pieces": len(rivers),
         "river_segments": river_segments,
-        "river_terms": river_segments,
         "canals": len(canals),
-        "canal_count": len(canals),
         "canal_segments": canal_segments,
-        "canal_terms": canal_segments,
-        "segments": river_segments + canal_segments,
-        "width_noise": 1,
-        "terms": atlas_terms,
-        "combined_terms": total_terms,
+        "terms": river_segments + canal_segments + 1,  # shared width noise
     }
-    report.update({
-        "atlas": atlas_info,
-        "atlas_digest": atlas_digest,
-        "atlas_program_digest": atlas_digest,
-        "water_digest": atlas_digest,
-        "water_lua_digest": atlas_digest,
-        "atlas_terms": atlas_terms,
-        "rivers": len(rivers),
-        "river_count": len(rivers),
-        "river_segments": river_segments,
-        "river_terms": river_segments,
-        "canals": len(canals),
-        "canal_count": len(canals),
-        "canal_segments": canal_segments,
-        "canal_terms": canal_segments,
-        "width_noise": 1,
-        "total_terms": total_terms,
-        "combined_terms": total_terms,
-        "coast_combined_terms": base_combined,
-    })
+    layers = {**layers, "water": (atlas_water.emit_waterways(rivers, canals), water)}
+    generated, details = {}, {}
+    for key, (lua, info) in sorted(layers.items()):
+        if not lua.strip() or type(info["terms"]) is not int or info["terms"] <= 0:
+            raise ValueError(f"Missing or invalid Atlas layer {key}")
+        generated[key] = lua
+        details[key] = dict(info, sha256=hashlib.sha256(lua.encode()).hexdigest())
+    # Additional seeded noise in the hand-written Lua hooks: ridge gaps and two ore scales.
+    hook_calls = 3
+    atlas_terms = sum(info["terms"] for info in details.values()) + hook_calls
+    total = terms + coarse_count + COAST_WARP_NOISE_CALLS + atlas_terms
+    if total >= 20000:
+        raise ValueError("Atlas combined terms must be below 20000")
+    report = _package_vector_model(
+        model, out_dir, repo_root, profile=ATLAS_PROFILE, version=ATLAS_VERSION,
+        bent=True, warp_noise_calls=COAST_WARP_NOISE_CALLS, optimized=True,
+        atlas={"generated": generated})
+    report.update(atlas=details, atlas_terms=atlas_terms, hook_noise_calls=hook_calls,
+                  combined_terms=total)
     return report
 
 
-def build_atlas_package(data_dir, out_dir="dist", fetch=False,
-                        repo_root=None):
+def build_atlas_package(data_dir, out_dir="dist", fetch=False, repo_root=None):
     model = vector_model.build_playable_model(
-        data_dir, fetch=fetch, refine_triangles=True)
-    rivers = build_waterways.load_rivers(data_dir, fetch=fetch)
-    canals = atlas_canals.load_canals(
-        data_dir, model["vector_edges"], fetch=fetch)
-    return package_atlas_model(
-        model, rivers, canals, out_dir=out_dir, repo_root=repo_root)
+        data_dir, fetch=fetch, refine_triangles=True, include_geometries=True)
+    rivers, stats = build_waterways.build_network(data_dir, model.pop("coast_references"), fetch=fetch)
+    canals = atlas_canals.load_canals(data_dir, model["vector_edges"], fetch=fetch)
+    layers = _atlas_layers(data_dir, model, fetch=fetch)
+    report = package_atlas_model(model, rivers, canals, layers, out_dir=out_dir, repo_root=repo_root)
+    report["atlas"]["water"].update(stats)
+    return report
 
 
 def build_m2_package(data_dir, out_dir="dist", fetch=False,
@@ -738,7 +725,7 @@ def _parse_args(argv=None):
                     "adds the native optimized shore preview; coast-022 is "
                     "the 0.2.2 reference)")
     parser.add_argument("--data", required=True, type=Path,
-                        help="directory with approved Natural Earth zip archives")
+                        help="cache directory for the inputs pinned under data-src/")
     parser.add_argument("--out-dir", type=Path, default=Path("dist"))
     parser.add_argument("--fetch", action="store_true",
                         help="download missing approved layers with sha256 verification")
@@ -752,7 +739,7 @@ def _parse_args(argv=None):
                              "shoreline profile using 1:50m + 1:10m inputs), "
                              "coast (optional 0.2.3 native optimized shore "
                              "preview), coast-022 (0.2.2 reference), or "
-                             "atlas (0.3.0 rivers, canals and fords)")
+                             "atlas (0.3.0 rivers, canals, fords, climate, ridges and deposits)")
     parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
                         help="M2 only: candidate ranking mode "
                              "(default: exact); rejected with --profile m1")

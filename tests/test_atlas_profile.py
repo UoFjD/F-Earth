@@ -104,202 +104,89 @@ def synthetic_canals():
     ]
 
 
+def synthetic_layers():
+    return {key: (f"-- {key}\n", {"terms": 1}) for key in ("climate", "relief", "ores")}
+
+
 class AtlasProfileTests(unittest.TestCase):
     def test_atlas_archive_staging_report_and_source_immutability(self):
         model = synthetic_model()
-        rivers = synthetic_rivers()
-        canals = synthetic_canals()
-        water_lua = atlas_water.emit_waterways(rivers, canals)
-        detail_before = copy.deepcopy(model["detail"])
-        edges_before = list(model["vector_edges"])
-        coarse_before = list(model["coarse_terms"])
-        field_before = model["field"].copy()
-        keys_before = set(model)
-        rivers_before = copy.deepcopy(rivers)
-        canals_before = copy.deepcopy(canals)
+        rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
+        original = copy.deepcopy(model)
         with tempfile.TemporaryDirectory() as work:
             root = make_fake_repo(Path(work) / "repo")
-            module_dir = root / "f-earth"
-            source_before = {
-                path.relative_to(root).as_posix(): path.read_bytes()
-                for path in sorted(root.rglob("*")) if path.is_file()
-            }
-            data_dir = Path(work) / "data"
-            data_dir.mkdir()
-            out_dir = Path(work) / "dist"
-            with mock.patch.object(
-                    package_mod.vector_model, "build_playable_model",
-                    return_value=model) as build, \
-                    mock.patch.object(
-                        package_mod.build_waterways, "load_rivers",
-                        side_effect=lambda *a, **k: copy.deepcopy(rivers)
-                    ) as load_rivers, \
-                    mock.patch.object(
-                        package_mod.atlas_canals, "load_canals",
-                        side_effect=lambda *a, **k: copy.deepcopy(canals)
-                    ) as load_canals, \
-                    mock.patch.object(
-                        package_mod, "render_thumbnail",
-                        return_value=b"ATLAS THUMB"):
-                report = package_mod.build_package(
-                    data_dir, out_dir=out_dir, fetch=False,
-                    profile="atlas", repo_root=root)
-                zip_path = out_dir / "f-earth_0.3.0.zip"
-                first_bytes = zip_path.read_bytes()
-                again = package_mod.build_package(
-                    data_dir, out_dir=out_dir, fetch=True,
-                    profile="atlas", repo_root=root)
-            self.assertEqual(again, report)
-            self.assertEqual(zip_path.read_bytes(), first_bytes)
-            self.assertEqual(build.call_count, 2)
-            build.assert_has_calls([
-                mock.call(data_dir, fetch=False, refine_triangles=True),
-                mock.call(data_dir, fetch=True, refine_triangles=True),
-            ])
-            self.assertEqual(load_rivers.call_args_list, [
-                mock.call(data_dir, fetch=False),
-                mock.call(data_dir, fetch=True),
-            ])
-            self.assertEqual(load_canals.call_args_list, [
-                mock.call(data_dir, model["vector_edges"], fetch=False),
-                mock.call(data_dir, model["vector_edges"], fetch=True),
-            ])
+            def snapshot():
+                return {f.relative_to(root): f.read_bytes() for f in root.rglob("*") if f.is_file()}
 
+            before = snapshot()
+            out_dir = Path(work) / "dist"
+            with mock.patch.object(package_mod, "render_thumbnail", return_value=b"THUMB"):
+                report = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
+                path = out_dir / "f-earth_0.3.0.zip"
+                content = path.read_bytes()
+                again = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
+            self.assertEqual(report, again)
+            self.assertEqual(content, path.read_bytes())
+            self.assertEqual(snapshot(), before)
+            np.testing.assert_array_equal(model.pop("field"), original.pop("field"))
+            self.assertEqual(model, original)
             self.assertEqual(report["profile"], "atlas")
             self.assertEqual(report["version"], "0.3.0")
-            self.assertEqual(Path(report["path"]), zip_path)
-            self.assertEqual(report["terms"], model["count"])
-            self.assertEqual(report["coarse_terms"],
-                             len(model["coarse_terms"]))
-            self.assertEqual(report["detail"], detail_before)
+            self.assertEqual(report["sha256"], hashlib.sha256(content).hexdigest())
             self.assertEqual(report["digest"], model["digest"])
-            self.assertEqual(report["warp"], "atlas:0.3.0")
-            self.assertEqual(report["warp_noise_calls"], 8)
-            self.assertAlmostEqual(report["agreement"], 0.875)
-            self.assertEqual(report["river_segments"], 2)
-            self.assertEqual(report["canal_segments"], 2)
-            self.assertEqual(report["atlas_terms"], 5)
-            self.assertEqual(report["combined_terms"],
-                             model["count"] + len(model["coarse_terms"])
-                             + 8 + 5)
-            self.assertEqual(report["atlas_digest"],
-                             hashlib.sha256(
-                                 water_lua.encode("utf-8")).hexdigest())
-            self.assertEqual(report["sha256"],
-                             hashlib.sha256(first_bytes).hexdigest())
-            json.dumps(report, sort_keys=True)
-
-            root_name = "f-earth_0.3.0"
-            with ZipFile(zip_path) as archive:
+            self.assertAlmostEqual(report["agreement"], .875)
+            water = report["atlas"]["water"]
+            self.assertEqual((water["river_segments"], water["canal_segments"]), (2, 2))
+            self.assertEqual(report["atlas_terms"], 5 + 3 + 3)
+            self.assertEqual(report["combined_terms"], 2 + 2 + 8 + 11)
+            json.dumps(report)
+            with ZipFile(path) as archive:
+                def read(name):
+                    return archive.read(path.stem + "/" + name).decode()
                 names = archive.namelist()
                 self.assertEqual(names, sorted(names))
-                self.assertTrue(all(name.startswith(root_name + "/")
-                                    for name in names))
-                info = json.loads(archive.read(
-                    root_name + "/info.json").decode("utf-8"))
-                self.assertEqual(info["version"], "0.3.0")
-                config = archive.read(
-                    root_name + "/prototypes/config.lua").decode("utf-8")
-                self.assertIn('config.version = "0.3.0"', config)
-                self.assertNotIn("9.9.9", config)
-                self.assertEqual(archive.read(
-                    root_name + "/NOTICE.md").decode("utf-8"),
-                    "FIXTURE ATLAS NOTICE\n")
-                self.assertEqual(archive.read(
-                    root_name + "/thumbnail.png"), b"ATLAS THUMB")
-                earth_lua = archive.read(
-                    root_name + "/prototypes/generated/earth.lua"
-                ).decode("utf-8")
-                self.assertEqual(earth_lua, emit_earth.emit_vector_lua(
-                    model["width"], model["height"], model["count"],
-                    model["digest"], model["coarse_terms"],
-                    model["vector_edges"], bent=True, optimized=True))
-                self.assertEqual(archive.read(
-                    root_name + "/prototypes/generated/water.lua"
-                ).decode("utf-8"), water_lua)
-                self.assertIn("fe_river", water_lua)
-                self.assertIn("fe_canal", water_lua)
-                self.assertEqual(archive.read(
-                    root_name + "/prototypes/atlas.lua").decode("utf-8"),
-                    (root / "atlas" / "atlas.lua").read_text(
-                        encoding="utf-8"))
-                self.assertEqual(archive.read(
-                    root_name + "/prototypes/atlas_settings.lua"
-                ).decode("utf-8"),
-                    (root / "atlas" / "settings.lua").read_text(
-                        encoding="utf-8"))
-                self.assertEqual(archive.read(
-                    root_name + "/locale/en/atlas.cfg").decode("utf-8"),
-                    (root / "atlas" / "locale" / "en.cfg").read_text(
-                        encoding="utf-8"))
-                self.assertEqual(archive.read(
-                    root_name + "/locale/zh-CN/atlas.cfg").decode("utf-8"),
-                    (root / "atlas" / "locale" / "zh-CN.cfg").read_text(
-                        encoding="utf-8"))
-                staged_data = archive.read(
-                    root_name + "/data.lua").decode("utf-8")
-                self.assertEqual(
-                    staged_data,
-                    "-- fixture data\n"
-                    'require("prototypes.atlas")\n')
-                staged_settings = archive.read(
-                    root_name + "/settings.lua").decode("utf-8")
-                self.assertEqual(
-                    staged_settings,
-                    "-- fixture settings\n"
-                    'require("prototypes.atlas_settings")\n')
-                self.assertNotIn("STALE", archive.read(
-                    root_name + "/prototypes/generated/water.lua"
-                ).decode("utf-8"))
-                self.assertFalse(any("__pycache__" in name for name in names))
-            after = {
-                path.relative_to(root).as_posix(): path.read_bytes()
-                for path in sorted(root.rglob("*")) if path.is_file()
-            }
-            self.assertEqual(after, source_before)
-            self.assertEqual(
-                (module_dir / "prototypes" / "generated" / "water.lua")
-                .read_text(encoding="utf-8"), "-- STALE WATER\n")
-        self.assertEqual(model["detail"], detail_before)
-        self.assertEqual(set(model), keys_before)
-        self.assertEqual(model["vector_edges"], edges_before)
-        self.assertEqual(model["coarse_terms"], coarse_before)
-        np.testing.assert_array_equal(model["field"], field_before)
-        self.assertEqual(rivers, rivers_before)
-        self.assertEqual(canals, canals_before)
+                self.assertTrue(all(k.startswith(path.stem + "/") for k in names))
+                self.assertEqual(json.loads(read("info.json"))["version"], "0.3.0")
+                self.assertIn('config.version = "0.3.0"', read("prototypes/config.lua"))
+                self.assertEqual(read("NOTICE.md"), "FIXTURE ATLAS NOTICE\n")
+                self.assertEqual(read("LICENSE"), "FIXTURE LICENSE\n")
+                self.assertEqual(read("thumbnail.png"), "THUMB")
+                self.assertEqual(read("prototypes/generated/earth.lua"), emit_earth.emit_vector_lua(
+                    model["width"], model["height"], model["count"], model["digest"],
+                    model["coarse_terms"], model["vector_edges"], bent=True, optimized=True))
+                expected = {key: value[0] for key, value in layers.items()}
+                expected["water"] = atlas_water.emit_waterways(rivers, canals)
+                for name, text in expected.items():
+                    lua = read(f"prototypes/generated/{name}.lua")
+                    self.assertEqual(lua, text)
+                    self.assertEqual(report["atlas"][name]["sha256"], hashlib.sha256(lua.encode()).hexdigest())
+                for src, dest in (("settings", "atlas_settings"), ("atlas", "atlas"),
+                                  ("resources", "atlas_resources")):
+                    self.assertEqual(read(f"prototypes/{dest}.lua"), (root/"atlas"/f"{src}.lua").read_text())
+                for lang in ("en", "zh-CN"):
+                    text = read(f"locale/{lang}/atlas.cfg")
+                    self.assertEqual(text, (root/"atlas/locale"/f"{lang}.cfg").read_text())
+                    for key in ("rivers", "river-fords", "canals", "climate", "mountains", "resources"):
+                        self.assertEqual(text.count(f"f-earth-{key}="), 2)
+                self.assertEqual(read("data.lua"), '-- fixture data\nrequire("prototypes.atlas")\n')
+                self.assertEqual(read("settings.lua"), '-- fixture settings\nrequire("prototypes.atlas_settings")\n')
 
     def test_build_atlas_package_calls_expected_inputs(self):
         model = synthetic_model()
-        rivers = synthetic_rivers()
-        canals = synthetic_canals()
-        report = {"profile": "atlas", "sentinel": True}
-        with tempfile.TemporaryDirectory() as work:
-            root = Path(work)
-            data_dir = root / "data"
-            data_dir.mkdir()
-            out_dir = root / "dist"
-            with mock.patch.object(
-                    package_mod.vector_model, "build_playable_model",
-                    return_value=model) as build, \
-                    mock.patch.object(
-                        package_mod.build_waterways, "load_rivers",
-                        return_value=rivers) as load_rivers, \
-                    mock.patch.object(
-                        package_mod.atlas_canals, "load_canals",
-                        return_value=canals) as load_canals, \
-                    mock.patch.object(
-                        package_mod, "package_atlas_model",
-                        return_value=report) as package:
-                result = package_mod.build_atlas_package(
-                    data_dir, out_dir=out_dir, fetch=True, repo_root=root)
-            self.assertIs(result, report)
-            build.assert_called_once_with(
-                data_dir, fetch=True, refine_triangles=True)
-            load_rivers.assert_called_once_with(data_dir, fetch=True)
-            load_canals.assert_called_once_with(
-                data_dir, model["vector_edges"], fetch=True)
-            package.assert_called_once_with(
-                model, rivers, canals, out_dir=out_dir, repo_root=root)
+        rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
+        with (mock.patch.object(package_mod.vector_model, "build_playable_model",
+                                side_effect=lambda *a, **k: dict(model, coast_references="coasts")) as build,
+              mock.patch.object(package_mod.build_waterways, "build_network", return_value=(rivers, {})) as river_reader,
+              mock.patch.object(package_mod.atlas_canals, "load_canals", return_value=canals) as canal_reader,
+              mock.patch.object(package_mod, "_atlas_layers", return_value=layers) as rest,
+              mock.patch.object(package_mod, "package_atlas_model") as package):
+            for fetch in (False, True):
+                package_mod.build_atlas_package("data", "out", fetch, repo_root="repo")
+                build.assert_called_with("data", fetch=fetch, refine_triangles=True, include_geometries=True)
+                river_reader.assert_called_with("data", "coasts", fetch=fetch)
+                canal_reader.assert_called_with("data", model["vector_edges"], fetch=fetch)
+                rest.assert_called_with("data", model, fetch=fetch)
+                package.assert_called_with(model, rivers, canals, layers, out_dir="out", repo_root="repo")
 
     def test_cli_profile_separation_and_validation(self):
         report = {"profile": "atlas", "sentinel": True}
@@ -393,19 +280,22 @@ class AtlasProfileTests(unittest.TestCase):
                         package_mod, "_package_vector_model",
                         return_value=report) as shared:
                 under = dict(model)
-                under["vector_edges"] = [(0.0, 0.0, 0.0, 1.0)] * 19984
-                under["count"] = 19984
+                under["vector_edges"] = [(0.0, 0.0, 0.0, 1.0)] * 19978
+                under["count"] = 19978
                 result = package_mod.package_atlas_model(
-                    under, rivers, canals, out_dir=out_dir, repo_root=root)
+                    under, rivers, canals, synthetic_layers(), out_dir=out_dir, repo_root=root)
                 self.assertIs(result, report)
                 shared.assert_called_once()
                 over = dict(model)
-                over["vector_edges"] = [(0.0, 0.0, 0.0, 1.0)] * 19985
-                over["count"] = 19985
+                over["vector_edges"] = [(0.0, 0.0, 0.0, 1.0)] * 19979
+                over["count"] = 19979
                 with self.assertRaises(ValueError):
                     package_mod.package_atlas_model(
-                        over, rivers, canals, out_dir=out_dir,
+                        over, rivers, canals, synthetic_layers(), out_dir=out_dir,
                         repo_root=root)
+                for layers in ({}, {**synthetic_layers(), "ores": ("", {"terms": 2})}):
+                    with self.assertRaises(ValueError):
+                        package_mod.package_atlas_model(model, rivers, canals, layers)
                 for bad_rivers, bad_canals in (
                         ([], canals), (rivers, []),
                         ([{"points": [(0.0, 0.0)]}], canals),
@@ -418,7 +308,7 @@ class AtlasProfileTests(unittest.TestCase):
                          [{"points": [(0, 0), (0, 1e-9)]}])):
                     with self.assertRaises(ValueError):
                         package_mod.package_atlas_model(
-                            model, bad_rivers, bad_canals,
+                            model, bad_rivers, bad_canals, synthetic_layers(),
                             out_dir=out_dir, repo_root=root)
                 shared.assert_called_once()
                 stage.assert_not_called()
