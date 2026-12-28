@@ -170,6 +170,46 @@ class BuildWaterwaysTests(unittest.TestCase):
         self.assertEqual(trib2["points"][-1], (1.0, 1.0))
         self.assertTrue(main[0]["points"][0] == (0.0, 0.0))
 
+    def test_hairpin_degenerate_simplification_preserves_source(self):
+        with tempfile.TemporaryDirectory() as work:
+            data_dir, manifest, _ = make_fixture(Path(work), [
+                river("River", "Hairpin", 1,
+                      LineString([(0, 0), (1, 0), (0, 0)])),
+            ])
+            with mock.patch.object(
+                    build_waterways, "MANIFEST_PATH", manifest):
+                result = build_waterways.load_rivers(data_dir)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["name"], "Hairpin")
+        self.assertEqual(result[0]["points"],
+                         [(0.0, 0.0), (1.0, 0.0), (0.0, 0.0)])
+
+    def test_lake_centerline_explicit_rank_filter_and_missing_rank(self):
+        features = [
+            river("River", "Label", 2,
+                  LineString([(0, 0), (1, 1)])),
+            river("Lake Centerline", "Label", 5,
+                  LineString([(2, 2), (3, 3)])),
+            river("Lake Centerline", "Label", 6,
+                  LineString([(4, 4), (5, 5)])),
+            river("Lake Centerline", "Label", 4,
+                  LineString([(6, 6), (7, 7)])),
+            river("Lake Centerline", "Label", None,
+                  LineString([(8, 8), (9, 9)])),
+        ]
+        with tempfile.TemporaryDirectory() as work:
+            data_dir, manifest, _ = make_fixture(Path(work), features)
+            with mock.patch.object(
+                    build_waterways, "MANIFEST_PATH", manifest):
+                result = build_waterways.load_rivers(data_dir)
+        self.assertEqual(
+            [(item["name"], item["rank"]) for item in result],
+            [("Label", 2), ("Label", 4), ("Label", 2)])
+        self.assertEqual(
+            [item["points"] for item in result],
+            [[(0.0, 0.0), (1.0, 1.0)], [(6.0, 6.0), (7.0, 7.0)],
+             [(8.0, 8.0), (9.0, 9.0)]])
+
     def test_invalid_inputs_and_empty_selection(self):
         with self.assertRaises(ValueError):
             build_waterways._validated_points([(0, 0), (0, 0)])

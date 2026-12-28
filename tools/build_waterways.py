@@ -84,6 +84,20 @@ def _parts(geometry):
     return [_validated_points(part.coords) for part in raw]
 
 
+def _simplify_piece(coords, tolerance):
+    if not tolerance:
+        return coords
+    line = sh.simplify(
+        LineString(coords), tolerance, preserve_topology=False)
+    reduced = [(float(point[0]), float(point[1])) for point in line.coords]
+    collapsed = (
+        len(reduced) < 2
+        or any(a == b for a, b in zip(reduced, reduced[1:])))
+    if coords[0] == coords[-1] and len(coords) >= 3 and collapsed:
+        return coords
+    return _validated_points(reduced)
+
+
 def _source_entry():
     manifest = earth_source.load_manifest(MANIFEST_PATH)
     layers = manifest.get("layers")
@@ -140,9 +154,12 @@ def load_rivers(data_dir, *, fetch=False, tolerance=0.15):
             if not key or key not in selected:
                 continue
             raw_rank = props.get("scalerank")
-            rank = (selected[key] if raw_rank is None
-                    or str(raw_rank).strip() == ""
-                    else _rank(raw_rank))
+            if raw_rank is None or str(raw_rank).strip() == "":
+                rank = selected[key]
+            else:
+                rank = _rank(raw_rank)
+                if rank > MAX_RANK:
+                    continue
         for coords in _parts(geometry):
             raw_parts.append((name, rank, coords))
     if not raw_parts:
@@ -165,10 +182,7 @@ def load_rivers(data_dir, *, fetch=False, tolerance=0.15):
                 start = index
         pieces.append(coords[start:])
         for piece in pieces:
-            line = LineString(piece)
-            if tolerance:
-                line = sh.simplify(line, tolerance, preserve_topology=False)
-            points = _validated_points(line.coords)
+            points = _simplify_piece(piece, tolerance)
             if points[0] != piece[0] or points[-1] != piece[-1]:
                 raise ValueError("simplification moved a river endpoint")
             result.append({"name": name, "rank": rank, "points": points})
