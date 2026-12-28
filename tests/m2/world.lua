@@ -75,6 +75,12 @@ script.on_init(function()
   if exempt then
     assert(p.fe_earth_exempt == "1")
     assert(p.starting_resources_lake_mask == "fe_original_lake_mask")
+    if expression_atlas and p.elevation == "elevation_island" then
+      assert(p.moisture == "moisture_basic" and p.aux == "aux_basic",
+             "planet defaults overrode the island climate")
+      assert(p.cliffiness == "cliffiness_basic" and p.cliff_elevation == "cliff_elevation_from_elevation",
+             "planet defaults overrode island cliffs")
+    end
     emit("elevation", p.elevation)
   else
     assert(tonumber(p.fe_earth_exempt or 0) == 0)

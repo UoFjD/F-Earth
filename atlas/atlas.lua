@@ -12,6 +12,7 @@ end
 define("fe_atlas_active", "0")
 define("fe_atlas_nauvis", "fe_earth_exempt < 0.5")
 props.fe_atlas_active = "fe_atlas_nauvis"
+local biomes = mods["alien-biomes"] and require("prototypes.biomes")(define) or {}
 
 -- Cut channels before spawn assistance. Keep the coarse resource mask
 -- independent of all detailed coast and channel terms.
@@ -23,25 +24,27 @@ shallow.autoplace = shallow.autoplace or {}
 local prior = shallow.autoplace.probability_expression or "-inf"
 if prior == "" then prior = "-inf" end
 shallow.autoplace.probability_expression =
-  "if(fe_atlas_active * (fe_d_box > 1) * (fe_earth_fine > 0)"
+  "if(fe_atlas_active, if((fe_d_box > 1) * (fe_earth_fine > 0)"
   .. " * (elevation < 0) * (fe_ford_mask > 0)"
-  .. " * (fe_spawn_dist > 185), 10000, " .. prior .. ")"
+  .. " * (fe_spawn_dist > 185), 10000, " .. (biomes.shallow or prior) .. "), " .. prior .. ")"
 map_gen.autoplace_settings.tile.settings["water-shallow"] = {}
 
 local function bind(key, expression)
-  local fallback = props[key] or noise[key].expression
-  local name = "fe_atlas_" .. key
-  define(name, "if(fe_atlas_active, " .. expression .. ", " .. fallback .. ")")
-  props[key] = name
+  -- A planet property would override the explicit choices of island/lakes.
+  -- Gate the default instead. Keep the original expression's locals in scope.
+  local source, original = noise[key], "fe_original_" .. key
+  define(original, source.expression, source.local_expressions)
+  source.expression = "if(fe_atlas_active, " .. expression .. ", " .. original .. ")"
+  source.local_expressions = nil
 end
 
 require("prototypes.generated.climate")
-bind("temperature",
+bind("temperature", biomes.temperature or
      "clamp(max(fe_climate_temperature, 7 + 0.5 * fe_climate_temperature) + temperature_basic - 15, -20, 50)")
-bind("moisture",
+bind("moisture", biomes.moisture or
      "clamp(1.08 * fe_climate_moisture - 0.11 + moisture_adjusted_bias"
      .. " + (0.13 + min(fe_climate_moisture, 1 - fe_climate_moisture)) * moisture_noise, 0, 1)")
-bind("aux",
+bind("aux", biomes.aux or
      "clamp(aux_nauvis + 0.25 * (0.45 - fe_climate_moisture), 0, 1)")
 
 require("prototypes.generated.relief")

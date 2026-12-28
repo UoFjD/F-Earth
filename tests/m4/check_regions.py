@@ -10,10 +10,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "m2"))
 from check_bounds import ATLAS_VERSION, enable_space_age, vector_version
 from ablate import omit
+from alien_biomes import VERSIONS, check_biomes, enable_biomes
 from run_headless_tests import prepare_case, run_factorio
 
 CLIMATE = {"amazon": (-60.0, -2.0), "sahara": (15.0, 22.0), "siberia": (100, 65),
            "borneo": (115, .5), "outback": (120, -24), "congo": (22, -1)}
+BIOMES = {"greenland": (-42, 74), "pacific": (-145, -15)}
 # A regression sample of compiled resource centres. Never an input to the build.
 DEPOSITS = {
     "iron-ore": [(-50.186944, -6.086089), (118.995833, -22.993056), (59.497748, 58.7625)],
@@ -31,11 +33,13 @@ RIDGES = {"himalaya": (87.4167, 28), "alps": (8.9167, 46.3333),
           "rockies": (-114, 49.1667), "ethiopia": (37, 5.9167)}
 
 
-def probe(game, package, *, excluded=(), scale=270, seed=42, space_age=False, controls=None):
+def probe(game, package, *, excluded=(), scale=270, seed=42, space_age=False, controls=None, ab_dir=None):
     if float(scale) != int(scale) or int(scale) not in (
             30, 90, 150, 270, 450, 600, 900, 1800, 2700, 5500):
         raise ValueError("Unsupported map-gen scale")
     regions = [(key, lon, lat, None) for key, (lon, lat) in (CLIMATE | RIDGES).items()]
+    if ab_dir:
+        regions.extend((k, x, y, None) for k, (x, y) in BIOMES.items())
     for ore, coords in DEPOSITS.items():
         regions.extend((f"{ore}-{i}", x, y, ore) for i, (x, y) in enumerate(coords))
     regions.extend(("district-"+ore, x, y, ore) for ore, (x, y) in DISTRICTS.items())
@@ -49,6 +53,8 @@ def probe(game, package, *, excluded=(), scale=270, seed=42, space_age=False, co
             Path(tmp), "regions", game, package, {}, HERE / "regions.lua")
         if space_age:
             enable_space_age(mods)
+        if ab_dir:
+            enable_biomes(mods, ab_dir)
         omit(mods, excluded)
         text = ("return {regions={" + ",".join(sites) + f"}},seed={seed},scale={scale}}}\n")
         (mods / "fe-probe_0.1.0/regions_input.lua").write_text(text)
@@ -60,9 +66,13 @@ def probe(game, package, *, excluded=(), scale=270, seed=42, space_age=False, co
         gen.write_text(json.dumps(map_gen))
         arguments = ["--no-crash-handler", "--create", folder / "world.zip",
                      "--map-gen-seed", seed, "--map-gen-settings", gen]
-        run_factorio(game, config, mods, arguments, "regions")
+        log = run_factorio(game, config, mods, (["--verbose"] if ab_dir else []) + arguments, "regions")
         out = folder / "script-output"
         report = json.loads((out / "regions.json").read_text())
+        if ab_dir:
+            from bench_models import programs
+            check_biomes(report)
+            report["operations"] = {k: v["operations"] for k, v in programs(log).items()}
         if (report["version"] != vector_version(package)
                 or (report["expansion"] != "off") != space_age):
             raise RuntimeError("Unexpected mod set")
@@ -78,17 +88,22 @@ def check(condition, reason):
         raise RuntimeError(reason)
 
 
-def verify(game, package, space_age=False):
+def verify(game, package, space_age=False, ab_dir=None):
     check(vector_version(package) == ATLAS_VERSION, "Expected an Atlas package")
 
     def read(**options):
-        return probe(game, package, space_age=space_age, **options)
+        return probe(game, package, space_age=space_age, ab_dir=ab_dir, **options)
 
     current = read()
     on = current["regions"]
     report = dict(base=current["base"], expansion=current["expansion"],
                   atlas=sha256(package.read_bytes()).hexdigest(), scale=270,
                   windows=len(on), climate={}, ridges={}, cores={}, districts={})
+    if ab_dir:
+        report.update({k: current[k] for k in (*VERSIONS, "operations")})
+        # A palm reading the fine sea mask makes Entity nearly as large as Tile.
+        check(current["operations"]["Entity"] < current["operations"]["Tile"] / 2,
+              "Fine coast leaked into the entity program")
     for seed, obs in ((42, on), (963, read(seed=963)["regions"])):
         check(obs["amazon"]["moisture"] > obs["sahara"]["moisture"] + .45,
               "Missing dry/wet gradient")
@@ -103,6 +118,12 @@ def verify(game, package, space_age=False):
             k: {f: round(obs[k][f], 4) for f in
                 ("temperature", "moisture", "aux", "grass", "sand", "desert", "living", "trees")}
             for k in CLIMATE}
+        if ab_dir:
+            for k, tile in (("greenland", "frozen"), ("pacific", "deepwater"),
+                            ("himalaya", "frozen"), ("amazon", "green")):
+                n = obs[k][tile]
+                check(n > (0 if k == "himalaya" else 8192), f"Missing {tile} at {k}")
+                report["climate"][seed].setdefault(k, {})[tile] = n
         for k in RIDGES:
             check(obs[k]["fe_ridge_bank"] > 0 and obs[k]["cliffs"] > 0, "No ridge at " + k)
             check(not obs[k]["pass_blocks"], "Cliff in reserved crossing at " + k)
@@ -139,6 +160,7 @@ if __name__ == "__main__":
     for arg in ("game", "zip", "output"):
         parser.add_argument("--"+arg, type=Path, required=True)
     parser.add_argument("--space-age", action="store_true")
+    parser.add_argument("--ab-dir", type=Path, metavar="DIR")
     args = parser.parse_args()
-    report = verify(args.game.resolve(), args.zip.resolve(), args.space_age)
+    report = verify(args.game.resolve(), args.zip.resolve(), args.space_age, args.ab_dir)
     args.output.write_text(json.dumps(report, indent=2)+"\n")

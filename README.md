@@ -4,7 +4,7 @@
 
 ## 安装与建图
 
-将 `dist/atlas/f-earth_0.4.0.zip` 原样放进 Factorio 的 `mods` 目录，启用 F-Earth，**新建地图**。最低版本为 2.1.24。无需安装 Terra Nauvis 或另下地理数据。0.4.0 更换了建图参数，未提供旧存档迁移。
+将 `dist/atlas/f-earth_0.4.1.zip` 原样放进 Factorio 的 `mods` 目录，启用 F-Earth，**新建地图**。最低版本为 2.1.24。无需安装 Terra Nauvis 或另下地理数据。面向新地图，不提供旧存档迁移。
 
 1. 在地图生成器顶部选 **F-Earth(太平洋中心)** 或 **F-Earth(大西洋中心)**。默认开局为太平洋中心、塔斯马尼亚、450 格/度。
 2. 打开 **地貌设定**，选择地图比例尺和出生区域。11 个区域各有一行，选中的区域决定哪一行生效。例如，先将出生区域设为东亚，再把东亚一行改为大阪。其他行可以保持原样。
@@ -15,6 +15,12 @@
 比例尺提供 30、90、150、270、450、600、900、1800、2700、5500 格/度十档。数值越大，地物间距离越远。接近引擎边界时会自动缩小并在开局提示。地图尽头为黑边，无法从另一侧绕回。联机沿用主机的地图，玩家只需像平时一样同步游戏和模组版本，无需逐人设置出生地。
 
 出生保障始终开启，核心干地、补陆和水塘帮助海岛及内陆起步。小尺度下，补陆可能封住邻近水道。想保留博斯普鲁斯海峡或巴拿马运河，可以选东色雷斯或巴拿马西部。
+
+## 可选的 Alien Biomes
+
+要使用冰雪、彩色沙地和更多树种，请同时启用 [Alien Biomes](https://mods.factorio.com/mod/alien-biomes) 和 [Alien Biomes Graphics](https://mods.factorio.com/mod/alien-biomes-graphics)，再新建地图。F-Earth 自动适配。只装 F-Earth 也能使用全部地球地图功能。联机各端仍需同步模组及启动设置。
+
+地球上的气温、降水和山脊影响群系。河网、浅滩渡口与运河由 F-Earth 控制，AB 自带的随机河流和泥水洼不会叠加。详见[实机预览与兼容范围](docs/research/alien-biomes.md)。
 
 ## 地理与玩法
 
@@ -35,7 +41,7 @@ python tools/package_mod.py --data data-src/cache --out-dir dist/atlas --fetch
 
 ## English quick start
 
-Install `dist/atlas/f-earth_0.4.0.zip` in the Factorio 2.1.24+ mods directory and create a new game. Choose the Pacific or Atlantic F-Earth preset. Under **Terrain**, pick a map scale, a starting region and a location in that region's row. Other regions' rows have no effect. Change the map seed to reroll a random start. The host's map carries these choices. No separate download or startup configuration is required. Version 0.4.0 is intended for new maps.
+Install `dist/atlas/f-earth_0.4.1.zip` in the Factorio 2.1.24+ mods directory and create a new game. Choose the Pacific or Atlantic F-Earth preset. Under **Terrain**, pick a map scale, a starting region and a location in that region's row. Other regions' rows have no effect. Change the map seed to reroll a random start. The host's map carries these choices. No separate download or startup configuration is required. For the optional biomes, enable Alien Biomes and its graphics dependency before creating the map. F-Earth automatically adapts the climate and retains control of waterways.
 
 ## 许可与致谢
 

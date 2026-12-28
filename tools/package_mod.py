@@ -207,7 +207,7 @@ def _stage_atlas(build_root, root, atlas):
     atlas_dir = Path(root) / "atlas"
     for name in ("data.lua", "control.lua"):
         shutil.copyfile(atlas_dir / name, build_root / name)
-    for name in ("atlas", "resources", "start_menu", "start_bounds", "start_random"):
+    for name in ("atlas", "resources", "start_menu", "start_bounds", "start_random", "biomes"):
         output = "atlas_resources.lua" if name == "resources" else name + ".lua"
         shutil.copyfile(atlas_dir / f"{name}.lua", build_root / "prototypes" / output)
     for lang in ("en", "zh-CN"):
@@ -226,7 +226,7 @@ def _stage_atlas(build_root, root, atlas):
 def _stage_and_write_archive(root, module_dir, model, out_dir, *,
                              version=None, rewrite_version=False,
                              notice_path=None, bent=False, optimized=False,
-                             atlas=None, extra_dependencies=()):
+                             atlas=None):
     source_info = json.loads(
         (module_dir / "info.json").read_text(encoding="utf-8"))
     name = str(source_info["name"])
@@ -253,12 +253,10 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
         if rewrite_version:
             staged_info = dict(source_info)
             staged_info["version"] = version
-            if extra_dependencies:
-                dependencies = list(staged_info.get("dependencies", []))
-                for dependency in extra_dependencies:
-                    if dependency not in dependencies:
-                        dependencies.append(dependency)
-                staged_info["dependencies"] = dependencies
+            if atlas is not None:
+                dependencies = staged_info.get("dependencies", [])
+                if ATLAS_OPTIONAL_DEPENDENCY not in dependencies:
+                    staged_info["dependencies"] = [*dependencies, ATLAS_OPTIONAL_DEPENDENCY]
             (build_root / "info.json").write_text(
                 json.dumps(staged_info, indent=2, ensure_ascii=False) + "\n",
                 encoding="utf-8", newline="\n")
@@ -548,7 +546,6 @@ def _package_vector_model(model, out_dir, repo_root, *, profile, version,
     }
     if atlas is not None:
         stage_kwargs["atlas"] = atlas
-        stage_kwargs["extra_dependencies"] = (ATLAS_OPTIONAL_DEPENDENCY,)
     version, zip_path = _stage_and_write_archive(
         root, module_dir, model, out_dir, **stage_kwargs)
     archive_digest = sha256_file(zip_path)

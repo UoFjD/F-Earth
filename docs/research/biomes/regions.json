@@ -1,0 +1,309 @@
+{
+  "base": "2.1.24",
+  "expansion": "off",
+  "atlas": "51f86620a081c93877e97f9bd5fdfeca8a51179cf5dd9f2cc492edf22872c94f",
+  "scale": 270,
+  "windows": 34,
+  "climate": {
+    "42": {
+      "amazon": {
+        "temperature": 47.9847,
+        "moisture": 1,
+        "aux": 0.5083,
+        "grass": 16384,
+        "sand": 0,
+        "desert": 0,
+        "living": 412,
+        "trees": 425,
+        "green": 16384
+      },
+      "sahara": {
+        "temperature": 70.9369,
+        "moisture": 0.1026,
+        "aux": 0.2414,
+        "grass": 0,
+        "sand": 16384,
+        "desert": 0,
+        "living": 0,
+        "trees": 12
+      },
+      "siberia": {
+        "temperature": -20,
+        "moisture": 0.8986,
+        "aux": 0.5078,
+        "grass": 0,
+        "sand": 0,
+        "desert": 0,
+        "living": 0,
+        "trees": 0
+      },
+      "borneo": {
+        "temperature": 44.2455,
+        "moisture": 1,
+        "aux": 0.4571,
+        "grass": 16384,
+        "sand": 0,
+        "desert": 0,
+        "living": 1899,
+        "trees": 1899
+      },
+      "outback": {
+        "temperature": 71.9652,
+        "moisture": 0.2356,
+        "aux": 0.6265,
+        "grass": 0,
+        "sand": 16384,
+        "desert": 0,
+        "living": 0,
+        "trees": 15
+      },
+      "congo": {
+        "temperature": 42.2272,
+        "moisture": 1,
+        "aux": 0.3622,
+        "grass": 16384,
+        "sand": 0,
+        "desert": 0,
+        "living": 738,
+        "trees": 742
+      },
+      "greenland": {
+        "frozen": 16384
+      },
+      "pacific": {
+        "deepwater": 16384
+      },
+      "himalaya": {
+        "frozen": 12836
+      }
+    },
+    "963": {
+      "amazon": {
+        "temperature": 45.069,
+        "moisture": 1,
+        "aux": 0.4166,
+        "grass": 16384,
+        "sand": 0,
+        "desert": 0,
+        "living": 786,
+        "trees": 789,
+        "green": 16384
+      },
+      "sahara": {
+        "temperature": 71.1761,
+        "moisture": 0,
+        "aux": 0.0589,
+        "grass": 0,
+        "sand": 16384,
+        "desert": 0,
+        "living": 0,
+        "trees": 0
+      },
+      "siberia": {
+        "temperature": -10.0515,
+        "moisture": 0.7259,
+        "aux": 0.2591,
+        "grass": 0,
+        "sand": 0,
+        "desert": 0,
+        "living": 183,
+        "trees": 183
+      },
+      "borneo": {
+        "temperature": 48.2355,
+        "moisture": 0.9666,
+        "aux": 0.3615,
+        "grass": 16366,
+        "sand": 0,
+        "desert": 0,
+        "living": 70,
+        "trees": 75
+      },
+      "outback": {
+        "temperature": 68.3883,
+        "moisture": 0.1544,
+        "aux": 0.6874,
+        "grass": 0,
+        "sand": 16384,
+        "desert": 0,
+        "living": 1,
+        "trees": 12
+      },
+      "congo": {
+        "temperature": 37.6576,
+        "moisture": 1,
+        "aux": 0.2121,
+        "grass": 16384,
+        "sand": 0,
+        "desert": 0,
+        "living": 1404,
+        "trees": 1409
+      },
+      "greenland": {
+        "frozen": 16384
+      },
+      "pacific": {
+        "deepwater": 16384
+      },
+      "himalaya": {
+        "frozen": 16295
+      }
+    }
+  },
+  "ridges": {
+    "42": {
+      "himalaya": 51,
+      "alps": 79,
+      "andes": 49,
+      "australian-alps": 83,
+      "rockies": 104,
+      "ethiopia": 89
+    },
+    "963": {
+      "himalaya": 59,
+      "alps": 75,
+      "andes": 64,
+      "australian-alps": 82,
+      "rockies": 89,
+      "ethiopia": 74
+    }
+  },
+  "cores": {
+    "iron-ore": [
+      [
+        1383,
+        5612834,
+        0,
+        0
+      ],
+      [
+        1246,
+        1488767,
+        0,
+        0
+      ],
+      [
+        1273,
+        3755547,
+        0,
+        0
+      ]
+    ],
+    "coal": [
+      [
+        1308,
+        5438356,
+        0,
+        0
+      ],
+      [
+        1344,
+        1702558,
+        0,
+        0
+      ],
+      [
+        1167,
+        3553539,
+        0,
+        0
+      ]
+    ],
+    "copper-ore": [
+      [
+        375,
+        979055,
+        0,
+        0
+      ],
+      [
+        1117,
+        2804620,
+        0,
+        0
+      ],
+      [
+        1145,
+        3553783,
+        0,
+        0
+      ]
+    ],
+    "crude-oil": [
+      [
+        15,
+        46382439,
+        0,
+        0
+      ],
+      [
+        12,
+        39615375,
+        0,
+        0
+      ],
+      [
+        8,
+        10736066,
+        0,
+        0
+      ]
+    ],
+    "uranium-ore": [
+      [
+        1269,
+        2468940,
+        0,
+        0
+      ],
+      [
+        1375,
+        2336576,
+        0,
+        0
+      ],
+      [
+        1296,
+        482279,
+        0,
+        0
+      ]
+    ]
+  },
+  "districts": {
+    "iron-ore": {
+      "on": 282300535,
+      "off": 217957495,
+      "ratio": 1.29521
+    },
+    "coal": {
+      "on": 174927757,
+      "off": 146727819,
+      "ratio": 1.19219
+    },
+    "copper-ore": {
+      "on": 115489445,
+      "off": 89134525,
+      "ratio": 1.29568
+    },
+    "crude-oil": {
+      "on": 55191260,
+      "off": 50851475,
+      "ratio": 1.08534
+    },
+    "uranium-ore": {
+      "on": 65246492,
+      "off": 54841423,
+      "ratio": 1.18973
+    }
+  },
+  "alien-biomes": "0.8.1",
+  "alien-biomes-graphics": "0.8.0",
+  "operations": {
+    "Cliff": 7823,
+    "Entity": 20612,
+    "Tile": 175709
+  },
+  "zero_size": 34,
+  "zero_frequency": 34
+}

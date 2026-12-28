@@ -152,6 +152,8 @@ class AtlasProfileTests(unittest.TestCase):
                 self.assertEqual(meta["version"], "0.4.1")
                 self.assertEqual(meta["dependencies"], [
                     "base >= 2.1.24", "? alien-biomes >= 0.8.1"])
+                self.assertEqual(read("prototypes/biomes.lua"), (root / "atlas/biomes.lua").read_text())
+                self.assertFalse(any("alien-biomes" in f for f in names))
                 self.assertNotIn(path.stem + "/prototypes/config.lua", names)
                 self.assertEqual(read("NOTICE.md"), "FIXTURE ATLAS NOTICE\n")
                 self.assertEqual(read("LICENSE"), "FIXTURE LICENSE\n")

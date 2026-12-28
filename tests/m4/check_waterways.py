@@ -12,7 +12,7 @@ from scipy import ndimage as ndi
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent/"m2"))
 from ablate import omit
-from alien_biomes import enable_biomes
+from alien_biomes import check_biomes, enable_biomes
 from check_bounds import ATLAS_VERSION, enable_space_age, vector_version
 from run_headless_tests import prepare_case, run_factorio
 
@@ -67,9 +67,8 @@ def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, a
             meta = json.loads(path.with_suffix(".json").read_text())
             if meta["version"] != expected_version or (meta["expansion"] != "off") != space_age:
                 raise RuntimeError("Unexpected mod set")
-            if ab_dir is not None and (meta.get("alien-biomes") != "0.8.1"
-                                       or meta.get("alien-biomes-graphics") != "0.8.0"):
-                raise RuntimeError("Alien Biomes not active")
+            if ab_dir:
+                check_biomes(meta)
             raw = np.frombuffer(path.with_suffix(".txt").read_bytes(), np.uint8) - 48
             if len(raw) != w*h or np.any(raw > 5) or w*h == 0:
                 raise ValueError(f"Missing or invalid grid for {name}")

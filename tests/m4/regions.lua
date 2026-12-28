@@ -6,10 +6,11 @@ local function observe(s, r, fields, index)
   s.request_to_generate_chunks({x,y}, 2)
   s.force_generate_chunk_requests()
   local a = {count=0, amount=0, grass=0, sand=0, desert=0, water=0, living=0,
+             frozen=0, deepwater=0, green=0,
              cliffs=s.count_entities_filtered{area=area,type="cliff"},
              trees=s.count_entities_filtered{area=area,type="tree"}}
   for _,tree in pairs(s.find_entities_filtered{area=area,type="tree"}) do
-    if tree.name:find("^tree%-%d") then a.living = a.living+1 end
+    if tree.name:find("^tree%-") then a.living = a.living+1 end
   end
   a.pass_blocks = 0
   for _,e in pairs(s.find_entities_filtered{area=area,type="cliff"}) do
@@ -38,8 +39,11 @@ local function observe(s, r, fields, index)
       local t = s.get_tile(i,j)
       row[#row+1] = t.name
       if t.name == "out-of-map" then error("bad window: "..r.key) end
-      if t.name:find("^grass") then a.grass = a.grass+1 end
-      if t.name:find("^sand") then a.sand = a.sand+1 end
+      if t.name:find("^grass") or t.name:find("^vegetation%-") then a.grass = a.grass+1 end
+      if t.name:find("^sand") or t.name:find("^mineral%-.+%-sand") then a.sand = a.sand+1 end
+      if t.name:find("^vegetation%-green%-") then a.green = a.green+1 end
+      if t.name:find("^frozen%-") then a.frozen = a.frozen+1 end
+      if t.name == "deepwater" then a.deepwater = a.deepwater+1 end
       if t.name:find("^red%-desert") then a.desert = a.desert+1 end
       if t.prototype.fluid then a.water = a.water+1 end
     end
@@ -74,5 +78,7 @@ script.on_init(function()
   for i,r in ipairs(input.regions) do out[r.key] = observe(s,r,values,i) end
   helpers.write_file("regions.json",helpers.table_to_json{
     version=script.active_mods["f-earth"],base=script.active_mods.base,
+    ["alien-biomes"]=script.active_mods["alien-biomes"],
+    ["alien-biomes-graphics"]=script.active_mods["alien-biomes-graphics"],
     expansion=script.active_mods["space-age"] or "off",regions=out},false)
 end)

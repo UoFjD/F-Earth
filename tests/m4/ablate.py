@@ -6,8 +6,10 @@ EDITS = {
     "rivers": 'n.fe_river_cut.expression="100"',
     "canals": 'n.fe_canal_cut.expression="100"',
     "fords": 'data.raw.tile["water-shallow"].autoplace.probability_expression="-inf"',
-    "climate": "p.temperature=nil p.moisture=nil p.aux=nil",
-    "mountains": "p.cliffiness=nil p.cliff_elevation=nil",
+    "climate": """
+for _,k in ipairs({"temperature","moisture","aux"}) do p[k]="fe_original_"..k end""",
+    "mountains": """
+for _,k in ipairs({"cliffiness","cliff_elevation"}) do p[k]="fe_original_"..k end""",
     "resources": """
 for _,ore in ipairs({"iron-ore","copper-ore","coal","crude-oil","uranium-ore"}) do
   p["default-"..ore.."-patches"]=nil

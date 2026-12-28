@@ -1,0 +1,85 @@
+{
+  "sha256": "51f86620a081c93877e97f9bd5fdfeca8a51179cf5dd9f2cc492edf22872c94f",
+  "package": "f-earth_0.4.1.zip",
+  "bytes": 450642,
+  "combined_terms": 19900,
+  "AB": {
+    "alien-biomes": "0.8.1",
+    "alien-biomes-graphics": "0.8.0"
+  },
+  "comparisons": [
+    {
+      "case": "standalone-nauvis",
+      "control": "F-Earth 0.4.0",
+      "seed": 42,
+      "size": 512,
+      "png_sha256_both": "125e9eeb88567d60c54ddc076c8272124ea260085c7740008f5a0aec22982ef0"
+    },
+    {
+      "case": "AB-island",
+      "control": "AB without F-Earth",
+      "seed": 42,
+      "size": 320,
+      "png_sha256_both": "60caa9fd0a23c322bf58e3b3e9dc923ce606c39928003523f5a42d922431e601"
+    },
+    {
+      "case": "AB-space-age-vulcanus",
+      "control": "AB without F-Earth",
+      "seed": 42,
+      "size": 320,
+      "png_sha256_both": "e82134132b2929ff6e327a75c319664b5056ded529575104542c0daeff5a7ef0"
+    }
+  ],
+  "previews": {
+    "alps": {
+      "centre_lon_lat": [
+        10.2,
+        45.9
+      ],
+      "scale": 90,
+      "seed": 42,
+      "size": 768,
+      "resource_and_enemy_size": 0,
+      "png_sha256": "90c1eea684ee7f18d6bc040672533fd2f5a910ec6605424e8d57e873f304bef9"
+    },
+    "red-sea": {
+      "centre_lon_lat": [
+        32,
+        28.4
+      ],
+      "scale": 90,
+      "seed": 42,
+      "size": 768,
+      "resource_and_enemy_size": 0,
+      "png_sha256": "d1253a753d1326ac1925659bf5c1ee0e50296da5a7b482a60f3b34f6bcd7ff4b"
+    }
+  },
+  "base_operations": {
+    "game": "2.1.24",
+    "seed": 42,
+    "layout": "pacific",
+    "location": "tasmania",
+    "scale": 270,
+    "old_atlas_with_ab": {
+      "Cliff": 7823,
+      "Entity": 174933,
+      "Tile": 167947
+    },
+    "old_atlas_sha256": "2a6a99f5318b1d9617649fe443e1f1483c0c85bc6e85d34b27c0395edec099aa",
+    "release_with_ab": {
+      "Cliff": 7823,
+      "Entity": 20612,
+      "Tile": 175709
+    },
+    "percent_change": {
+      "Cliff": 0.0,
+      "Entity": -88.22,
+      "Tile": 4.62
+    }
+  },
+  "standalone_operations_at_450": {
+    "Cliff": 7822,
+    "Entity": 10783,
+    "Tile": 165267
+  }
+}

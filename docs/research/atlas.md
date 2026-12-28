@@ -2,6 +2,8 @@
 
 [安装和构建](../../README.md) / [规格](../ryugi/specs/2026-12-27-f-earth-design.md) / [输入与许可](../../data-src/NOTICE-atlas.md) / [构建摘要](atlas/build.json)
 
+历史数据对应 0.4.0。当前的 [0.4.1 可选群系适配](alien-biomes.md)沿用同一地点表。
+
 ## 出生地点
 
 地图预设只增加 **F-Earth(太平洋中心)** 和 **F-Earth(大西洋中心)**。在地貌设定中选比例尺，再选出生区域及对应行的地点。界面使用原生下拉框，蓝色信息图标和预设下的常显文字说明操作。所有区域行均可见，只有选中区域的行生效。
@@ -79,11 +81,13 @@
 
 ## 复现
 
+本页的 0.4.0 记录对应 Git 提交 ⌘8ab28b8⌘。在当前分支复跑时使用当前版本的 ZIP。
+
 从仓库根目录运行。地点回归记录中的 `raw_report_sha256` 对应带 `--all` 的完整输出。下例中 `GAME` 指向 Factorio 安装目录。测试只使用临时配置、地图和测试模组。
 
 ```sh
 python tools/package_mod.py --data data-src/cache --out-dir dist/atlas --fetch
-Z=dist/atlas/f-earth_0.4.0.zip
+Z=dist/atlas/f-earth_0.4.1.zip
 GAME=/path/to/factorio
 python -m unittest discover -s tests
 luajit tests/bounds.lua
