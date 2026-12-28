@@ -13,6 +13,7 @@ from zipfile import ZipFile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import package_mod  # noqa: E402
 import numpy as np  # noqa: E402
+import vector_coast  # noqa: E402
 from PIL import Image  # noqa: E402
 
 
@@ -918,6 +919,99 @@ class PackageModTests(unittest.TestCase):
                 package_mod.emit_earth.emit_vector_lua(
                     model["width"], model["height"], -1, model["digest"],
                     model["coarse_terms"], [])
+
+    def test_vector_lua_local_wiring_float32_wrap_and_isolation(self):
+        model = synthetic_vector_model()
+        edges = model["vector_edges"]
+        generated = package_mod.emit_earth.emit_vector_lua(
+            model["width"], model["height"], model["count"],
+            model["digest"], model["coarse_terms"], edges)
+        fine_part, coarse_part = generated.split("  coarse = {", 1)
+        self.assertIn(
+            '    expression = "2 * (vector_winding > 0) - 1",', fine_part)
+        locals_block = fine_part.split("    local_expressions = {", 1)[1]
+        locals_block = locals_block.split("    },", 1)[0]
+        local_lines = [line.strip()
+                       for line in locals_block.splitlines() if line.strip()]
+        escape = package_mod.emit_earth._lua_string
+        expected_lines = [
+            f'vector_period = {escape("360 * fe_scale")},',
+            f'vector_x = {escape("floor(x) - vector_period * floor(floor(x) / vector_period + 0.5)")},',
+            f'vector_lon_raw = {escape("fe_lon0 + vector_x / fe_scale")},',
+            f'fe_lon = {escape("vector_lon_raw - 360 * floor((vector_lon_raw + 180) / 360)")},',
+            f'vector_winding = {escape(vector_coast.winding_expression(edges))},',
+        ]
+        self.assertEqual(local_lines, expected_lines)
+        for name in ("vector_period", "vector_x", "vector_lon_raw",
+                     "fe_lon", "vector_winding"):
+            self.assertNotIn(f"      {name} =", coarse_part)
+        self.assertIn("u4_0", coarse_part)
+        self.assertIn("fe_u0", coarse_part)
+        self.assertIn("fe_v0", coarse_part)
+
+        # Vector-local x/lon wiring is equivalent under ±one full period in
+        # float32 arithmetic, including negative x and the ±180 seam.
+        def wrap_x_f32(x, scale):
+            x = np.asarray(x, dtype=np.float32)
+            scale32 = np.float32(scale)
+            period = np.float32(360.0) * scale32
+            floored = np.floor(x)
+            return floored - period * np.floor(
+                floored / period + np.float32(0.5))
+
+        def wrap_lon_f32(x, scale, lon0):
+            scale32 = np.float32(scale)
+            vector_x = wrap_x_f32(x, scale)
+            lon_raw = np.float32(lon0) + vector_x / scale32
+            return (lon_raw - np.float32(360.0) * np.floor(
+                (lon_raw + np.float32(180.0)) / np.float32(360.0)))
+
+        scale = 270
+        period = 360 * scale
+        xs = np.arange(-period, period + 1, dtype=np.float32)
+        for lon0 in (0.0, 147.33, -42.88, 179.5):
+            base = wrap_lon_f32(xs, scale, lon0)
+            shifted = wrap_lon_f32(xs + np.float32(period), scale, lon0)
+            np.testing.assert_array_equal(base, shifted)
+            self.assertTrue(np.isfinite(base).all())
+            self.assertTrue(np.all(base >= np.float32(-180.0)))
+            self.assertTrue(np.all(base <= np.float32(180.0)))
+        self.assertEqual(
+            float(wrap_x_f32(-1.0, scale)),
+            float(wrap_x_f32(float(period - 1), scale)))
+        self.assertEqual(
+            float(wrap_lon_f32(-1.0, scale, 147.33)),
+            float(wrap_lon_f32(float(period - 1), scale, 147.33)))
+        self.assertEqual(
+            float(wrap_lon_f32(180.0 * scale, scale, 0.0)),
+            float(wrap_lon_f32(-180.0 * scale, scale, 0.0)))
+        self.assertEqual(
+            float(wrap_lon_f32(0.0, scale, 180.0)),
+            float(wrap_lon_f32(float(period), scale, 180.0)))
+
+        # Coarse only keeps its own fe_u0/fe_v0 locals; M1/M2 never gain the
+        # vector-local formulas.
+        self.assertNotIn("vector_winding", coarse_part)
+        self.assertNotIn("vector_period", coarse_part)
+        self.assertNotIn("vector_x", coarse_part)
+        self.assertNotIn("vector_lon_raw", coarse_part)
+        self.assertNotIn("fe_lon", coarse_part)
+        base_model = synthetic_model()
+        m1_lua = package_mod.emit_earth.emit_lua(
+            base_model["width"], base_model["height"], base_model["count"],
+            base_model["digest"], base_model["fine_terms"],
+            base_model["coarse_terms"])
+        m2_model = synthetic_m2_model()
+        m2_lua = package_mod.emit_earth.emit_lua(
+            m2_model["width"], m2_model["height"], m2_model["count"],
+            m2_model["digest"], m2_model["fine_terms"],
+            m2_model["coarse_terms"], ellipses=m2_model["ellipses"])
+        for text in (m1_lua, m2_lua):
+            self.assertNotIn("vector_period", text)
+            self.assertNotIn("vector_x", text)
+            self.assertNotIn("vector_lon_raw", text)
+            self.assertNotIn("vector_winding", text)
+            self.assertNotIn('      fe_lon = "', text)
 
 if __name__ == "__main__":
     unittest.main()

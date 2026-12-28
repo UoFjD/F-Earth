@@ -248,9 +248,17 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
         _validate_vector_inputs(width, height, count, coarse_terms,
                                 vector_edges)
     import vector_coast
+    # fe_lon intentionally shadows the global only in this vector fine scope.
     fine = {
         "expression": "2 * (vector_winding > 0) - 1",
         "local_expressions": {
+            "vector_period": "360 * fe_scale",
+            "vector_x": (
+                "floor(x) - vector_period * "
+                "floor(floor(x) / vector_period + 0.5)"),
+            "vector_lon_raw": "fe_lon0 + vector_x / fe_scale",
+            "fe_lon": (
+                "vector_lon_raw - 360 * floor((vector_lon_raw + 180) / 360)"),
             "vector_winding": vector_coast.winding_expression(edge_list),
         },
     }
