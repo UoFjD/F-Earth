@@ -1,0 +1,38 @@
+[
+  {
+    "seed": 42,
+    "stone": 148705,
+    "stone_rocks_max": 1980,
+    "oil": 0,
+    "land": 92804,
+    "other": 0,
+    "nearest_observed": 7215.89,
+    "max_elevation": -3.9890892505646,
+    "samples": 24480,
+    "one_wide_tiles": 3013
+  },
+  {
+    "seed": 14,
+    "stone": 41722,
+    "stone_rocks_max": 2000,
+    "oil": 0,
+    "land": 92811,
+    "other": 0,
+    "nearest_observed": 7215.89,
+    "max_elevation": -3.9890892505646,
+    "samples": 24480,
+    "one_wide_tiles": 874
+  },
+  {
+    "seed": 73,
+    "stone": 278755,
+    "stone_rocks_max": 1930,
+    "oil": 0,
+    "land": 92779,
+    "other": 0,
+    "nearest_observed": 7215.89,
+    "max_elevation": -3.9890892505646,
+    "samples": 24480,
+    "one_wide_tiles": 5613
+  }
+]

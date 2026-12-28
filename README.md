@@ -1,10 +1,21 @@
 # F-Earth（M1 Alpha）
 
-F-Earth 是一个 Factorio 2.1 地球地图模组：在默认 `nauvis` 上生成连续的
+F-Earth 是一个 Factorio 2.1 地球地图模组，在默认 `nauvis` 上生成连续的
 360° 全球等距圆柱地球地图，并将出生点对齐到世界原点 `(0, 0)`。当前版本为
 `0.1.0` M1 alpha，适合尝鲜与反馈，不承诺每个尺度下的玩法平衡或地理精度。
 
-## 快速开始（English Quick Start）
+## 安装与开局
+
+将 `dist/f-earth_0.1.0.zip` 原样复制到 Factorio 的 `mods` 目录，无需解压。
+启用 F-Earth 并重启游戏，在默认 Nauvis 地图上新开存档。源码目录缺少构建时生成的地理模型。
+修改启动设置只影响新地图。建议第一次保留出生辅助，从塔斯马尼亚开始。
+
+**自定义深海开局有资源耗尽风险。** 即使四矿齐备，岛上石料也可能不够铺到下一块陆地。
+[实测记录](docs/research/m1-verification.md)包含 300 个开局样本、三档跨海回运和存档回归。
+
+![太平洋视角和地区海陆分类误差](docs/research/m1/world.png)
+
+## English Quick Start
 
 1. Build the deterministic mod zip with Python 3.13 and the pinned requirements
    in `tools/requirements.txt` (Fiona, Shapely, Rasterio, NumPy, SciPy, Pillow).
@@ -15,31 +26,28 @@ F-Earth 是一个 Factorio 2.1 地球地图模组：在默认 `nauvis` 上生成
    root, optionally adding `--fetch`.
 4. Install `dist/f-earth_0.1.0.zip` directly into your Factorio `mods`
    directory **without extracting it**, enable F-Earth in the Mods menu, and
-   start a **fresh** game on Nauvis. Startup settings are read for new worlds;
-   change them in Mod Settings and reload/start a new save to apply. 将现有 zip
-   原样复制到 Factorio 的 `mods` 目录即可，不要解压；已有存档不会被转换。
+   start a **fresh** game on Nauvis. Changes to startup settings apply to new
+   worlds. Keep spawn assistance enabled for your first game. Deep ocean
+   starts can run short of stone before you reach other land.
 
 ## M1 默认值与当前范围
 
-- 默认裁切：`pacific`（西经 `30°` 裁切），默认出生点：Tasmania（Hobart）。
-- 默认尺度：`450` 格/度，默认南北界：`-60° ~ +85°`，默认框外：`out-of-map`。
-- 默认开启出生点陆地与水源保障；`custom` 经纬度可自由开局。M1 alpha 的
-  出生陆地辅助会有意抬升并填补近岸与离岸缺地，保证资源环附近形成陆地，
-  同时在偏移 `(44, 12)` 处雕刻约 9 格半径的小水塘；因此默认或自定义出生点
-  周围的海岸线与近岸浅水可能被改写，关闭 `f-earth-spawn-assist` 即可绕过
-  全部出生辅助。
-- 默认模型：4096 × 2048 参考 SDF 的**海陆分类拟合**，11500 项、20 轮优化，
-  写入 `prototypes/generated/earth.lua`。这是分类场拟合，不是精确距离场，
-  也不构成全尺度玩法或地理精度的证明。
-- 保留原版默认 Nauvis 资源与地图预设逻辑；Island、Ribbon 等显式指定
-  elevation 的非默认预设保留自身地形与原始起始矿掩码。
-- 地图原点、11 个 `fe_*` 世界参数和请求尺度均随新存档固化，启动设置变化不会
-  覆盖已有存档。
+- 默认从塔斯马尼亚霍巴特开局，按太平洋视角在西经 30° 裁切。默认尺度为 450 格/度，
+  纬度范围为南纬 60° 至北纬 85°，框外显示黑边。
+- 提供 14 个出生预设和自定义经纬度，支持 4 种裁切模式与 30–5500 格/度连续输入。
+  地图单侧距离与出生安全余量可能调整实际尺度。
+- 出生辅助默认开启，在半径约 160–184 格内补陆，并在偏移 `(44, 12)` 处加入半径约
+  9 格的水塘。关闭 `f-earth-spawn-assist` 可保留自然海岸，也可能失去水源或起始矿。
+- 4096 × 2048 栅格上的海陆分类拟合使用 11,500 项主场和 544 项资源粗场。
+  地形由原生噪声表达式生成，模组没有逐帧或逐区块改地形脚本。
+- 保留原版资源逻辑。Island、Ribbon World 和 Lakes 等显式指定海拔的地图预设保留
+  自身地形与起始矿掩码。
+- 地图原点、11 个 `fe_*` 世界参数和请求尺度随新存档保存。
 
 ## 复现构建
 
 所有命令均在仓库根目录执行。依赖版本锁定在 `tools/requirements.txt`，其中
-Pillow 用于离线生成 144×144 缩略图；不下载任何图片素材。
+Pillow 用于离线生成 144×144 缩略图。
 
 ```bash
 # 1) 安装依赖到你的 Python 环境（不要求使用系统 Python）
@@ -58,7 +66,7 @@ OPENBLAS_NUM_THREADS=1 python tools/package_mod.py --data data-src/cache --out-d
 `prototypes/generated/earth.lua`、`LICENSE`、`NOTICE.md` 与 `thumbnail.png`。
 终端会打印 zip 路径、版本、项数、分类一致率、zip SHA-256 与模型 digest。
 
-## 终端冒烟测试
+## 验证安装包
 
 ```bash
 python -B -m unittest discover -s tests -p "test_earth_source.py" -v
@@ -67,30 +75,31 @@ python -B -m unittest discover -s tests -p "test_package_mod.py" -v
 luajit tests/bounds.lua
 luajit tests/world.lua
 
-# 需要本机 Factorio 2.1.24 与已构建的 zip；使用隔离临时目录，不改动 mod 包
+# 指向本机 Factorio 2.1.24 安装目录。测试使用临时配置和独立的 mods 目录。
 python3 -B tests/run_headless_tests.py --game /path/to/factorio --zip dist/f-earth_0.1.0.zip
 ```
 
-`tests/bounds.lua` 覆盖四模式边界与安全钳制；`tests/world.lua` 通过 LuaJIT
-桩验证数据阶段注册、参数固化、预设豁免、实体掩码、出生辅助与提示逻辑。
-`tests/run_headless_tests.py` 在无头 Factorio 中创建并基准测试默认 Tasmania、
-深海 `deepwater` 自定义出生点以及 London 5500 钳制场景，检查冻结参数、半开
-边界、32 格干核心、60 格内水源和 150 格内四矿，并确认更改 startup 配置后
-旧存档在相同探针点保持一致。
+LuaJIT 测试覆盖边界计算、数据阶段注册、参数固化、预设豁免、出生辅助和提示。
+无头回归会创建、预览并重新加载塔斯马尼亚、深海和伦敦极限尺度地图，检查边界、
+海峡、出生核心、泵出水量、四矿储量和更改启动设置后的旧存档。
+
+以下较长的可选试验用种子 42 回放 150、270 和 450 格/度的跨海生产。
+追加 `--scales 150` 可只跑最小的一档。脚本负责搬运和建造，敌我停火，
+验收点为大陆生产的第 20 块铁板经输送带进入岛上收件箱。
+
+```bash
+python3 -B tests/run_crossing.py --game /path/to/factorio --zip dist/f-earth_0.1.0.zip
+```
 
 ## 已知限制（M1）
 
-- 仅支持**新 Nauvis 存档**；不会转换、迁移或自动接管旧存档，也不会改写已保存
-  的世界参数。
-- 不包含河流、运河或浅滩渡口（M4 内容）；`fe_canals_on` 与 `fe_fords_on` 固定为 `0`。
-- 地图是单张有限矩形，不提供东西跨边界传送或跨边界传送带。
-- 不改写其他星球，不承诺 Space Age 专属星球与资源的整合效果。
-- 不保证所有尺度下都有理想的可玩性、矿产闭环或地理精度；参考模型是符号回归
-  场，近岸与极小岛屿在高尺度下可能退化。
-- 未对第三方模组做自动改写或全量兼容承诺。
+- 面向新建 Nauvis 存档，未提供旧世界转换或跨模型迁移。
+- 河流、运河与浅滩渡口留到 M4。地图采用有限矩形，不提供东西跨界传送。
+- 小岛和狭窄通道可能消失，极大尺度会放大栅格误差。推荐尺度仍需真人试玩。
+- Space Age 已测四个外星地表的创建，未完成星际流程和第三方模组兼容性验证。
 
 ## 许可与致谢
 
 项目代码采用 `GPL-3.0-or-later`，完整许可文本见 `LICENSE`。Natural Earth
-数据为公共领域；架构参考与数据版本说明见 `NOTICE.md`。详细设计文档位于
-`docs/ryugi/specs/2026-12-27-f-earth-design.md`。
+数据为公共领域。架构参考与数据版本见 [NOTICE](NOTICE.md)，后续目标见
+[设计书](docs/ryugi/specs/2026-12-27-f-earth-design.md)。

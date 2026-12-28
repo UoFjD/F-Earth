@@ -1,0 +1,48 @@
+{
+  "zip_sha256": "bfdefb5b250fb3d3f537304961092db6170f54893ba44542e3a5b36423da08c4",
+  "dimensions": [
+    4096,
+    2048
+  ],
+  "fine": 11500,
+  "coarse": 544,
+  "grid_nodes": 8388608,
+  "errors": 68324,
+  "coastal_nodes": 355123,
+  "coastal_errors": 67873,
+  "components": {
+    "source": {
+      "total": 1000,
+      "land_pixels": 2752995,
+      "singletons": 0,
+      "ge64": 127,
+      "ge256": 60,
+      "no_overlap": 524,
+      "nonoverlapping_singletons": 0,
+      "no_overlap_pixels": 2285,
+      "max_no_overlap": 72
+    },
+    "fitted": {
+      "total": 609,
+      "land_pixels": 2758099,
+      "singletons": 54,
+      "ge64": 101,
+      "ge256": 53,
+      "no_overlap": 20,
+      "nonoverlapping_singletons": 16,
+      "no_overlap_pixels": 26,
+      "max_no_overlap": 3
+    }
+  },
+  "samples": 524,
+  "max_abs_error": 9.54e-07,
+  "chunks_per_run": 1834,
+  "rates": [
+    684.3,
+    693.1,
+    686.9,
+    688.4,
+    685.9,
+    692.9
+  ]
+}
