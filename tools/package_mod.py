@@ -59,7 +59,8 @@ COAST_REFERENCE_PROFILE = "coast-022"
 COAST_REFERENCE_VERSION = "0.2.2"
 COAST_WARP_NOISE_CALLS = 8
 ATLAS_PROFILE = "atlas"
-ATLAS_VERSION = "0.4.0"
+ATLAS_VERSION = "0.4.1"
+ATLAS_OPTIONAL_DEPENDENCY = "? alien-biomes >= 0.8.1"
 
 
 def sha256_file(path):
@@ -225,7 +226,7 @@ def _stage_atlas(build_root, root, atlas):
 def _stage_and_write_archive(root, module_dir, model, out_dir, *,
                              version=None, rewrite_version=False,
                              notice_path=None, bent=False, optimized=False,
-                             atlas=None):
+                             atlas=None, extra_dependencies=()):
     source_info = json.loads(
         (module_dir / "info.json").read_text(encoding="utf-8"))
     name = str(source_info["name"])
@@ -252,6 +253,12 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
         if rewrite_version:
             staged_info = dict(source_info)
             staged_info["version"] = version
+            if extra_dependencies:
+                dependencies = list(staged_info.get("dependencies", []))
+                for dependency in extra_dependencies:
+                    if dependency not in dependencies:
+                        dependencies.append(dependency)
+                staged_info["dependencies"] = dependencies
             (build_root / "info.json").write_text(
                 json.dumps(staged_info, indent=2, ensure_ascii=False) + "\n",
                 encoding="utf-8", newline="\n")
@@ -541,6 +548,7 @@ def _package_vector_model(model, out_dir, repo_root, *, profile, version,
     }
     if atlas is not None:
         stage_kwargs["atlas"] = atlas
+        stage_kwargs["extra_dependencies"] = (ATLAS_OPTIONAL_DEPENDENCY,)
     version, zip_path = _stage_and_write_archive(
         root, module_dir, model, out_dir, **stage_kwargs)
     archive_digest = sha256_file(zip_path)
@@ -741,7 +749,7 @@ def _parse_args(argv=None):
                              "shoreline profile using 1:50m + 1:10m inputs), "
                              "coast (optional 0.2.3 native optimized shore "
                              "preview), coast-022 (0.2.2 reference), or "
-                             "atlas (default 0.4.0 map menu, rivers, canals, fords, climate, ridges and deposits)")
+                             "atlas (default 0.4.1 map menu, rivers, canals, fords, climate, ridges and deposits)")
     parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
                         help="M2 only: candidate ranking mode "
                              "(default: exact); rejected with --profile m1")

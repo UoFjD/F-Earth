@@ -122,7 +122,7 @@ class AtlasProfileTests(unittest.TestCase):
             out_dir = Path(work) / "dist"
             with mock.patch.object(package_mod, "render_thumbnail", return_value=b"THUMB"):
                 report = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
-                path = out_dir / "f-earth_0.4.0.zip"
+                path = out_dir / "f-earth_0.4.1.zip"
                 content = path.read_bytes()
                 again = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
             self.assertEqual(report, again)
@@ -131,7 +131,7 @@ class AtlasProfileTests(unittest.TestCase):
             np.testing.assert_array_equal(model.pop("field"), original.pop("field"))
             self.assertEqual(model, original)
             self.assertEqual(report["profile"], "atlas")
-            self.assertEqual(report["version"], "0.4.0")
+            self.assertEqual(report["version"], "0.4.1")
             self.assertEqual(report["sha256"], hashlib.sha256(content).hexdigest())
             self.assertEqual(report["digest"], model["digest"])
             self.assertAlmostEqual(report["agreement"], .875)
@@ -148,7 +148,10 @@ class AtlasProfileTests(unittest.TestCase):
                 names = archive.namelist()
                 self.assertEqual(names, sorted(names))
                 self.assertTrue(all(k.startswith(path.stem + "/") for k in names))
-                self.assertEqual(json.loads(read("info.json"))["version"], "0.4.0")
+                meta = json.loads(read("info.json"))
+                self.assertEqual(meta["version"], "0.4.1")
+                self.assertEqual(meta["dependencies"], [
+                    "base >= 2.1.24", "? alien-biomes >= 0.8.1"])
                 self.assertNotIn(path.stem + "/prototypes/config.lua", names)
                 self.assertEqual(read("NOTICE.md"), "FIXTURE ATLAS NOTICE\n")
                 self.assertEqual(read("LICENSE"), "FIXTURE LICENSE\n")
@@ -170,6 +173,29 @@ class AtlasProfileTests(unittest.TestCase):
                 self.assertFalse(any("atlas_settings" in f or f.endswith("atlas.cfg") for f in names))
                 self.assertNotIn("settings.startup", read("prototypes/atlas.lua"))
                 self.assertNotIn("_on", read("prototypes/generated/water.lua"))
+
+    def test_atlas_optional_dependency_preserves_source_info(self):
+        model = synthetic_model()
+        rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
+        with tempfile.TemporaryDirectory() as work:
+            root = make_fake_repo(Path(work) / "repo")
+            info_path = root / "f-earth" / "info.json"
+            info = json.loads(info_path.read_text(encoding="utf-8"))
+            info["dependencies"] = [
+                "base >= 2.1.24", "existing-mod >= 1.2.3"]
+            info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+            before = info_path.read_bytes()
+            out_dir = Path(work) / "dist"
+            with mock.patch.object(package_mod, "render_thumbnail", return_value=b"THUMB"):
+                package_mod.package_atlas_model(
+                    model, rivers, canals, layers, out_dir, root)
+            self.assertEqual(info_path.read_bytes(), before)
+            with ZipFile(out_dir / "f-earth_0.4.1.zip") as archive:
+                meta = json.loads(archive.read("f-earth_0.4.1/info.json"))
+            self.assertEqual(meta["version"], "0.4.1")
+            self.assertEqual(meta["dependencies"], [
+                "base >= 2.1.24", "existing-mod >= 1.2.3",
+                "? alien-biomes >= 0.8.1"])
 
     def test_default_is_the_complete_world(self):
         with mock.patch.object(package_mod,"build_atlas_package",return_value={}) as build:
@@ -271,7 +297,7 @@ class AtlasProfileTests(unittest.TestCase):
                     package_mod.main(["--help"])
             self.assertEqual(caught.exception.code, 0)
             text = help_output.getvalue()
-            for needle in ("atlas", "0.4.0", "rivers", "canals", "fords"):
+            for needle in ("atlas", "0.4.1", "rivers", "canals", "fords"):
                 self.assertIn(needle, text)
 
     def test_atlas_budget_and_nonempty_layers_before_staging(self):
