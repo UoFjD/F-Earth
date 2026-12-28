@@ -214,6 +214,76 @@ class CoastShapesTests(unittest.TestCase):
         self.assertEqual(moved[0]["gain"], first[0]["gain"])
         self.assertNotEqual(moved[0]["ellipse"][1], first[0]["ellipse"][1])
 
+    def test_locally_safe_counterexample_both_signs_and_seam_roll(self):
+        y, x = np.indices((44, 52))
+        base_target = y < 23
+        base_fitted = base_target & ~((y >= 19) & (np.abs(x - 20) < 5))
+        old_land = (True, 20.0, 20.5, 0.04572473708276177,
+                    0.0, 0.23148148148148145)
+        old_water = (False, 20.0, 20.5, 0.04572473708276177,
+                     0.0, 0.23148148148148145)
+        for shift in (0, 34):
+            target = np.roll(base_target, shift, axis=1)
+            fitted = np.roll(base_fitted, shift, axis=1)
+            cx = (20.0 + shift) % 52
+            bad_land = (True, cx) + old_land[2:]
+            bad_water = (False, cx) + old_water[2:]
+            self.assertFalse(
+                coast_shapes.locally_safe(target, fitted, bad_land))
+            land_candidates = coast_shapes.candidates(target, fitted)
+            self.assertGreaterEqual(len(land_candidates), 1)
+            for candidate in land_candidates:
+                self.assertIs(candidate["ellipse"][0], True)
+                self.assertTrue(coast_shapes.locally_safe(
+                    target, fitted, candidate["ellipse"]))
+
+            inv_target, inv_fitted = ~target, ~fitted
+            self.assertFalse(coast_shapes.locally_safe(
+                inv_target, inv_fitted, bad_water))
+            water_candidates = coast_shapes.candidates(
+                inv_target, inv_fitted)
+            self.assertGreaterEqual(len(water_candidates), 1)
+            for candidate in water_candidates:
+                self.assertIs(candidate["ellipse"][0], False)
+                self.assertTrue(coast_shapes.locally_safe(
+                    inv_target, inv_fitted, candidate["ellipse"]))
+
+        # Valid missing island and lake restorations remain locally safe.
+        shape = (20, 32)
+        island_target = np.zeros(shape, dtype=bool)
+        island_target[6:12, 8:14] = True
+        island_fitted = np.zeros(shape, dtype=bool)
+        island = coast_shapes.candidates(island_target, island_fitted)
+        self.assertEqual(len(island), 1)
+        self.assertTrue(coast_shapes.locally_safe(
+            island_target, island_fitted, island[0]["ellipse"]))
+        lake_target = np.ones(shape, dtype=bool)
+        lake_target[6:12, 8:14] = False
+        lake_fitted = np.ones(shape, dtype=bool)
+        lake = coast_shapes.candidates(lake_target, lake_fitted)
+        self.assertEqual(len(lake), 1)
+        self.assertTrue(coast_shapes.locally_safe(
+            lake_target, lake_fitted, lake[0]["ellipse"]))
+
+    def test_water_isolation_uses_four_neighbor_adjacency(self):
+        shape = (12, 16)
+        target = np.ones(shape, dtype=bool)
+        fitted = np.ones(shape, dtype=bool)
+        target[4:6, 5:11] = False
+        # Diagonal correct water must not break water isolation.
+        target[3, 4] = False
+        fitted[3, 4] = False
+        candidates = coast_shapes.candidates(target, fitted, min_pixels=8)
+        self.assertEqual(len(candidates), 1)
+        self.assertIs(candidates[0]["isolated"], True)
+
+        # An orthogonal correct water pixel does break isolation.
+        target[4, 4] = False
+        fitted[4, 4] = False
+        adjacent = coast_shapes.candidates(target, fitted, min_pixels=8)
+        self.assertEqual(len(adjacent), 1)
+        self.assertIs(adjacent[0]["isolated"], False)
+
     def test_validation_rejects_invalid_inputs(self):
         good = np.zeros((8, 12), dtype=bool)
         valid = coast_shapes.candidates(good, good)

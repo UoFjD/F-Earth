@@ -99,8 +99,8 @@ def support(shape, ellipse, limit=1.0):
          + b * dx[None, :] * dy[:, None]
          + c * dy[:, None] ** 2)
     hit = q <= limit
-    yy, xx = np.meshgrid(rows, columns, indexing="ij")
-    return yy[hit], xx[hit], q[hit]
+    hit_y, hit_x = np.nonzero(hit)
+    return rows[hit_y], columns[hit_x], q[hit_y, hit_x]
 
 
 def _group_error_components(labels):
@@ -126,23 +126,24 @@ def _unwrap_component(ys, xs, width):
     return xs.astype(np.float64)
 
 
-def _adjacent_correct(target, fitted, ys, xs, land):
+def _component_isolated(target, fitted, ys, xs, land):
     height, width = target.shape
-    for dy in (-1, 0, 1):
-        for dx in (-1, 0, 1):
-            if dx == 0 and dy == 0:
-                continue
-            ny = ys + dy
-            valid = (ny >= 0) & (ny < height)
-            if not valid.any():
-                continue
-            nx = (xs[valid] + dx) % width
-            nyv = ny[valid]
-            t = target[nyv, nx]
-            f = fitted[nyv, nx]
-            correct = (t & f) if land else ((~t) & (~f))
-            if correct.any():
-                return False
+    offsets = ((-1, 0), (1, 0), (0, -1), (0, 1))
+    if land:
+        offsets = tuple((dy, dx) for dy in (-1, 0, 1)
+                        for dx in (-1, 0, 1) if dx or dy)
+    for dy, dx in offsets:
+        ny = ys + dy
+        valid = (ny >= 0) & (ny < height)
+        if not valid.any():
+            continue
+        nx = (xs[valid] + dx) % width
+        nyv = ny[valid]
+        t = target[nyv, nx]
+        f = fitted[nyv, nx]
+        correct = (t & f) if land else ((~t) & (~f))
+        if correct.any():
+            return False
     return True
 
 
@@ -211,17 +212,12 @@ def _label_local(mask, connectivity, full_width):
     return labels
 
 
-def _topology_ok(target, ellipse, land):
-    height, width = target.shape
-    _, cx, cy, a, b, c, det = _validate_ellipse(ellipse)
-    cx = cx % width
-    rx = math.sqrt(c / det)
-    ry = math.sqrt(a / det)
-    margin = 1
+def _local_window(shape, cx, cy, rx, ry, margin):
+    height, width = shape
     row0 = max(0, int(math.floor(cy - ry)) - margin)
     row1 = min(height - 1, int(math.ceil(cy + ry)) + margin)
     if row0 > row1:
-        return True
+        return None
     col_start = int(math.floor(cx - rx)) - margin
     col_end = int(math.ceil(cx + rx)) + margin
     full_width = (col_end - col_start + 1) >= width
@@ -234,6 +230,84 @@ def _topology_ok(target, ellipse, land):
         dx = unwrapped_x.astype(np.float64) - cx
     rows = np.arange(row0, row1 + 1, dtype=np.intp)
     dy = rows.astype(np.float64) - cy
+    return row0, row1, rows, dy, columns, dx, full_width
+
+
+def locally_safe(target, fitted, ellipse):
+    """Reject ellipse flips that leave unsupported local fitted fragments."""
+    target_array = np.asarray(target)
+    fitted_array = np.asarray(fitted)
+    if target_array.ndim != 2 or fitted_array.ndim != 2:
+        raise ValueError("target and fitted must be two-dimensional arrays")
+    if target_array.shape != fitted_array.shape:
+        raise ValueError("target and fitted must have the same shape")
+    if target_array.dtype != np.bool_ or fitted_array.dtype != np.bool_:
+        raise ValueError("target and fitted must be boolean arrays")
+    height, width = target_array.shape
+    if height == 0 or width == 0:
+        raise ValueError("target and fitted must not be empty")
+    land, cx, cy, a, b, c, det = _validate_ellipse(ellipse)
+    cx = cx % width
+    rx = math.sqrt(c / det)
+    ry = math.sqrt(a / det)
+    window = _local_window((height, width), cx, cy, rx, ry, 4)
+    if window is None:
+        return True
+    row0, row1, rows, dy, columns, dx, full_width = window
+    q = (a * dx[None, :] ** 2
+         + b * dx[None, :] * dy[:, None]
+         + c * dy[:, None] ** 2)
+    interior = (q < 1.0) if land else (q <= 1.0)
+    patch_target = target_array[row0:row1 + 1][:, columns]
+    before = fitted_array[row0:row1 + 1][:, columns]
+    after = before.copy()
+    after[interior] = land
+    changed = interior & (after != before)
+    if not changed.any():
+        return True
+    zone = ndimage.binary_dilation(changed, structure=_STRUCT[8])
+
+    artificial = np.zeros(before.shape, dtype=bool)
+    if row0 > 0:
+        artificial[0, :] = True
+    if row1 < height - 1:
+        artificial[-1, :] = True
+    if not full_width:
+        artificial[:, 0] = True
+        artificial[:, -1] = True
+
+    for is_land_class in (True, False):
+        class_after = after if is_land_class else ~after
+        class_target = patch_target if is_land_class else ~patch_target
+        connectivity = 8 if is_land_class else 4
+        labels = _label_local(class_after, connectivity, full_width)
+        adjacent_pixels = zone & class_after
+        if not adjacent_pixels.any():
+            continue
+        adjacent_ids = np.unique(labels[adjacent_pixels])
+        supported_ids = set(np.unique(
+            labels[class_after & class_target]).tolist())
+        extended_ids = set(np.unique(
+            labels[class_after & artificial]).tolist())
+        for component_id in adjacent_ids.tolist():
+            if component_id == 0:
+                continue
+            if component_id in supported_ids or component_id in extended_ids:
+                continue
+            return False
+    return True
+
+
+def _topology_ok(target, ellipse, land):
+    height, width = target.shape
+    _, cx, cy, a, b, c, det = _validate_ellipse(ellipse)
+    cx = cx % width
+    rx = math.sqrt(c / det)
+    ry = math.sqrt(a / det)
+    window = _local_window((height, width), cx, cy, rx, ry, 1)
+    if window is None:
+        return True
+    row0, row1, rows, dy, columns, dx, full_width = window
     q = (a * dx[None, :] ** 2
          + b * dx[None, :] * dy[:, None]
          + c * dy[:, None] ** 2)
@@ -318,7 +392,7 @@ def _process_component(target, fitted, ys, xs, land, min_pixels):
         return None
     if area > _MAX_COMPONENT_FRACTION * height * width:
         return None
-    isolated = _adjacent_correct(target, fitted, ys, xs, land)
+    isolated = _component_isolated(target, fitted, ys, xs, land)
     model = _component_model(ys, xs, width, height, area, land, isolated)
     if model is None:
         return None
@@ -340,6 +414,8 @@ def _process_component(target, fitted, ys, xs, land, min_pixels):
         if score <= best_score:
             continue
         if not _topology_ok(target, ellipse, land):
+            continue
+        if not locally_safe(target, fitted, ellipse):
             continue
         best = (ellipse, score)
         best_score = score
