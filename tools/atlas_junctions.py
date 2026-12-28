@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from shapely import STRtree
 from shapely.geometry import LineString, Point
 
 SUPPORT_DISTANCE = 0.005
@@ -84,18 +85,21 @@ def _supported_joins(detail_points, detail_lines, compact_lines):
     for points in detail_points:
         for point in (points[0], points[-1]):
             occurrences[point] = occurrences.get(point, 0) + 1
+    tree = STRtree(detail_lines)
     joins = []
     for line_index, points in enumerate(detail_points):
-        for endpoint_index, coordinate in ((0, points[0]), (1, points[-1])):
+        for coordinate in (points[0], points[-1]):
             if occurrences[coordinate] != 1:
                 continue
             point = Point(coordinate)
             best_distance = None
             best_line = None
-            for other_index, other_line in enumerate(detail_lines):
+            # STRtree traversal order is unspecified. Preserve source order for ties.
+            possible = tree.query(point, predicate="dwithin", distance=SUPPORT_DISTANCE)
+            for other_index in sorted(possible):
                 if other_index == line_index:
                     continue
-                distance = point.distance(other_line)
+                distance = point.distance(detail_lines[other_index])
                 if (best_distance is None
                         or distance < best_distance - 1e-12):
                     best_distance = distance

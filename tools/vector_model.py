@@ -247,7 +247,8 @@ def _refine_triangles(source, simplified, *, max_extra=800):
     return geometry, int(replaced), int(added)
 
 
-def build_playable_model(data_dir, *, fetch=False, refine_triangles=False):
+def build_playable_model(data_dir, *, fetch=False, refine_triangles=False,
+                         include_geometries=False):
     """Build the game-oriented generalized vector coastline model."""
     land50, lakes50 = _load_parts(data_dir, fetch)
     land10, lakes10 = _load_parts(
@@ -286,6 +287,10 @@ def build_playable_model(data_dir, *, fetch=False, refine_triangles=False):
             "vector nonhorizontal edge count plus coarse terms must be below 20000")
 
     result = _finalize_model(raw50, final_geometry, final_edges)
+    if include_geometries:
+        # Retain immutable geometries for downstream terminal checks. No
+        # waterway, canal, or resource enters the shoreline fit.
+        result["coast_references"] = (raw10, final_geometry)
     rejections = _detail_stat(restore_stats, "rejections")
     if not isinstance(rejections, dict):
         rejections = {"total": int(rejections)} if rejections else {}

@@ -189,3 +189,16 @@ def load_rivers(data_dir, *, fetch=False, tolerance=0.15):
     if not result:
         raise ValueError("no river polylines produced")
     return result
+
+
+def build_network(data_dir, coast_references, *, fetch=False, tolerance=0.15):
+    """Preserve raw junctions, then extend verified mouths to the playable shore."""
+    from atlas_junctions import repair_confluences
+    from atlas_outlets import reconnect
+
+    raw = load_rivers(data_dir, fetch=fetch, tolerance=0)
+    compact = [dict(r, points=_simplify_piece(r["points"], tolerance)) for r in raw]
+    rivers, joins = repair_confluences(compact, raw)
+    rivers, outlets = reconnect(rivers, raw, *coast_references)
+    return rivers, {"junctions": joins, "outlets": outlets,
+                    "source_labels": len({r["name"] for r in raw if r["name"]})}
