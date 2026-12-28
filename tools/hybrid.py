@@ -11,6 +11,7 @@ import coast_rank
 import coast_shapes
 import fit_earth
 import multires
+import passages
 
 _COMPOSITION_VERSION = "f-earth-hybrid-tent-ellipse-v1"
 _RANKINGS = ("area", "exact", "mlp", "linear")
@@ -85,28 +86,42 @@ def _longitude_band(cx, width):
     return min(3, max(0, band))
 
 
+def _ranking_meta(candidates, width, requested):
+    effective = requested
+    fallback = False
+    bands = None
+    if requested in ("mlp", "linear"):
+        bands = np.asarray(
+            [_longitude_band(ellipse[1], width)
+             for _, ellipse, _ in candidates], dtype=np.int64)
+        if np.unique(bands).size < 2:
+            effective = "exact"
+            fallback = True
+    selection_meta = {
+        "requested_ranking": requested,
+        "effective_ranking": effective,
+        "fallback": bool(fallback),
+        "fallback_reason": ("fewer_than_2_longitude_groups"
+                            if fallback else None),
+    }
+    return selection_meta, effective, bands
+
+
 def _rank_candidates(candidates, width, ranking):
     requested = _validate_ranking(ranking)
     entries = candidates
     count = len(entries)
-    effective = requested
-    fallback = False
-    if requested in ("mlp", "linear"):
-        bands = np.asarray(
-            [_longitude_band(ellipse[1], width)
-             for _, ellipse, _ in entries], dtype=np.int64)
-        if np.unique(bands).size < 2:
-            effective = "exact"
-            fallback = True
-        else:
-            features = np.asarray(
-                [item["features"] for item, _, _ in entries],
-                dtype=np.float64)
-            gains = np.asarray(
-                [float(item["gain"]) for item, _, _ in entries],
-                dtype=np.float64)
-            base_scores = coast_rank.crossfit_scores(
-                features, gains, bands, method=requested)
+    selection_meta, effective, bands = _ranking_meta(
+        entries, width, requested)
+    if effective in ("mlp", "linear"):
+        features = np.asarray(
+            [item["features"] for item, _, _ in entries],
+            dtype=np.float64)
+        gains = np.asarray(
+            [float(item["gain"]) for item, _, _ in entries],
+            dtype=np.float64)
+        base_scores = coast_rank.crossfit_scores(
+            features, gains, bands, method=requested)
     if effective == "area":
         base_scores = np.asarray(
             [float(item["area"]) for item, _, _ in entries],
@@ -120,14 +135,32 @@ def _rank_candidates(candidates, width, ranking):
     scores = base_scores * np.where(isolated, 3.0, 1.0)
     order = sorted(range(count), key=lambda index: (-float(scores[index]),
                                                     index))
-    selection_meta = {
-        "requested_ranking": requested,
-        "effective_ranking": effective,
-        "fallback": bool(fallback),
-        "fallback_reason": ("fewer_than_2_longitude_groups"
-                            if fallback else None),
-    }
     return order, selection_meta
+
+
+def _resolve_passage_budget(residual_budget, passage_budget):
+    if passage_budget is None:
+        return min(400, residual_budget // 5)
+    value = _validate_budget(passage_budget, "passage_budget")
+    if value > residual_budget:
+        raise ValueError("passage_budget must not exceed residual_terms")
+    return value
+
+
+def _passage_selection_stats(stats, budget, spent_terms):
+    stats = stats or {}
+    connected = int(stats.get("connected_paths", 0))
+    return {
+        "budget": int(budget),
+        "detected_gaps": int(stats.get("detected_gaps", 0)),
+        "eligible_gaps": int(stats.get("eligible_gaps", 0)),
+        "connected_paths": connected,
+        "paths": connected,
+        "successful_paths": connected,
+        "terms": int(spent_terms),
+        "spent_terms": int(spent_terms),
+        "budget_skips": int(stats.get("budget_skips", 0)),
+    }
 
 
 def _support_interior(shape, ellipse, det):
@@ -167,8 +200,8 @@ def _conflicts_with_opposite(shape, ellipse, det, ys, xs, selected_opposite):
 
 
 def _compose_field(base_field, width, height, ellipses):
-    field = np.clip(np.asarray(base_field, dtype=np.float32),
-                    -1.0, 1.0).astype(np.float32, copy=True)
+    field = np.array(base_field, dtype=np.float32, copy=True)
+    np.clip(field, -1.0, 1.0, out=field)
     land_ellipses = [ellipse for ellipse in ellipses if ellipse[0]]
     water_ellipses = [ellipse for ellipse in ellipses if not ellipse[0]]
     for ellipse in land_ellipses:
@@ -214,7 +247,8 @@ def _hybrid_digest(base, width, height, fine_terms, coarse_terms, ellipses):
     return digest.hexdigest()
 
 
-def refine(base, target, candidates, *, residual_terms, ranking="exact"):
+def refine(base, target, candidates, *, residual_terms, ranking="exact",
+           passage_budget=None):
     """Select ellipse corrections against a base model without refitting."""
     ranking = _validate_ranking(ranking)
     width, height, base_field, target_array, fine_terms, coarse_terms = \
@@ -222,48 +256,73 @@ def refine(base, target, candidates, *, residual_terms, ranking="exact"):
     budget = _validate_budget(residual_terms, "residual_terms")
     if len(fine_terms) + budget >= 20000:
         raise ValueError("base terms plus residual_terms must be below 20000")
+    passage_allowance = _resolve_passage_budget(budget, passage_budget)
     entries = _validate_candidates(candidates, width)
-    order, selection_meta = _rank_candidates(entries, width, ranking)
-
-    current_sign = (base_field > 0.0).astype(bool, copy=False)
-    current_sign = current_sign.copy()
+    shape = (height, width)
     selected = []
     selected_land = []
     selected_water = []
     rejected = {"conflict": 0, "redundant": 0, "unsafe": 0}
-    shape = (height, width)
-    for index in order:
-        if len(selected) >= budget:
-            break
-        item, ellipse, det = entries[index]
-        land = ellipse[0]
-        ys, xs, _ = _support_interior(shape, ellipse, det)
-        if ys.size == 0:
-            rejected["redundant"] += 1
-            continue
-        opposite = selected_water if land else selected_land
-        if _conflicts_with_opposite(
-                shape, ellipse, det, ys, xs, opposite):
-            rejected["conflict"] += 1
-            continue
-        current = current_sign[ys, xs]
-        truth = target_array[ys, xs]
-        changed = current != land
-        fixes = int(np.count_nonzero(changed & (truth == land)))
-        regressions = int(np.count_nonzero(changed & (truth != land)))
-        if (fixes <= 0 or fixes - 3 * regressions <= 0
-                or regressions * 10 > fixes):
-            rejected["redundant"] += 1
-            continue
-        if not coast_shapes.locally_safe(
-                target_array, current_sign, ellipse, margin=64):
-            rejected["unsafe"] += 1
-            continue
-        current_sign[ys, xs] = land
-        selected.append(ellipse)
-        info = (ellipse, land, math.sqrt(ellipse[5] / det),
-                math.sqrt(ellipse[3] / det), det)
-        (selected_land if land else selected_water).append(info)
+    passage_stats = _passage_selection_stats({}, 0, 0)
+    if budget == 0:
+        selection_meta, _, _ = _ranking_meta(entries, width, ranking)
+    else:
+        current_sign = base_field > 0.0
+        if passage_allowance > 0:
+            passage_ellipses, raw_stats = passages.plan_passages(
+                target_array, current_sign, passage_allowance)
+            passage_stats = _passage_selection_stats(
+                raw_stats, passage_allowance, len(passage_ellipses))
+            for ellipse in passage_ellipses:
+                land, cx, cy, a, b, c, det = \
+                    coast_shapes._validate_ellipse(ellipse)
+                if land:
+                    raise ValueError("passage ellipses must be water")
+                ys, xs, _ = _support_interior(shape, ellipse, det)
+                current_sign[ys, xs] = False
+                selected.append(ellipse)
+                selected_water.append(
+                    (ellipse, False, math.sqrt(c / det),
+                     math.sqrt(a / det), det))
+        if len(selected) < budget:
+            order, selection_meta = _rank_candidates(entries, width, ranking)
+        else:
+            order = []
+            selection_meta, _, _ = _ranking_meta(entries, width, ranking)
+        for index in order:
+            if len(selected) >= budget:
+                break
+            item, ellipse, det = entries[index]
+            land = ellipse[0]
+            ys, xs, _ = _support_interior(shape, ellipse, det)
+            if ys.size == 0:
+                rejected["redundant"] += 1
+                continue
+            opposite = selected_water if land else selected_land
+            if _conflicts_with_opposite(
+                    shape, ellipse, det, ys, xs, opposite):
+                rejected["conflict"] += 1
+                continue
+            current = current_sign[ys, xs]
+            truth = target_array[ys, xs]
+            changed = current != land
+            fixes = int(np.count_nonzero(changed & (truth == land)))
+            regressions = int(np.count_nonzero(
+                changed & (truth != land)))
+            if (fixes <= 0 or fixes - 3 * regressions <= 0
+                    or regressions * 10 > fixes):
+                rejected["redundant"] += 1
+                continue
+            if not coast_shapes.locally_safe(
+                    target_array, current_sign, ellipse, margin=64):
+                rejected["unsafe"] += 1
+                continue
+            current_sign[ys, xs] = land
+            selected.append(ellipse)
+            info = (ellipse, land, math.sqrt(ellipse[5] / det),
+                    math.sqrt(ellipse[3] / det), det)
+            (selected_land if land else selected_water).append(info)
+        del current_sign
 
     field = _compose_field(base_field, width, height, selected)
     sign_error = _sign_error(field, target_array)
@@ -282,6 +341,8 @@ def refine(base, target, candidates, *, residual_terms, ranking="exact"):
         "selected_water": water_count,
         "counts": {"land": land_count, "water": water_count},
         "budget": budget,
+        "passage_budget": int(passage_allowance),
+        "passages": passage_stats,
         "rejected": rejected,
     }
     return {
@@ -299,18 +360,22 @@ def refine(base, target, candidates, *, residual_terms, ranking="exact"):
 
 
 def fit_hybrid(sdf, *, fit_width=4096, base_terms=11500,
-               residual_terms=2500, iterations=20, ranking="exact"):
+               residual_terms=2500, iterations=20, ranking="exact",
+               passage_budget=None):
     """Fit a strided base model then apply hybrid ellipse refinements."""
     ranking = _validate_ranking(ranking)
     base_budget = _validate_budget(base_terms, "base_terms")
     residual_budget = _validate_budget(residual_terms, "residual_terms")
     if base_budget + residual_budget >= 20000:
         raise ValueError("base_terms plus residual_terms must be below 20000")
+    _resolve_passage_budget(residual_budget, passage_budget)
     base = multires.fit_base(
         sdf, fit_width=fit_width, terms=base_budget, iterations=iterations)
     array = np.asarray(sdf)
     target = array > 0
-    fitted = base["field"] > 0.0
-    candidates = coast_shapes.candidates(target, fitted)
+    if residual_budget == 0:
+        candidates = []
+    else:
+        candidates = coast_shapes.candidates(target, base["field"] > 0.0)
     return refine(base, target, candidates, residual_terms=residual_budget,
-                  ranking=ranking)
+                  ranking=ranking, passage_budget=passage_budget)

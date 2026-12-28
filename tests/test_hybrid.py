@@ -11,6 +11,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import coast_shapes  # noqa: E402
 import fit_earth  # noqa: E402
+import generalize  # noqa: E402
 import hybrid  # noqa: E402
 
 
@@ -62,6 +63,39 @@ def composed_expected(base_field, ellipses):
                 expected[ys, xs] = np.minimum(
                     expected[ys, xs], (q - 1.0).astype(np.float32))
     return expected
+
+
+def broken_strait_masks():
+    shape = (96, 160)
+    target = np.ones(shape, dtype=bool)
+    target[24:72, 12:56] = False
+    target[24:72, 104:148] = False
+    target[44:52, 56:104] = False
+    fitted = target.copy()
+    fitted[44:52, 76:84] = True
+    field = np.where(fitted, 0.5, -0.5).astype(np.float32)
+    return make_base(field, digest="strait-base"), target, fitted
+
+
+def isthmus_masks():
+    shape = (112, 176)
+    target = np.ones(shape, dtype=bool)
+    target[30:82, 10:40] = False
+    target[30:82, 136:166] = False
+    target[40:72, 40:136] = False
+    target[40:62, 84:88] = True
+    fitted = target.copy()
+    gap = np.zeros(shape, dtype=bool)
+    gap[40:72, 72:100] = True
+    gap[40:62, 84:88] = False
+    fitted[gap] = True
+    field = np.where(fitted, 0.5, -0.5).astype(np.float32)
+    return make_base(field, digest="isthmus-base"), target, fitted
+
+
+def passage_ellipses_of(model):
+    return [ellipse for ellipse in model["ellipses"]
+            if ellipse[0] is False]
 
 
 class HybridTests(unittest.TestCase):
@@ -318,6 +352,228 @@ class HybridTests(unittest.TestCase):
             ranking="exact")
         self.assertEqual(len(tied["ellipses"]), 1)
         self.assertEqual(tied["ellipses"][0], tie_manual[0]["ellipse"])
+
+    def test_passage_planning_restores_broken_strait_and_accounts(self):
+        base, target, _ = broken_strait_masks()
+        base_field_before = base["field"].copy()
+        target_before = target.copy()
+        model = hybrid.refine(
+            base, target, [], residual_terms=20, ranking="exact")
+        np.testing.assert_array_equal(base["field"], base_field_before)
+        np.testing.assert_array_equal(target, target_before)
+        passages_stats = model["selection"]["passages"]
+        self.assertEqual(passages_stats["budget"], 4)
+        self.assertEqual(passages_stats["detected_gaps"], 1)
+        self.assertEqual(passages_stats["eligible_gaps"], 1)
+        self.assertEqual(passages_stats["connected_paths"], 1)
+        self.assertEqual(passages_stats["paths"], 1)
+        self.assertEqual(passages_stats["successful_paths"], 1)
+        self.assertEqual(passages_stats["terms"], 2)
+        self.assertEqual(passages_stats["spent_terms"], 2)
+        self.assertEqual(passages_stats["budget_skips"], 0)
+        self.assertEqual(model["selection"]["passage_budget"], 4)
+        self.assertEqual(model["selection"]["selected"],
+                         len(model["ellipses"]))
+        self.assertEqual(model["selection"]["water"], 2)
+        self.assertEqual(model["selection"]["land"], 0)
+        self.assertEqual(model["selection"]["counts"],
+                         {"land": 0, "water": 2})
+        self.assertEqual(len(model["ellipses"]), 2)
+        self.assertEqual(model["count"], len(model["fine_terms"]) + 2)
+        for ellipse in model["ellipses"]:
+            self.assertIs(ellipse[0], False)
+            ys, xs, _ = coast_shapes.support(
+                target.shape, ellipse, 1.0)
+            self.assertFalse(np.any(target[ys, xs]))
+        expected = composed_expected(base["field"], model["ellipses"])
+        np.testing.assert_array_equal(model["field"], expected)
+        before = base["field"] > 0.0
+        before_labels, _ = generalize.periodic_labels(~before, 4)
+        after_labels, _ = generalize.periodic_labels(
+            ~(model["field"] > 0.0), 4)
+        self.assertNotEqual(before_labels[30, 30],
+                            before_labels[30, 130])
+        self.assertEqual(after_labels[30, 30], after_labels[30, 130])
+        self.assertLess(model["sign_error"],
+                        float(np.mean(before != target)))
+        repeat = hybrid.refine(
+            base, target, [], residual_terms=20, ranking="exact")
+        self.assertEqual(repeat["digest"], model["digest"])
+        self.assertEqual(repeat["ellipses"], model["ellipses"])
+        self.assertEqual(repeat["selection"], model["selection"])
+        np.testing.assert_array_equal(repeat["field"], model["field"])
+        self.assertEqual(
+            model["digest"],
+            hybrid._hybrid_digest(
+                base, base["width"], base["height"], base["fine_terms"],
+                base["coarse_terms"], model["ellipses"]))
+        json.dumps(model["selection"], sort_keys=True)
+
+    def test_passage_planning_does_not_cut_true_isthmus(self):
+        base, target, _ = isthmus_masks()
+        model = hybrid.refine(
+            base, target, [], residual_terms=30, ranking="exact")
+        passages_stats = model["selection"]["passages"]
+        self.assertEqual(passages_stats["connected_paths"], 1)
+        self.assertGreater(passages_stats["terms"], 0)
+        self.assertEqual(passages_stats["terms"],
+                         len(model["ellipses"]))
+        for ellipse in model["ellipses"]:
+            ys, xs, _ = coast_shapes.support(
+                target.shape, ellipse, 1.0)
+            self.assertFalse(np.any(target[ys, xs]))
+        self.assertTrue(np.all(model["field"][40:62, 84:88] > 0.0))
+        post = model["field"] > 0.0
+        labels, _ = generalize.periodic_labels(~post, 4)
+        self.assertEqual(labels[50, 25], labels[50, 150])
+        expected = composed_expected(base["field"], model["ellipses"])
+        np.testing.assert_array_equal(model["field"], expected)
+
+    def test_passage_planning_conflicts_with_competing_land_ellipse(self):
+        base, target, _ = broken_strait_masks()
+        base["field"][36:44, 76:88] = -0.5
+        base["digest"] = "competing-land-base"
+        control = hybrid.refine(
+            base, target, [], residual_terms=20, ranking="exact")
+        passage_terms = control["selection"]["passages"]["terms"]
+        self.assertGreater(passage_terms, 0)
+        competing = manual_candidate(
+            (True, 82.0, 44.0, 0.04, 0.0, 0.04),
+            area=100, gain=100000, isolated=True)
+        model = hybrid.refine(
+            base, target, [competing], residual_terms=20, ranking="exact")
+        self.assertGreaterEqual(model["selection"]["rejected"]["conflict"], 1)
+        self.assertEqual(model["selection"]["land"], 0)
+        self.assertEqual(model["selection"]["water"], passage_terms)
+        self.assertNotIn(competing["ellipse"], model["ellipses"])
+        self.assertEqual(
+            model["selection"]["passages"]["terms"], passage_terms)
+        self.assertEqual(len(model["ellipses"]), passage_terms)
+        np.testing.assert_array_equal(
+            model["field"],
+            composed_expected(base["field"], model["ellipses"]))
+
+    def test_passage_budgets_zero_tight_ablation_and_unused_capacity(self):
+        base, target, _ = broken_strait_masks()
+        for bad_budget in (-1, 1.5, True, "2"):
+            with self.assertRaises(ValueError):
+                hybrid.refine(
+                    base, target, [], residual_terms=5,
+                    passage_budget=bad_budget)
+        with self.assertRaises(ValueError):
+            hybrid.refine(
+                base, target, [], residual_terms=5, passage_budget=6)
+
+        tight = hybrid.refine(
+            base, target, [], residual_terms=2, passage_budget=1)
+        self.assertEqual(tight["ellipses"], [])
+        self.assertEqual(tight["selection"]["passages"]["budget"], 1)
+        self.assertEqual(tight["selection"]["passages"]["terms"], 0)
+        self.assertEqual(tight["selection"]["passages"]["budget_skips"], 1)
+        self.assertEqual(tight["selection"]["selected"], 0)
+        np.testing.assert_array_equal(
+            tight["field"], np.clip(base["field"], -1.0, 1.0))
+        exact = hybrid.refine(
+            base, target, [], residual_terms=2, passage_budget=2)
+        self.assertEqual(exact["selection"]["passages"]["terms"], 2)
+        self.assertEqual(exact["selection"]["passages"]["connected_paths"], 1)
+        default = hybrid.refine(
+            base, target, [], residual_terms=10)
+        self.assertEqual(default["selection"]["passage_budget"], 2)
+        self.assertEqual(default["selection"]["passages"]["budget"], 2)
+        self.assertEqual(default["selection"]["passages"]["connected_paths"], 1)
+
+        with mock.patch.object(
+                hybrid.passages, "plan_passages",
+                side_effect=AssertionError("passages should be disabled")):
+            ablated = hybrid.refine(
+                base, target, [], residual_terms=20, passage_budget=0)
+        self.assertEqual(ablated["ellipses"], [])
+        self.assertEqual(ablated["selection"]["passage_budget"], 0)
+        self.assertEqual(ablated["selection"]["passages"]["budget"], 0)
+        self.assertEqual(ablated["selection"]["passages"]["terms"], 0)
+        self.assertEqual(ablated["selection"]["passages"]["connected_paths"], 0)
+
+        with mock.patch.object(
+                hybrid.passages, "plan_passages",
+                side_effect=AssertionError("passages should be skipped")), \
+                mock.patch.object(
+                    hybrid, "_rank_candidates",
+                    side_effect=AssertionError("ranking should be skipped")):
+            zero = hybrid.refine(
+                base, target,
+                [manual_candidate((True, 5.0, 5.0, 0.2, 0.0, 0.2))],
+                residual_terms=0)
+        self.assertEqual(zero["ellipses"], [])
+        self.assertEqual(zero["selection"]["selected"], 0)
+        self.assertEqual(zero["selection"]["passage_budget"], 0)
+        self.assertEqual(zero["selection"]["passages"]["budget"], 0)
+        self.assertEqual(zero["selection"]["passages"]["terms"], 0)
+        self.assertEqual(zero["selection"]["rejected"],
+                         {"conflict": 0, "redundant": 0, "unsafe": 0})
+        np.testing.assert_array_equal(
+            zero["field"], np.clip(base["field"], -1.0, 1.0))
+
+        accounting_field = base["field"].copy()
+        hole_candidates = []
+        for y in range(4, 28, 3):
+            for x in range(5, 155, 6):
+                if not (target[y, x] and target[y + 1, x + 1]):
+                    continue
+                accounting_field[y:y + 2, x:x + 2] = -0.5
+                hole_candidates.append(manual_candidate(
+                    (True, x + 0.5, y + 0.5, 1.0, 0.0, 1.0),
+                    area=4, gain=10, isolated=True))
+                if len(hole_candidates) >= 40:
+                    break
+            if len(hole_candidates) >= 40:
+                break
+        self.assertEqual(len(hole_candidates), 40)
+        accounting_base = make_base(
+            accounting_field, digest="accounting-base")
+        model = hybrid.refine(
+            accounting_base, target, hole_candidates, residual_terms=30)
+        self.assertEqual(model["selection"]["selected"], 30)
+        self.assertEqual(model["selection"]["passages"]["budget"], 6)
+        self.assertEqual(model["selection"]["passages"]["terms"], 2)
+        self.assertEqual(model["selection"]["water"], 2)
+        self.assertEqual(model["selection"]["land"], 28)
+        self.assertEqual(model["count"], 30)
+        ablated = hybrid.refine(
+            accounting_base, target, hole_candidates, residual_terms=30,
+            passage_budget=0)
+        self.assertEqual(ablated["selection"]["selected"], 30)
+        self.assertEqual(ablated["selection"]["land"], 30)
+        self.assertEqual(ablated["selection"]["water"], 0)
+
+    def test_zero_residual_fit_skips_candidate_generation(self):
+        width = 64
+        height = width // 2
+        y, x = np.mgrid[0:height, 0:width]
+        u = (x + 0.5) / width
+        v = (y + 0.5) / height
+        sdf = (np.sin(u * 4.0 * np.pi)
+               + np.cos(v * 2.0 * np.pi) - 0.15).astype(np.float32)
+        with mock.patch.object(
+                hybrid.coast_shapes, "candidates") as candidates_spy, \
+                mock.patch.object(
+                    hybrid.passages, "plan_passages") as passages_spy:
+            model = hybrid.fit_hybrid(
+                sdf, fit_width=32, base_terms=544, residual_terms=0,
+                iterations=1, ranking="mlp")
+        candidates_spy.assert_not_called()
+        passages_spy.assert_not_called()
+        self.assertEqual(model["ellipses"], [])
+        self.assertEqual(model["count"], len(model["fine_terms"]))
+        self.assertEqual(model["selection"]["selected"], 0)
+        self.assertEqual(model["selection"]["passage_budget"], 0)
+        self.assertEqual(model["selection"]["passages"]["terms"], 0)
+        self.assertEqual(model["selection"]["effective_ranking"], "exact")
+        self.assertIs(model["selection"]["fallback"], True)
+        with self.assertRaises(ValueError):
+            hybrid.fit_hybrid(
+                np.zeros((16, 32), dtype=np.float32), fit_width=32,
+                base_terms=544, residual_terms=10, passage_budget=11)
 
     def test_tiny_fit_hybrid_end_to_end_and_input_unchanged(self):
         width = 64
