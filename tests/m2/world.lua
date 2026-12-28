@@ -16,6 +16,11 @@ script.on_init(function()
   emit("engine", script.active_mods.base)
   emit("package", script.active_mods["f-earth"])
   emit("expansion", script.active_mods["space-age"] or "off")
+  local atlas = script.active_mods["f-earth"] == "0.3.0"
+  if atlas then
+    local active = s.calculate_tile_properties({"fe_atlas_active"},{{0,0}})
+    assert(active.fe_atlas_active[1] == (p.elevation and 0 or 1))
+  end
   if p.elevation then
     assert(p.fe_earth_exempt == "1")
     assert(p.starting_resources_lake_mask == "fe_original_lake_mask")
@@ -38,6 +43,10 @@ script.on_init(function()
         local other = game.planets[name].create_surface()
         local props = other.map_gen_settings.property_expression_names or {}
         assert(not props.fe_base_elevation and not props.fe_scale)
+        if atlas then
+          assert(not props.fe_atlas_on and not props.fe_ores_on and not props.fe_climate_on)
+          assert(not props.fe_ridges_on and not props.fe_rivers_on)
+        end
         generate(other, {0, 0}, 1)
         emit(name, other.get_tile(0, 0).name)
       end
@@ -58,6 +67,11 @@ script.on_event(defines.events.on_tick, function(event)
   end
   for _, key in ipairs({"spawn-preset", "scale", "cut-mode", "boundary-tile"}) do
     emit("startup_" .. key, settings.startup["f-earth-" .. key].value)
+  end
+  if script.active_mods["f-earth"] == "0.3.0" then
+    for _, key in ipairs({"rivers", "canals", "river-fords", "climate", "mountains", "resources"}) do
+      emit("startup_" .. key, settings.startup["f-earth-" .. key].value)
+    end
   end
   local lines, resources = {}, {}
   local before, after, joins = 0, 0, 0

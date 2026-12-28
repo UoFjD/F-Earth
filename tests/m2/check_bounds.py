@@ -121,9 +121,9 @@ def vector_version(package):
     with ZipFile(package) as archive:
         meta = json.loads(archive.read(f"{package.stem}/info.json"))
     version = meta["version"]
-    if (meta["name"] != "f-earth" or version not in ("0.2.1", "0.2.2", "0.2.3")
+    if (meta["name"] != "f-earth" or version not in ("0.2.1", "0.2.2", "0.2.3", "0.3.0")
             or package.stem != f"f-earth_{version}"):
-        raise ValueError(f"Expected a 0.2.1, 0.2.2 or 0.2.3 vector archive, got {package.name}")
+        raise ValueError(f"Expected a 0.2.1, 0.2.2, 0.2.3 or 0.3.0 vector archive, got {package.name}")
     return version
 
 

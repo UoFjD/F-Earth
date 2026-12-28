@@ -21,6 +21,11 @@ CHANGED = {"spawn-preset": "london", "scale": 1200,
            "cut-mode": "atlantic", "boundary-tile": "deepwater"}
 
 
+ATLAS_FLAGS = {"rivers": "fe_rivers_on", "canals": "fe_canals_on",
+               "river-fords": "fe_fords_on", "climate": "fe_climate_on",
+               "mountains": "fe_ridges_on", "resources": "fe_ores_on"}
+
+
 def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
@@ -33,10 +38,13 @@ def snapshot(game, cfg, mods, save, settings, version):
     if evidence.pop("loaded_version") != version:
         raise RuntimeError(f"Reload did not use F-Earth {version}")
     for key, value in settings.items():
-        if evidence.pop("startup_" + key) != str(value):
+        if evidence.pop("startup_" + key) != str(value).lower():
             raise RuntimeError(f"Startup override not active: {key}")
     # Reuse only the numeric world parameters, never the M1 geography probe.
-    for name, want in SCENARIOS["default_tasmania"]["expected"].items():
+    wanted = dict(SCENARIOS["default_tasmania"]["expected"])
+    if version == "0.3.0":
+        wanted.update(dict.fromkeys(ATLAS_FLAGS.values(), 1), fe_atlas_on=1)
+    for name, want in wanted.items():
         if not abs(float(evidence[name]) - want) < 1e-7:
             raise RuntimeError(f"Incorrect saved {name}: {evidence[name]}")
     for key in ("resources", "old_chunks", "new_chunks", "adjacent_old_new_edges"):
@@ -76,15 +84,19 @@ def verify(root, game, package, space_age, upgrade_from=None):
 
     save = case / "default.zip"
     original = digest(save)
-    control = snapshot(game, cfg, mods, save, CONTROL, expected)
+    control_settings, changed_settings = CONTROL.copy(), CHANGED.copy()
+    if expected == "0.3.0":
+        control_settings.update(dict.fromkeys(ATLAS_FLAGS, True))
+        changed_settings.update(dict.fromkeys(ATLAS_FLAGS, False))
+    control = snapshot(game, cfg, mods, save, control_settings, expected)
     if digest(save) != original:
         raise RuntimeError("Control run modified the source save")
-    changed = snapshot(game, cfg, mods, save, CHANGED, expected)
+    changed = snapshot(game, cfg, mods, save, changed_settings, expected)
     if digest(save) != original or changed != control:
         diff = sorted(k for k in control.keys() | changed.keys()
                       if control.get(k) != changed.get(k))
         raise RuntimeError(f"Save or generated data changed: {diff}")
-    result.update(control=CONTROL, changed=CHANGED, identical=True, snapshot=control)
+    result.update(control=control_settings, changed=changed_settings, identical=True, snapshot=control)
     if upgrade_from is not None:
         previous = vector_version(upgrade_from)
         if previous == expected:
