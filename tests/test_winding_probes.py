@@ -48,10 +48,50 @@ class WindingProbeTests(unittest.TestCase):
         with patch.object(winding, "probe", side_effect=fake):
             report = winding.compare(*args)
             self.assertEqual(report["mismatches"], 1)
+            self.assertEqual(report["vertex_mismatches"], 1)
+            self.assertEqual(report["edge_mismatches"], 0)
+            self.assertEqual(report["land_mismatches"], 0)
+            self.assertGreaterEqual(report["max_vertex_offset_deg"], 0.0)
             self.assertEqual(report["first"]["counts"], [1.0, 2.0])
         with patch.object(winding, "probe", return_value=np.zeros((27, 4))):
             with self.assertRaisesRegex(ValueError, "coordinates"):
                 winding.compare(*args)
+
+    def test_mismatch_stats_classify_groups_land_and_offsets(self):
+        edges = [(0.0, 0.0, 10.0, 10.0)]
+        points = np.array([[0.0, 0.0], [10.25, 10.5], [0.001, 0.002]],
+                          dtype=np.float32)
+        results = np.array([[1.0, 2.0], [1.0, -1.0], [0.0, 1.0]])
+        stats, bad = winding.mismatch_stats(edges, points, 1, results)
+        self.assertEqual(bad.tolist(), [0, 1, 2])
+        self.assertEqual(stats, {
+            "mismatches": 3,
+            "vertex_mismatches": 1,
+            "edge_mismatches": 2,
+            "land_mismatches": 2,
+            "max_vertex_offset_deg": 0.5,
+        })
+        equal = np.array([[1.0, 1.0], [-1.0, -1.0]])
+        stats, bad = winding.mismatch_stats(edges, points[:2], 1, equal)
+        self.assertEqual(len(bad), 0)
+        self.assertEqual(stats, {
+            "mismatches": 0,
+            "vertex_mismatches": 0,
+            "edge_mismatches": 0,
+            "land_mismatches": 0,
+            "max_vertex_offset_deg": 0.0,
+        })
+
+    def test_mismatch_vertex_distance_wraps_at_the_dateline(self):
+        edges = [(-180.0, 0.0, -179.0, 1.0)]
+        seam = float(np.float32(179.999))
+        points = np.array([[seam, 0.0]], dtype=np.float32)
+        stats, bad = winding.mismatch_stats(
+            edges, points, 1, np.array([[1.0, -1.0]]))
+        self.assertEqual(bad.tolist(), [0])
+        self.assertEqual(stats["land_mismatches"], 1)
+        self.assertAlmostEqual(stats["max_vertex_offset_deg"], 180.0 - seam,
+                               places=7)
 
     def test_atlas_compare_uses_rebased_reference_and_atlas_probe(self):
         edges = [(51.625, 21.25, 52.125, 22.25),
@@ -75,6 +115,7 @@ class WindingProbeTests(unittest.TestCase):
                     None, candidate, canonical, canonical, edges,
                     baseline_package=base)
             self.assertEqual(report["mismatches"], 0)
+            self.assertEqual(report["max_vertex_offset_deg"], 0.0)
             self.assertTrue(seen and all(seen))
 
     def test_atlas_rejects_noncanonical_baseline_and_mixed_families(self):

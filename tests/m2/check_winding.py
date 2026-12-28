@@ -8,6 +8,7 @@ import tempfile
 from zipfile import ZipFile
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[1] / "tools")]
@@ -124,6 +125,32 @@ end)
                                 for k in ("qa_x", "qa_y", "qa_a", "qa_b")])
 
 
+def mismatch_stats(edges, points, corner_count, results):
+    bad = np.flatnonzero(results[:, 0] != results[:, 1])
+    vertex_mismatches = int(np.count_nonzero(bad < corner_count))
+    land_mismatches = int(np.count_nonzero(
+        (results[:, 0] > 0) != (results[:, 1] > 0)))
+    max_offset = 0.0
+    if len(bad):
+        vertices = np.asarray(
+            [(float(edge[0]), float(edge[1])) for edge in edges]
+            + [(float(edge[2]), float(edge[3])) for edge in edges],
+            dtype=np.float64).reshape(-1, 2)
+        if len(vertices):
+            wrapped = np.vstack((vertices + [-360.0, 0.0], vertices,
+                                 vertices + [360.0, 0.0]))
+            sampled = np.asarray(points, dtype=np.float32).astype(np.float64)[bad]
+            distances, _ = cKDTree(wrapped).query(sampled, p=np.inf)
+            max_offset = float(distances.max())
+    return {
+        "mismatches": int(len(bad)),
+        "vertex_mismatches": vertex_mismatches,
+        "edge_mismatches": int(len(bad) - vertex_mismatches),
+        "land_mismatches": land_mismatches,
+        "max_vertex_offset_deg": max_offset,
+    }, bad
+
+
 def compare(game, package, reference, candidate, edges, *, baseline_package=None):
     atlas = archive_family(baseline_package, package)
     canonical = (fast_winding.winding_expression(edges, rebase=True)
@@ -141,9 +168,9 @@ def compare(game, package, reference, candidate, edges, *, baseline_package=None
         results[indices] = row[:, 2:]
     if not np.isfinite(results).all() or np.unique(results[:, 0]).size < 2:
         raise ValueError("Missing or degenerate winding samples")
-    bad = np.flatnonzero(results[:, 0] != results[:, 1])
+    stats, bad = mismatch_stats(edges, points, len(corners), results)
     return dict(edges=len(edges), vertex_samples=len(corners),
-                edge_samples=len(interior), mismatches=len(bad),
+                edge_samples=len(interior), **stats,
                 first=None if not len(bad) else dict(xy=points[bad[0]].tolist(),
                                                      counts=results[bad[0]].tolist()))
 
