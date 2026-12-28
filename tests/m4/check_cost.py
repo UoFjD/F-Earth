@@ -18,8 +18,6 @@ AFFECTS = {
     "mountains": {"Cliff"}, "resources": {"Entity"},
     "climate": {"Tile", "Entity"},
 }
-SETTINGS = {"boundary-tile", "cut-mode", "custom-cut-lon", "lat-north", "lat-south",
-            "scale", "spawn-assist", "spawn-lat", "spawn-lon", "spawn-preset"}
 
 
 def measure(folder, game, package, remove=None):
@@ -30,9 +28,10 @@ def measure(folder, game, package, remove=None):
     output = run_factorio(game, config, mods, [
         "--no-crash-handler", "--verbose", "--create", case / "world.zip", "--map-gen-seed", 42], name)
     info = parse_markers(output, name)
-    if info["version"] != ATLAS_VERSION or info["seed"] != "42" or float(info["scale"]) != 450:
+    if (info["version"] != ATLAS_VERSION or info["seed"] != "42"
+            or abs(float(info["scale"]) - 450) > 1e-5):
         raise RuntimeError(f"{name}: unexpected map parameters")
-    if set(info["settings"].split(",")) != SETTINGS or info["booleans"] != "spawn-assist":
+    if info.get("settings", "") != "" or info.get("booleans", "") != "":
         raise RuntimeError(f"{name}: unexpected startup controls")
     return info, programs(output)
 

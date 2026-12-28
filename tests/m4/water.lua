@@ -30,9 +30,12 @@ script.on_event(defines.events.on_tick, function(event)
   if not w then return end
   local s = game.surfaces.nauvis
   local props = s.map_gen_settings.property_expression_names
-  assert(tonumber(props.fe_scale) == w.scale and s.map_gen_settings.seed == w.seed)
+  local values = s.calculate_tile_properties(
+    {"fe_scale", "fe_lon0", "fe_lat0"}, {{0, 0}})
+  local scale, lon0, lat0 = values.fe_scale[1], values.fe_lon0[1], values.fe_lat0[1]
+  assert(math.abs(scale-w.scale)<1e-5 and s.map_gen_settings.seed == w.seed)
   assert(props.fe_atlas_active=="fe_atlas_nauvis")
-  assert(math.abs(tonumber(props.fe_lon0)-147.33)<1e-5 and math.abs(tonumber(props.fe_lat0)+42.88)<1e-5)
+  assert(math.abs(lon0-147.33)<1e-5 and math.abs(lat0+42.88)<1e-5)
   for y = math.floor(w.y/32)*32, w.y+w.h-1, 32 do
     for x = math.floor(w.x/32)*32, w.x+w.w-1, 32 do
       s.request_to_generate_chunks({x,y},0)

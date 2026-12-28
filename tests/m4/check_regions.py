@@ -32,7 +32,9 @@ RIDGES = {"himalaya": (87.4167, 28), "alps": (8.9167, 46.3333),
 
 
 def probe(game, package, *, excluded=(), scale=270, seed=42, space_age=False, controls=None):
-    settings = {"f-earth-scale": float(scale)}
+    if float(scale) != int(scale) or int(scale) not in (
+            30, 90, 150, 270, 450, 600, 900, 1800, 2700, 5500):
+        raise ValueError("Unsupported map-gen scale")
     regions = [(key, lon, lat, None) for key, (lon, lat) in (CLIMATE | RIDGES).items()]
     for ore, coords in DEPOSITS.items():
         regions.extend((f"{ore}-{i}", x, y, ore) for i, (x, y) in enumerate(coords))
@@ -44,17 +46,20 @@ def probe(game, package, *, excluded=(), scale=270, seed=42, space_age=False, co
         sites.append(f'{{key="{key}",x={x},y={y}{kind}}}')
     with tempfile.TemporaryDirectory(prefix="fe-atlas-regions-") as tmp:
         folder, config, mods = prepare_case(
-            Path(tmp), "regions", game, package, settings, HERE / "regions.lua")
+            Path(tmp), "regions", game, package, {}, HERE / "regions.lua")
         if space_age:
             enable_space_age(mods)
         omit(mods, excluded)
         text = ("return {regions={" + ",".join(sites) + f"}},seed={seed},scale={scale}}}\n")
         (mods / "fe-probe_0.1.0/regions_input.lua").write_text(text)
-        arguments = ["--no-crash-handler", "--create", folder / "world.zip", "--map-gen-seed", seed]
+        map_gen = {"property_expression_names": {
+            "fe_02_scale": "fe_scale_" + str(int(scale))}}
         if controls:
-            gen = folder / "controls.json"
-            gen.write_text(json.dumps({"autoplace_controls": controls}))
-            arguments.extend(["--map-gen-settings", gen])
+            map_gen["autoplace_controls"] = controls
+        gen = folder / "map-gen-settings.json"
+        gen.write_text(json.dumps(map_gen))
+        arguments = ["--no-crash-handler", "--create", folder / "world.zip",
+                     "--map-gen-seed", seed, "--map-gen-settings", gen]
         run_factorio(game, config, mods, arguments, "regions")
         out = folder / "script-output"
         report = json.loads((out / "regions.json").read_text())

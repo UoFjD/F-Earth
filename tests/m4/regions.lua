@@ -56,8 +56,11 @@ end
 script.on_init(function()
   local s = game.surfaces.nauvis
   local p = s.map_gen_settings.property_expression_names
-  assert(tonumber(p.fe_scale)==input.scale and s.map_gen_settings.seed==input.seed)
-  assert(math.abs(tonumber(p.fe_lon0)-147.33)<1e-5 and math.abs(tonumber(p.fe_lat0)+42.88)<1e-5)
+  local w = s.calculate_tile_properties(
+    {"fe_scale", "fe_lon0", "fe_lat0"}, {{0, 0}})
+  local scale, lon0, lat0 = w.fe_scale[1], w.fe_lon0[1], w.fe_lat0[1]
+  assert(math.abs(scale-input.scale)<1e-5 and s.map_gen_settings.seed==input.seed)
+  assert(math.abs(lon0-147.33)<1e-5 and math.abs(lat0+42.88)<1e-5)
   assert(p.fe_atlas_active=="fe_atlas_nauvis")
   local positions = {}
   for i,r in ipairs(input.regions) do positions[i]={r.x,r.y} end

@@ -32,7 +32,7 @@ def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, t
         raise ValueError("Waterways require an Atlas package")
     with tempfile.TemporaryDirectory(prefix="fe-atlas-check-") as tmp:
         folder, config, mods = prepare_case(
-            Path(tmp), "check", game, package, {"f-earth-scale": float(scale)}, HERE / "water.lua")
+            Path(tmp), "check", game, package, {}, HERE / "water.lua")
         omit(mods, excluded)
         if space_age:
             enable_space_age(mods)
@@ -49,8 +49,13 @@ def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, t
             items.append(f'{{key="{key}",x={x},y={y},w={width},h={height},'
                          f'scale={scale},seed={seed}{goals}}}')
         (mods/"fe-probe_0.1.0/windows.lua").write_text("return {"+",".join(items)+"}")
+        map_gen = folder/"map-gen-settings.json"
+        map_gen.write_text(json.dumps({"property_expression_names": {
+            "fe_02_scale": "fe_scale_" + str(int(scale))}}))
         save = folder/"world.zip"
-        run_factorio(game, config, mods, ["--no-crash-handler", "--create", save, "--map-gen-seed", seed], "create")
+        run_factorio(game, config, mods, [
+            "--no-crash-handler", "--create", save, "--map-gen-seed", seed,
+            "--map-gen-settings", map_gen], "create")
         run_factorio(game, config, mods,
                      ["--no-crash-handler", "--benchmark", save, "--benchmark-ticks", len(items)+12], "sample")
         results = {}
