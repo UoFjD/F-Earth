@@ -9,7 +9,7 @@ import numpy as np
 
 from check_regions import probe
 
-# Named sites are held out from the compiler. Geographic controls include a
+# Labels for observations only. Geographic controls include a
 # hot desert, a cold region and deep ocean, all without a volcanic source.
 SITES = {"etna": (14.999, 37.748), "mauna-loa": (-155.608, 19.475),
          "asama": (138.523, 36.406), "bardarbunga": (-17.516, 64.633),
@@ -30,7 +30,8 @@ def verify(game, package, ab_dir, *, build=None):
         for site, tiles in a.items():
             x, y = full["regions"][site], off["regions"][site]
             volcanic = int((tiles == 2).sum())
-            if (np.any((tiles == 3) != (b[site] == 3)) or x["temperature"] != y["temperature"]
+            if (x["water"] != y["water"] or np.any((tiles == 3) != (b[site] == 3))
+                    or x["temperature"] != y["temperature"]
                     or x["elevation"] != y["elevation"] or np.any(b[site] == 2)):
                 raise ValueError(f"{site}: water, elevation or air changed, or stray volcanic tiles")
             if site in CONTROLS:
