@@ -1,4 +1,3 @@
-import math
 from pathlib import Path
 import sys
 import unittest
@@ -42,7 +41,6 @@ class FastWindingTests(unittest.TestCase):
             (0.0, 0.0, 2.0, 1.0, 2.0)])
 
     def test_single_edges_orientations_literals_and_compact_format(self):
-        up = vector_coast.winding_expression([(0.0, 0.0, 2.0, 1.0)])
         fast_up = fast_winding.winding_expression([(0.0, 0.0, 2.0, 1.0)])
         self.assertEqual(fast_up, (
             "if((fe_lat0 - fe_ymin / fe_scale >= (-0.1)) * "
@@ -92,6 +90,39 @@ class FastWindingTests(unittest.TestCase):
         self.assertNotIn("max(", fast)
         self.assertNotIn("min(", fast)
         self.assertEqual(fast.count("u<"), 2)
+
+        mixed = [(0.0, 0.0, 0.0, 1.0), (0.0, 1.0, 2.0, 2.0),
+                 (2.0, 2.0, 3.0, 3.0)]
+        fast = fast_winding.winding_expression(mixed)
+        self.assertEqual(fast.count("if("), 1)
+        self.assertIn("u<min(max(", fast)
+        self.assertIn("((v>=0)-(v>=3))", fast)
+        for u, v in ((0.1, 0.25), (1.0, 1.5), (2.5, 2.5), (3.2, 2.9)):
+            self.assertEqual(evaluate(fast, u, v), legacy(mixed, u, v))
+
+        split = [(0.0, 0.0, 0.0, 1.0), (0.0, 1.0, 2.0, 2.0),
+                 (2.0, 2.0, 3.5, 3.0)]
+        fast = fast_winding.winding_expression(split)
+        self.assertEqual(fast.count("u<"), 2)
+        self.assertNotIn("u<min(max(", fast)
+        for u, v in ((0.1, 0.25), (1.0, 1.5), (2.5, 2.5), (3.2, 2.9)):
+            self.assertEqual(evaluate(fast, u, v), legacy(split, u, v))
+
+        mixed_down = [(3.0, 3.0, 2.0, 2.0), (2.0, 2.0, 0.0, 1.0),
+                      (0.0, 1.0, 0.0, 0.0)]
+        fast = fast_winding.winding_expression(mixed_down)
+        self.assertEqual(fast.count("if("), 1)
+        self.assertIn("u<min(max(", fast)
+        self.assertIn("((v>=3)-(v>=0))", fast)
+        for u, v in ((0.1, 0.25), (1.0, 1.5), (2.5, 2.5), (3.2, 2.9)):
+            self.assertEqual(evaluate(fast, u, v), legacy(mixed_down, u, v))
+
+        paired = [(2.0, 0.0, 2.0, 1.0), (0.0, 1.0, 0.0, 0.0)]
+        fast = fast_winding.winding_expression(paired)
+        self.assertEqual(fast.count("((v>="), 1)
+        self.assertIn("*((u<", fast)
+        for u, v in ((0.5, 0.5), (1.0, 0.5), (2.5, 1.25)):
+            self.assertEqual(evaluate(fast, u, v), legacy(paired, u, v))
 
     def test_disconnected_edges_bins_cross_band_overhang_and_guards(self):
         disconnected = [
@@ -152,15 +183,15 @@ class FastWindingTests(unittest.TestCase):
         self.assertIn("((v>=0)-(v>=0))", fast)
 
         edges, x, y = [], 0.0, 0.0
-        for slope in range(1, 66):
+        for slope in range(1, 18):
             y1 = y + 0.001
             x1 = x + slope * 0.001
             edges.append((x, y, x1, y1))
             x, y = x1, y1
-        with mock.patch.object(fast_winding, "_join_ok", return_value=True):
+        with mock.patch.object(fast_winding, "_append_op", return_value="max"):
             fast = fast_winding.winding_expression(edges)
         self.assertEqual(fast.count("u<"), 2)
-        self.assertEqual(fast.count("max("), 63)
+        self.assertEqual(fast.count("max("), 15)
 
     def test_empty_invalid_fail_closed_and_determinism(self):
         self.assertEqual(fast_winding.winding_expression([]), "0")

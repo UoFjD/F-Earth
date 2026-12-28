@@ -146,7 +146,6 @@ def _iter_winding_edges(edges):
     except TypeError as exc:
         raise ValueError(
             "edges must be an iterable of four-tuples") from exc
-    validated = []
     for edge in edge_list:
         if isinstance(edge, (str, bytes)):
             raise ValueError("each edge must contain four coordinates")
@@ -172,8 +171,7 @@ def _iter_winding_edges(edges):
             raise ValueError("edge slope must be finite") from exc
         if not math.isfinite(slope):
             raise ValueError("edge slope must be finite")
-        validated.append((x0, y0, x1, y1, slope))
-    return iter(validated)
+        yield x0, y0, x1, y1, slope
 
 
 def winding_expression(edges):

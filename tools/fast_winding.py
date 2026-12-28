@@ -3,47 +3,54 @@ from __future__ import annotations
 
 from collections import namedtuple
 import math
+import struct
 
 import numpy as np
 
 import emit_earth
 import vector_coast
 
+_F32 = struct.Struct("f")
 _Line = namedtuple("_Line", "x y slope low high")
+_MAX_GROUP = 16
 
 
 def _f32(value):
-    with np.errstate(over="ignore", invalid="ignore"):
-        return float(np.float32(value))
+    try:
+        return _F32.unpack(_F32.pack(value))[0]
+    except (OverflowError, struct.error):
+        return math.copysign(math.inf, value) if value else 0.0
 
 
 def _norm(value, places):
-    text = f"{0.0 if value == 0.0 else value:.{places}f}"
-    with np.errstate(over="ignore", invalid="ignore"):
-        rounded = np.float32(text)
-    if not bool(np.isfinite(rounded)):
+    if not math.isfinite(value):
         raise ValueError("normalized literal must be finite")
-    return float(rounded)
+    try:
+        rounded = _f32(float(f"{0.0 if value == 0.0 else value:.{places}f}"))
+    except (OverflowError, ValueError) as exc:
+        raise ValueError("normalized literal must be finite") from exc
+    if not math.isfinite(rounded):
+        raise ValueError("normalized literal must be finite")
+    return rounded
 
 
 def _fmt(value):
-    rounded = np.float32(value)
-    if not bool(np.isfinite(rounded)):
+    if not math.isfinite(value):
         raise ValueError("normalized literal must be finite")
-    text = np.format_float_positional(rounded, unique=True, trim="-")
+    text = np.format_float_positional(np.float32(value), unique=True, trim="-")
     if text == "-0":
         text = "0"
     return f"({text})" if text.startswith("-") else text
 
 
 def _next32(value):
-    return float(np.nextafter(np.float32(value), np.float32(np.inf),
-                              dtype=np.float32))
+    return float(np.nextafter(
+        np.float32(value), np.float32(np.inf), dtype=np.float32))
 
 
 def _prev32(value):
-    return float(np.nextafter(np.float32(value), np.float32(-np.inf),
-                              dtype=np.float32))
+    return float(np.nextafter(
+        np.float32(value), np.float32(-np.inf), dtype=np.float32))
 
 
 def _make_line(x0, y0, y1, slope):
@@ -67,30 +74,37 @@ def _runs(edges):
         yield current, direction
 
 
-def _eval_line(line, y):
+def _bounds(line, y):
     product = _f32(y - line.y) * line.slope
-    return (_f32(line.x + _f32(product)), _f32(line.x + product))
-
-
-def _separated(left, right, low, high):
-    a = _eval_line(left, low) + _eval_line(left, high)
-    b = _eval_line(right, low) + _eval_line(right, high)
-    return max(a) <= min(b)
+    split = _f32(line.x + _f32(product))
+    total = line.x + product
+    fused = _f32(total)
+    down = _f32(math.nextafter(total, -math.inf))
+    up = _f32(math.nextafter(total, math.inf))
+    return min(split, fused, down), max(split, fused, up)
 
 
 def _prove_le(left, right, low, high, splits=64):
-    """Prove rounded left<=right on f32 [low,high], or reject conservatively.
+    """Prove rounded left<=right on f32 [low,high]; reject unsafe/uncertain.
 
-    Rounded lines are monotone, so endpoint values bound each interval; both
-    evaluation orders are considered. Ambiguous intervals bisect until the
-    64-split budget is exhausted, then the merge is refused.
+    Both split and fused bounds are checked at both endpoints; endpoint
+    failure rejects immediately, otherwise intervals split until separated or
+    the conservative 64-split budget is exhausted (fallback: do not merge).
     """
     if low > high:
         return True
-    stack, used = [(low, high)], 0
+    fa, fb = _bounds(left, low), _bounds(right, low)
+    if fa[1] > fb[0]:
+        return False
+    if low == high:
+        return True
+    ga, gb = _bounds(left, high), _bounds(right, high)
+    if ga[1] > gb[0]:
+        return False
+    stack, used = [(low, high, fa, fb, ga, gb)], 0
     while stack:
-        first, last = stack.pop()
-        if _separated(left, right, first, last):
+        first, last, fa, fb, ga, gb = stack.pop()
+        if max(fa[1], ga[1]) <= min(fb[0], gb[0]):
             continue
         if first >= last or used >= splits:
             return False
@@ -101,44 +115,59 @@ def _prove_le(left, right, low, high, splits=64):
             middle = first
         if middle >= last:
             return False
-        used += 1
+        if middle == first:
+            ma, mb = fa, fb
+        else:
+            ma, mb = _bounds(left, middle), _bounds(right, middle)
+            if ma[1] > mb[0]:
+                return False
         after = _next32(middle)
-        if after <= last:
-            stack.append((after, last))
-        stack.append((first, middle))
+        if after == last:
+            aa, ab = ga, gb
+        else:
+            aa, ab = _bounds(left, after), _bounds(right, after)
+            if aa[1] > ab[0]:
+                return False
+        used += 1
+        stack.append((after, last, aa, ab, ga, gb))
+        stack.append((first, middle, fa, fb, ma, mb))
     return True
 
 
-def _join_ok(left, right, join, direction, run_low, run_high):
-    before, after = _prev32(join), _prev32(run_high)
-    if direction > 0:
-        return (_prove_le(right, left, run_low, before)
-                and _prove_le(left, right, join, after))
-    return (_prove_le(left, right, run_low, before)
-            and _prove_le(right, left, join, after))
+def _append_op(group, line, run_high):
+    """Return max/min merge op if left-associated E stays exact, else None.
+
+    Induction: E follows each earlier line L on L's [low,high) interval and
+    equals the last line p on the remaining tail. Appending q needs q<=L
+    (or >= for min) on every L interval and p<=q (or p>=q) on q's remaining
+    tail, so the checks suffice even across mixed max/min turns.
+    """
+    prev = group[-1]
+    if (prev.slope == line.slope or prev.low == prev.high
+            or line.low == line.high or prev.high != line.low):
+        return None
+    increasing = line.slope > prev.slope
+    for earlier in group:
+        low, high = earlier.low, _prev32(earlier.high)
+        if increasing:
+            if not _prove_le(line, earlier, low, high):
+                return None
+        elif not _prove_le(earlier, line, low, high):
+            return None
+    low, high, operation = line.low, _prev32(run_high), (
+        "max" if increasing else "min")
+    if increasing:
+        return operation if _prove_le(prev, line, low, high) else None
+    return operation if _prove_le(line, prev, low, high) else None
 
 
 def _line_expr(line):
     return f"{_fmt(line.x)}+(v-{_fmt(line.y)})*{_fmt(line.slope)}"
 
 
-def _group_test(lines, direction):
-    expressions = [_line_expr(line) for line in lines]
-    if len(expressions) == 1:
-        return f"u<{expressions[0]}"
-    operator = "max" if direction > 0 else "min"
-    while len(expressions) > 1:
-        expressions = [
-            f"{operator}({expressions[i]},{expressions[i + 1]})"
-            if i + 1 < len(expressions) else expressions[i]
-            for i in range(0, len(expressions), 2)]
-    return f"u<{expressions[0]}"
-
-
-def _make_term(group, up, direction):
-    low = min(line.low for line in group)
-    high = max(line.high for line in group)
-    test = _group_test(group, direction)
+def _make_term(group, up, expression):
+    low, high = group[0].low, group[-1].high
+    test = f"u<{expression}"
     if up:
         gate, sign = f"((v>={_fmt(low)})-(v>={_fmt(high)}))", 1
     else:
@@ -149,52 +178,22 @@ def _make_term(group, up, direction):
 
 def _process_run(lines, up):
     ordered = lines if up else list(reversed(lines))
-    segments, current = [], []
+    run_high = ordered[-1].high
+    terms, group, expression = [], [], ""
     for line in ordered:
-        if line.low == line.high:
-            if current:
-                segments.append(current)
-                current = []
-            segments.append([line])
-        else:
-            current.append(line)
-    if current:
-        segments.append(current)
-
-    terms = []
-    for segment in segments:
-        if len(segment) == 1 and segment[0].low == segment[0].high:
-            terms.append(_make_term(segment, up, 0))
+        if not group:
+            group, expression = [line], _line_expr(line)
             continue
-        run_low, run_high = segment[0].low, segment[-1].high
-        group, direction = [], 0
-
-        def flush():
-            nonlocal group, direction
-            if group:
-                terms.append(_make_term(group, up, direction))
-            group, direction = [], 0
-
-        for line in segment:
-            if not group:
-                group, direction = [line], 0
-                continue
-            previous = group[-1]
-            if len(group) >= 64 or line.slope == previous.slope:
-                flush()
-                group = [line]
-                continue
-            next_direction = 1 if line.slope > previous.slope else -1
-            if ((direction and direction != next_direction)
-                    or previous.high != line.low
-                    or not _join_ok(previous, line, previous.high,
-                                    next_direction, run_low, run_high)):
-                flush()
-                group = [line]
-                continue
+        operation = (None if len(group) >= _MAX_GROUP
+                     else _append_op(group, line, run_high))
+        if operation is None:
+            terms.append(_make_term(group, up, expression))
+            group, expression = [line], _line_expr(line)
+        else:
+            expression = f"{operation}({expression},{_line_expr(line)})"
             group.append(line)
-            direction = next_direction
-        flush()
+    if group:
+        terms.append(_make_term(group, up, expression))
     return terms
 
 
@@ -238,8 +237,7 @@ def winding_expression(edges):
         grouped = bins[key]
         low = min(term["lo"] for term in grouped) - 0.1
         high = max(term["hi"] for term in grouped) + 0.1
-        body = emit_earth.balanced_sum(
-            [term["expr"] for term in grouped])
+        body = emit_earth.balanced_sum([term["expr"] for term in grouped])
         parts.append(
             f"if((fe_lat0 - fe_ymin / fe_scale >= {_fmt(_norm(low, 11))}) * "
             f"(fe_lat0 - fe_ymax / fe_scale <= {_fmt(_norm(high, 11))}), "
