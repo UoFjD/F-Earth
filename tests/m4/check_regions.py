@@ -2,9 +2,14 @@
 import argparse
 from hashlib import sha256
 import json
+import math
+from numbers import Real
 from pathlib import Path
+import re
 import sys
 import tempfile
+
+import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "m2"))
@@ -31,18 +36,70 @@ DISTRICTS = {"iron-ore": (-50.09592, -5.53185), "coal": (-79.04779, 39.44593),
 RIDGES = {"himalaya": (87.4167, 28), "alps": (8.9167, 46.3333),
           "andes": (-70, -31.75), "australian-alps": (147.9167, -36.5833),
           "rockies": (-114, 49.1667), "ethiopia": (37, 5.9167)}
+WINDOW_LABEL = re.compile(r"[A-Za-z0-9_-]+\Z")
+WATER_TILES = frozenset({"water", "deepwater", "water-shallow", "water-mud"})
 
 
-def probe(game, package, *, excluded=(), scale=270, seed=42, space_age=False, controls=None, ab_dir=None):
+def _validate_windows(windows):
+    if not isinstance(windows, dict) or not windows:
+        raise ValueError("windows must be a non-empty dict")
+    regions = []
+    for label, point in windows.items():
+        if not isinstance(label, str) or not WINDOW_LABEL.fullmatch(label):
+            raise ValueError(f"unsafe window label: {label!r}")
+        if not isinstance(point, (tuple, list)) or len(point) != 2:
+            raise ValueError(f"invalid coordinates for {label}")
+        lon, lat = point
+        if (isinstance(lon, bool) or isinstance(lat, bool)
+                or not isinstance(lon, Real) or not isinstance(lat, Real)
+                or not math.isfinite(lon) or not math.isfinite(lat)
+                or not -180 <= lon <= 180 or not -90 <= lat <= 90):
+            raise ValueError(f"invalid coordinates for {label}")
+        regions.append((label, float(lon), float(lat), None))
+    return regions
+
+
+def _read_tile_mask(path, size):
+    rows = path.read_text(encoding="utf-8").splitlines()
+    if len(rows) != size:
+        raise ValueError(f"expected {size} mask rows, got {len(rows)}")
+    mask = np.zeros((size, size), dtype=np.uint8)
+    for row_index, row in enumerate(rows):
+        tiles = row.split(",")
+        if len(tiles) != size:
+            raise ValueError(
+                f"expected {size} mask columns in row {row_index}, got {len(tiles)}")
+        for column, name in enumerate(tiles):
+            if not name or not name.strip():
+                raise ValueError(f"empty tile name at {row_index},{column}")
+            if name == "out-of-map":
+                raise ValueError(f"out-of-map tile at {row_index},{column}")
+            if name.startswith("frozen-"):
+                mask[row_index, column] = 1
+            elif name.startswith("volcanic-"):
+                mask[row_index, column] = 2
+            elif name in WATER_TILES:
+                mask[row_index, column] = 3
+    return mask
+
+
+def probe(game, package, *, excluded=(), scale=270, seed=42, space_age=False,
+          controls=None, ab_dir=None, windows=None, tile_masks=None):
     if float(scale) != int(scale) or int(scale) not in (
             30, 90, 150, 270, 450, 600, 900, 1800, 2700, 5500):
         raise ValueError("Unsupported map-gen scale")
-    regions = [(key, lon, lat, None) for key, (lon, lat) in (CLIMATE | RIDGES).items()]
-    if ab_dir:
-        regions.extend((k, x, y, None) for k, (x, y) in BIOMES.items())
-    for ore, coords in DEPOSITS.items():
-        regions.extend((f"{ore}-{i}", x, y, ore) for i, (x, y) in enumerate(coords))
-    regions.extend(("district-"+ore, x, y, ore) for ore, (x, y) in DISTRICTS.items())
+    if tile_masks is not None and (
+            not isinstance(tile_masks, dict) or tile_masks):
+        raise ValueError("tile_masks must be an empty dict")
+    if windows is not None:
+        regions = _validate_windows(windows)
+    else:
+        regions = [(key, lon, lat, None) for key, (lon, lat) in (CLIMATE | RIDGES).items()]
+        if ab_dir:
+            regions.extend((k, x, y, None) for k, (x, y) in BIOMES.items())
+        for ore, coords in DEPOSITS.items():
+            regions.extend((f"{ore}-{i}", x, y, ore) for i, (x, y) in enumerate(coords))
+        regions.extend(("district-"+ore, x, y, ore) for ore, (x, y) in DISTRICTS.items())
     sites = []
     for key, lon, lat, resource in regions:
         x, y = round(((lon+30) % 360 - 30 - 147.33)*scale), round((-42.88-lat)*scale)
@@ -80,6 +137,13 @@ def probe(game, package, *, excluded=(), scale=270, seed=42, space_age=False, co
             for key in ("ore", "tiles"):
                 path = out / key / (name + ".txt")
                 report["regions"][name][key + "_sha256"] = sha256(path.read_bytes()).hexdigest()
+        if tile_masks is not None:
+            masks = {
+                name: _read_tile_mask(out / "tiles" / (name + ".txt"),
+                                      90 if resource else 128)
+                for name, _, _, resource in regions
+            }
+            tile_masks.update(masks)
         return report
 
 
