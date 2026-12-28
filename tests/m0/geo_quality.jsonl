@@ -1,0 +1,5 @@
+{"n": 10000, "errors": 372965, "pixels": 33554432, "coastal_errors": 265523, "coastal_pixels": 714987}
+{"n": 30000, "errors": 214966, "pixels": 33554432, "coastal_errors": 196148, "coastal_pixels": 714987}
+{"n": 50000, "errors": 154407, "pixels": 33554432, "coastal_errors": 150984, "coastal_pixels": 714987}
+{"n": 100000, "errors": 105315, "pixels": 33554432, "coastal_errors": 105137, "coastal_pixels": 714987}
+{"n": 2213311, "errors": 0, "pixels": 33554432, "coastal_errors": 0, "coastal_pixels": 714987}
