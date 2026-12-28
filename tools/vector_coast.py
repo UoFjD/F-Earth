@@ -138,8 +138,7 @@ def _format_number(value, places, *, parenthesized=False):
     return text
 
 
-def winding_expression(edges):
-    """Compile edges into one balanced-sum Factorio winding expression."""
+def _iter_winding_edges(edges):
     if edges is None or isinstance(edges, (str, bytes)):
         raise ValueError("edges must be an iterable of four-tuples")
     try:
@@ -147,7 +146,7 @@ def winding_expression(edges):
     except TypeError as exc:
         raise ValueError(
             "edges must be an iterable of four-tuples") from exc
-    terms = []
+    validated = []
     for edge in edge_list:
         if isinstance(edge, (str, bytes)):
             raise ValueError("each edge must contain four coordinates")
@@ -173,6 +172,14 @@ def winding_expression(edges):
             raise ValueError("edge slope must be finite") from exc
         if not math.isfinite(slope):
             raise ValueError("edge slope must be finite")
+        validated.append((x0, y0, x1, y1, slope))
+    return iter(validated)
+
+
+def winding_expression(edges):
+    """Compile edges into one balanced-sum Factorio winding expression."""
+    terms = []
+    for x0, y0, x1, y1, slope in _iter_winding_edges(edges):
         y0_bound = _format_number(y0, 11)
         y1_bound = _format_number(y1, 11)
         x0_operand = _format_number(x0, 11, parenthesized=True)
