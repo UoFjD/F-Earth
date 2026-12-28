@@ -1,24 +1,156 @@
 {
   "changed": {
-    "boundary-tile": "deepwater",
-    "cut-mode": "atlantic",
-    "scale": 1200,
-    "spawn-preset": "london"
+    "fe_01_layout": 1.0,
+    "fe_lat0": 34.7,
+    "fe_lon0": 135.58,
+    "fe_scale": 270.0
   },
   "control": {
-    "boundary-tile": "out-of-map",
-    "cut-mode": "pacific",
-    "scale": 450,
-    "spawn-preset": "tasmania"
+    "fe_01_layout": 0.0,
+    "fe_lat0": -42.88,
+    "fe_lon0": 147.33,
+    "fe_scale": 450.0
+  },
+  "custom": {
+    "settings": {
+      "fe_01_layout": "fe_atlantic",
+      "fe_02_scale": "fe_scale_270",
+      "fe_03_region": "fe_region_east_asia",
+      "fe_05_east_asia": "fe_start_osaka"
+    },
+    "values": {
+      "fe_01_layout": 1.0,
+      "fe_lat0": 34.70000076293945,
+      "fe_lon0": 135.5800018310547,
+      "fe_scale": 270.0,
+      "fe_xmax": 11994.0,
+      "fe_xmin": -85207.0,
+      "fe_ymax": 25569.0,
+      "fe_ymin": -13581.0
+    }
   },
   "engine": "2.1.24",
   "expansion": "off",
   "identical": true,
-  "package": "0.3.1",
+  "native": {
+    "death-world": {
+      "fe_01_layout": 0.0,
+      "fe_lat0": -42.880001068115234,
+      "fe_lon0": 147.3300018310547,
+      "fe_scale": 450.0,
+      "fe_xmax": 82202.0,
+      "fe_xmin": -79799.0,
+      "fe_ymax": 7704.0,
+      "fe_ymin": -57546.0
+    },
+    "death-world-marathon": {
+      "fe_01_layout": 0.0,
+      "fe_lat0": -42.880001068115234,
+      "fe_lon0": 147.3300018310547,
+      "fe_scale": 450.0,
+      "fe_xmax": 82202.0,
+      "fe_xmin": -79799.0,
+      "fe_ymax": 7704.0,
+      "fe_ymin": -57546.0
+    },
+    "default": {
+      "fe_01_layout": 0.0,
+      "fe_lat0": -42.880001068115234,
+      "fe_lon0": 147.3300018310547,
+      "fe_scale": 450.0,
+      "fe_xmax": 82202.0,
+      "fe_xmin": -79799.0,
+      "fe_ymax": 7704.0,
+      "fe_ymin": -57546.0
+    },
+    "f-earth-atlantic": {
+      "fe_01_layout": 1.0,
+      "fe_lat0": -42.880001068115234,
+      "fe_lon0": 147.3300018310547,
+      "fe_scale": 450.0,
+      "fe_xmax": 14702.0,
+      "fe_xmin": -147299.0,
+      "fe_ymax": 7704.0,
+      "fe_ymin": -57546.0
+    },
+    "f-earth-pacific": {
+      "fe_01_layout": 0.0,
+      "fe_lat0": -42.880001068115234,
+      "fe_lon0": 147.3300018310547,
+      "fe_scale": 450.0,
+      "fe_xmax": 82202.0,
+      "fe_xmin": -79799.0,
+      "fe_ymax": 7704.0,
+      "fe_ymin": -57546.0
+    },
+    "island": {
+      "fe_01_layout": 0.0,
+      "fe_lat0": -42.880001068115234,
+      "fe_lon0": 147.3300018310547,
+      "fe_scale": 450.0,
+      "fe_xmax": 82202.0,
+      "fe_xmin": -79799.0,
+      "fe_ymax": 7704.0,
+      "fe_ymin": -57546.0
+    },
+    "lakes": {
+      "fe_01_layout": 0.0,
+      "fe_lat0": -42.880001068115234,
+      "fe_lon0": 147.3300018310547,
+      "fe_scale": 450.0,
+      "fe_xmax": 82202.0,
+      "fe_xmin": -79799.0,
+      "fe_ymax": 7704.0,
+      "fe_ymin": -57546.0
+    },
+    "marathon": {
+      "fe_01_layout": 0.0,
+      "fe_lat0": -42.880001068115234,
+      "fe_lon0": 147.3300018310547,
+      "fe_scale": 450.0,
+      "fe_xmax": 82202.0,
+      "fe_xmin": -79799.0,
+      "fe_ymax": 7704.0,
+      "fe_ymin": -57546.0
+    },
+    "rail-world": {
+      "fe_01_layout": 0.0,
+      "fe_lat0": -42.880001068115234,
+      "fe_lon0": 147.3300018310547,
+      "fe_scale": 450.0,
+      "fe_xmax": 82202.0,
+      "fe_xmin": -79799.0,
+      "fe_ymax": 7704.0,
+      "fe_ymin": -57546.0
+    },
+    "ribbon-world": {
+      "fe_01_layout": 0.0,
+      "fe_lat0": -42.880001068115234,
+      "fe_lon0": 147.3300018310547,
+      "fe_scale": 450.0,
+      "fe_xmax": 82202.0,
+      "fe_xmin": -79799.0,
+      "fe_ymax": 7704.0,
+      "fe_ymin": -57546.0
+    },
+    "rich-resources": {
+      "fe_01_layout": 0.0,
+      "fe_lat0": -42.880001068115234,
+      "fe_lon0": 147.3300018310547,
+      "fe_scale": 450.0,
+      "fe_xmax": 82202.0,
+      "fe_xmin": -79799.0,
+      "fe_ymax": 7704.0,
+      "fe_ymin": -57546.0
+    }
+  },
+  "package": "0.4.0",
   "presets": {
     "death-world": "fe_elevation_earth",
     "death-world-marathon": "fe_elevation_earth",
     "default": "fe_elevation_earth",
+    "f-earth-atlantic": "fe_elevation_earth",
+    "f-earth-pacific": "fe_elevation_earth",
     "island": "elevation_island",
     "lakes": "elevation_lakes",
     "marathon": "fe_elevation_earth",
@@ -27,20 +159,18 @@
     "rich-resources": "fe_elevation_earth"
   },
   "seed": 42,
-  "sha256": "e93964c16e76fbff11075ac822d68449c6af663b31ae62ee3088ee58c2d26727",
+  "sha256": "2a6a99f5318b1d9617649fe443e1f1483c0c85bc6e85d34b27c0395edec099aa",
   "snapshot": {
     "adjacent_old_new_edges": 12,
     "done": "1",
+    "fe_01_layout": "0",
     "fe_atlas_active": "fe_atlas_nauvis",
     "fe_base_elevation": "fe_elevation_earth",
     "fe_base_lake_mask": "fe_starting_lake_mask",
-    "fe_lat0": "-42.880000000000003",
-    "fe_lon0": "147.33000000000001",
+    "fe_lat0": "-42.880001068115234",
+    "fe_lon0": "147.33000183105469",
     "fe_oom_enabled": "1",
-    "fe_requested_scale": "450",
     "fe_scale": "450",
-    "fe_spawn_assist": "1",
-    "fe_use_oom": "1",
     "fe_xmax": "82202",
     "fe_xmin": "-79799",
     "fe_ymax": "7704",

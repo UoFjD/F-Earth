@@ -87,7 +87,7 @@
   },
   "atlas_terms": 4642,
   "coarse_terms": 544,
-  "combined_terms": 19601,
+  "combined_terms": 19900,
   "detail": {
     "accepted_pairs": 187,
     "added_edges": 235,
@@ -109,10 +109,12 @@
   },
   "digest": "f7bfff4da8cb0b0d3d4fc387f76d607a37b5a4ccafcb61318d94595de4c57e3a",
   "hook_noise_calls": 3,
+  "land_windows": 192,
   "profile": "atlas",
-  "sha256": "e93964c16e76fbff11075ac822d68449c6af663b31ae62ee3088ee58c2d26727",
+  "sha256": "2a6a99f5318b1d9617649fe443e1f1483c0c85bc6e85d34b27c0395edec099aa",
+  "start_sites": 107,
   "terms": 14407,
-  "version": "0.3.1",
-  "warp": "atlas:0.3.1",
+  "version": "0.4.0",
+  "warp": "atlas:0.4.0",
   "warp_noise_calls": 8
 }

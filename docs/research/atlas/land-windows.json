@@ -1,0 +1,69 @@
+{
+  "sha256": "2a6a99f5318b1d9617649fe443e1f1483c0c85bc6e85d34b27c0395edec099aa",
+  "origin": "tasmania",
+  "layout": "pacific",
+  "windows": 192,
+  "measurement": "Natural elevation before spawn assistance at the center, corners and edge midpoints of each window on the nearest tile.",
+  "samples": [
+    {
+      "version": "0.4.0",
+      "base": "2.1.24",
+      "seed": 42,
+      "scale": 30,
+      "points": 1728,
+      "minimum": 2.5,
+      "missed": {},
+      "requested_scale": 30
+    },
+    {
+      "version": "0.4.0",
+      "base": "2.1.24",
+      "seed": 42,
+      "scale": 450,
+      "points": 1728,
+      "minimum": 2.5,
+      "missed": {},
+      "requested_scale": 450
+    },
+    {
+      "version": "0.4.0",
+      "base": "2.1.24",
+      "seed": 42,
+      "scale": 5419.609375,
+      "points": 1728,
+      "minimum": 2.5,
+      "missed": {},
+      "requested_scale": 5500
+    },
+    {
+      "version": "0.4.0",
+      "base": "2.1.24",
+      "seed": 963,
+      "scale": 30,
+      "points": 1728,
+      "minimum": 2.5,
+      "missed": {},
+      "requested_scale": 30
+    },
+    {
+      "version": "0.4.0",
+      "base": "2.1.24",
+      "seed": 963,
+      "scale": 450,
+      "points": 1728,
+      "minimum": 2.5,
+      "missed": {},
+      "requested_scale": 450
+    },
+    {
+      "version": "0.4.0",
+      "base": "2.1.24",
+      "seed": 963,
+      "scale": 5419.609375,
+      "points": 1728,
+      "minimum": 2.5,
+      "missed": {},
+      "requested_scale": 5500
+    }
+  ]
+}

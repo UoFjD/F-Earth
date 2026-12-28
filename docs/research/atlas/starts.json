@@ -1,0 +1,141 @@
+{
+  "sha256": "2a6a99f5318b1d9617649fe443e1f1483c0c85bc6e85d34b27c0395edec099aa",
+  "catalog_sha256": "f374145a87d7d5a03398a72566dc5c5347a9ba8503764ab6e2c0b095fe17f709",
+  "engine_runs": {
+    "base": {
+      "base": "2.1.24",
+      "expansion": "off",
+      "cases": 125,
+      "fixed": 107,
+      "position_mismatches": 0,
+      "open_ocean_cases": 6,
+      "raw_report_sha256": "3eb2ebf0a4ab7c106b8e86b20d01acc7a08f88c2014bb4ff426a4cf78ac34ab7"
+    },
+    "space": {
+      "base": "2.1.25",
+      "expansion": "2.1.25",
+      "cases": 125,
+      "fixed": 107,
+      "position_mismatches": 0,
+      "open_ocean_cases": 6,
+      "raw_report_sha256": "bf4a25625bc250f6bee6c9ec839b28eb567dc534f950f5a45b14cecd4de55b3d"
+    }
+  },
+  "fixed_coordinates_tolerance_degrees": 2e-05,
+  "defaults": {
+    "site": "tasmania",
+    "scale": 450,
+    "layout": "pacific"
+  },
+  "active": {
+    "site": "osaka",
+    "scale": 270,
+    "layout": "atlantic",
+    "inactive_change": "fiji"
+  },
+  "reload": [
+    "active",
+    "all-42",
+    "region-42",
+    "land-42"
+  ],
+  "ocean_fixture": {
+    "lon": -135,
+    "lat": -25,
+    "scale": 150,
+    "dry_core_radius": 32,
+    "pond": [
+      44,
+      12
+    ],
+    "ore_radius": 150
+  },
+  "random_samples": {
+    "all": {
+      "42": "london",
+      "43": "perth",
+      "65578": "lake_winnipeg_west_shore",
+      "4294967295": "darwin"
+    },
+    "region": {
+      "42": "indus_plain",
+      "43": "mumbai",
+      "65578": "deccan_plateau",
+      "4294967295": "mumbai"
+    },
+    "land": {
+      "42": {
+        "lon": -109.35213470458984,
+        "lat": 31.977188110351562
+      },
+      "43": {
+        "lon": 95.75930786132812,
+        "lat": 69.45852661132812
+      },
+      "65578": {
+        "lon": 27.58527183532715,
+        "lat": -11.4991455078125
+      },
+      "4294967295": {
+        "lon": -118.1897201538086,
+        "lat": 68.84290313720703
+      }
+    }
+  },
+  "ocean_samples": {
+    "1": {
+      "natural_elevation": -4,
+      "resource_amounts": {
+        "coal": 191289,
+        "copper-ore": 184419,
+        "iron-ore": 463385,
+        "stone": 250625
+      }
+    },
+    "2": {
+      "natural_elevation": -4,
+      "resource_amounts": {
+        "coal": 188174,
+        "copper-ore": 378667,
+        "iron-ore": 344439,
+        "stone": 87863
+      }
+    },
+    "3": {
+      "natural_elevation": -4,
+      "resource_amounts": {
+        "coal": 188174,
+        "copper-ore": 378667,
+        "iron-ore": 344439,
+        "stone": 87863
+      }
+    },
+    "4": {
+      "natural_elevation": -4,
+      "resource_amounts": {
+        "coal": 233763,
+        "copper-ore": 477461,
+        "iron-ore": 299448,
+        "stone": 122569
+      }
+    },
+    "42": {
+      "natural_elevation": -4,
+      "resource_amounts": {
+        "coal": 243678,
+        "copper-ore": 291126,
+        "iron-ore": 384088,
+        "stone": 148705
+      }
+    },
+    "5": {
+      "natural_elevation": -4,
+      "resource_amounts": {
+        "coal": 233763,
+        "copper-ore": 477461,
+        "iron-ore": 299448,
+        "stone": 122569
+      }
+    }
+  }
+}

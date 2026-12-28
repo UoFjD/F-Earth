@@ -1,53 +1,14 @@
 {
   "cases": {
-    "clamp:deepwater": {
-      "case": "clamp",
-      "mode": "deepwater",
-      "observed": {
-        "bounds": {
-          "sample_xmax": 990000,
-          "sample_xmin": -88530,
-          "sample_ymax": 334045,
-          "sample_ymin": -100364
-        },
-        "counts": {
-          "inside": 96,
-          "outside": 104,
-          "points": 200
-        },
-        "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
-        "properties": {
-          "fe_lat0": 51.5,
-          "fe_lon0": -0.45,
-          "fe_oom_enabled": 0.0,
-          "fe_requested_scale": 5500.0,
-          "fe_scale": 2995.9146618247846,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 0.0,
-          "fe_xmax": 990000.0,
-          "fe_xmin": -88530.0,
-          "fe_ymax": 334045.0,
-          "fe_ymin": -100364.0
-        },
-        "space_age": true
-      },
-      "settings": {
-        "f-earth-boundary-tile": "deepwater",
-        "f-earth-cut-mode": "pacific",
-        "f-earth-scale": 5500.0,
-        "f-earth-spawn-preset": "london"
-      }
-    },
-    "clamp:out-of-map": {
-      "case": "clamp",
+    "amazon_river-pacific-150:out-of-map": {
+      "case": "amazon_river-pacific-150",
       "mode": "out-of-map",
       "observed": {
         "bounds": {
-          "sample_xmax": 990000,
-          "sample_xmin": -88530,
-          "sample_ymax": 334045,
-          "sample_ymin": -100364
+          "sample_xmax": 4497,
+          "sample_xmin": -49503,
+          "sample_ymax": 8583,
+          "sample_ymin": -13167
         },
         "counts": {
           "inside": 96,
@@ -55,32 +16,104 @@
           "points": 200
         },
         "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
+        "fearth_version": "0.4.0",
         "properties": {
-          "fe_lat0": 51.5,
-          "fe_lon0": -0.45,
+          "fe_lat0": -2.7799999713898,
+          "fe_lon0": -59.979999542236,
           "fe_oom_enabled": 1.0,
-          "fe_requested_scale": 5500.0,
-          "fe_scale": 2995.9146618247846,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 1.0,
-          "fe_xmax": 990000.0,
-          "fe_xmin": -88530.0,
-          "fe_ymax": 334045.0,
-          "fe_ymin": -100364.0
+          "fe_requested_scale": 150.0,
+          "fe_scale": 150.0,
+          "fe_xmax": 4497.0,
+          "fe_xmin": -49503.0,
+          "fe_ymax": 8583.0,
+          "fe_ymin": -13167.0
         },
         "space_age": true
       },
       "settings": {
-        "f-earth-boundary-tile": "out-of-map",
-        "f-earth-cut-mode": "pacific",
-        "f-earth-scale": 5500.0,
-        "f-earth-spawn-preset": "london"
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_150",
+        "fe_03_region": "fe_region_americas_south",
+        "fe_14_americas_south": "fe_start_amazon_river"
       }
     },
-    "lon450:deepwater": {
-      "case": "lon450",
-      "mode": "deepwater",
+    "fiji-atlantic-30:out-of-map": {
+      "case": "fiji-atlantic-30",
+      "mode": "out-of-map",
+      "observed": {
+        "bounds": {
+          "sample_xmax": 192,
+          "sample_xmin": -10608,
+          "sample_ymax": 1266,
+          "sample_ymin": -3085
+        },
+        "counts": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "engine_version": "2.1.25",
+        "fearth_version": "0.4.0",
+        "properties": {
+          "fe_lat0": -17.809999465942,
+          "fe_lon0": 178.11000061035,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 30.0,
+          "fe_scale": 30.0,
+          "fe_xmax": 192.0,
+          "fe_xmin": -10608.0,
+          "fe_ymax": 1266.0,
+          "fe_ymin": -3085.0
+        },
+        "space_age": true
+      },
+      "settings": {
+        "fe_01_layout": "fe_atlantic",
+        "fe_02_scale": "fe_scale_30",
+        "fe_03_region": "fe_region_oceania",
+        "fe_04_oceania": "fe_start_fiji"
+      }
+    },
+    "lena_delta-pacific-30:out-of-map": {
+      "case": "lena_delta-pacific-30",
+      "mode": "out-of-map",
+      "observed": {
+        "bounds": {
+          "sample_xmax": 6108,
+          "sample_xmin": -4693,
+          "sample_ymax": 3969,
+          "sample_ymin": -382
+        },
+        "counts": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "engine_version": "2.1.25",
+        "fearth_version": "0.4.0",
+        "properties": {
+          "fe_lat0": 72.290000915527,
+          "fe_lon0": 126.43000030518,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 30.0,
+          "fe_scale": 30.0,
+          "fe_xmax": 6108.0,
+          "fe_xmin": -4693.0,
+          "fe_ymax": 3969.0,
+          "fe_ymin": -382.0
+        },
+        "space_age": true
+      },
+      "settings": {
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_30",
+        "fe_03_region": "fe_region_north_central_asia",
+        "fe_08_north_central_asia": "fe_start_lena_delta"
+      }
+    },
+    "london-atlantic-450:out-of-map": {
+      "case": "london-atlantic-450",
+      "mode": "out-of-map",
       "observed": {
         "bounds": {
           "sample_xmax": 81203,
@@ -94,15 +127,13 @@
           "points": 200
         },
         "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
+        "fearth_version": "0.4.0",
         "properties": {
           "fe_lat0": 51.5,
-          "fe_lon0": -0.45,
-          "fe_oom_enabled": 0.0,
+          "fe_lon0": -0.44999998807907,
+          "fe_oom_enabled": 1.0,
           "fe_requested_scale": 450.0,
           "fe_scale": 450.0,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 0.0,
           "fe_xmax": 81203.0,
           "fe_xmin": -80798.0,
           "fe_ymax": 50175.0,
@@ -111,21 +142,21 @@
         "space_age": true
       },
       "settings": {
-        "f-earth-boundary-tile": "deepwater",
-        "f-earth-cut-mode": "atlantic",
-        "f-earth-scale": 450.0,
-        "f-earth-spawn-preset": "london"
+        "fe_01_layout": "fe_atlantic",
+        "fe_02_scale": "fe_scale_450",
+        "fe_03_region": "fe_region_nw_europe",
+        "fe_09_nw_europe": "fe_start_london"
       }
     },
-    "lon450:out-of-map": {
-      "case": "lon450",
+    "london-pacific-5500:out-of-map": {
+      "case": "london-pacific-5500",
       "mode": "out-of-map",
       "observed": {
         "bounds": {
-          "sample_xmax": 81203,
-          "sample_xmin": -80798,
-          "sample_ymax": 50175,
-          "sample_ymin": -15075
+          "sample_xmax": 990000,
+          "sample_xmin": -88530,
+          "sample_ymax": 334045,
+          "sample_ymin": -100364
         },
         "counts": {
           "inside": 96,
@@ -133,442 +164,108 @@
           "points": 200
         },
         "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
+        "fearth_version": "0.4.0",
         "properties": {
           "fe_lat0": 51.5,
-          "fe_lon0": -0.45,
-          "fe_oom_enabled": 1.0,
-          "fe_requested_scale": 450.0,
-          "fe_scale": 450.0,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 1.0,
-          "fe_xmax": 81203.0,
-          "fe_xmin": -80798.0,
-          "fe_ymax": 50175.0,
-          "fe_ymin": -15075.0
-        },
-        "space_age": true
-      },
-      "settings": {
-        "f-earth-boundary-tile": "out-of-map",
-        "f-earth-cut-mode": "atlantic",
-        "f-earth-scale": 450.0,
-        "f-earth-spawn-preset": "london"
-      }
-    },
-    "newyork:deepwater": {
-      "case": "newyork",
-      "mode": "deepwater",
-      "observed": {
-        "bounds": {
-          "sample_xmax": 60368,
-          "sample_xmin": -101633,
-          "sample_ymax": 58838,
-          "sample_ymin": -19913
-        },
-        "counts": {
-          "inside": 96,
-          "outside": 104,
-          "points": 200
-        },
-        "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
-        "properties": {
-          "fe_lat0": 40.75,
-          "fe_lon0": -74.15,
-          "fe_oom_enabled": 0.0,
-          "fe_requested_scale": 450.0,
-          "fe_scale": 450.0,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 0.0,
-          "fe_xmax": 60368.0,
-          "fe_xmin": -101633.0,
-          "fe_ymax": 58838.0,
-          "fe_ymin": -19913.0
-        },
-        "space_age": true
-      },
-      "settings": {
-        "f-earth-boundary-tile": "deepwater",
-        "f-earth-custom-cut-lon": 60.0,
-        "f-earth-cut-mode": "custom",
-        "f-earth-lat-south": -90.0,
-        "f-earth-scale": 450.0,
-        "f-earth-spawn-preset": "new-york"
-      }
-    },
-    "newyork:out-of-map": {
-      "case": "newyork",
-      "mode": "out-of-map",
-      "observed": {
-        "bounds": {
-          "sample_xmax": 60368,
-          "sample_xmin": -101633,
-          "sample_ymax": 58838,
-          "sample_ymin": -19913
-        },
-        "counts": {
-          "inside": 96,
-          "outside": 104,
-          "points": 200
-        },
-        "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
-        "properties": {
-          "fe_lat0": 40.75,
-          "fe_lon0": -74.15,
-          "fe_oom_enabled": 1.0,
-          "fe_requested_scale": 450.0,
-          "fe_scale": 450.0,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 1.0,
-          "fe_xmax": 60368.0,
-          "fe_xmin": -101633.0,
-          "fe_ymax": 58838.0,
-          "fe_ymin": -19913.0
-        },
-        "space_age": true
-      },
-      "settings": {
-        "f-earth-boundary-tile": "out-of-map",
-        "f-earth-custom-cut-lon": 60.0,
-        "f-earth-cut-mode": "custom",
-        "f-earth-lat-south": -90.0,
-        "f-earth-scale": 450.0,
-        "f-earth-spawn-preset": "new-york"
-      }
-    },
-    "pearl1000:deepwater": {
-      "case": "pearl1000",
-      "mode": "deepwater",
-      "observed": {
-        "bounds": {
-          "sample_xmax": 180000,
-          "sample_xmin": -180000,
-          "sample_ymax": 83130,
-          "sample_ymin": -61870
-        },
-        "counts": {
-          "inside": 96,
-          "outside": 104,
-          "points": 200
-        },
-        "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
-        "properties": {
-          "fe_lat0": 23.13,
-          "fe_lon0": 113.26,
-          "fe_oom_enabled": 0.0,
-          "fe_requested_scale": 1000.0,
-          "fe_scale": 1000.0,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 0.0,
-          "fe_xmax": 180000.0,
-          "fe_xmin": -180000.0,
-          "fe_ymax": 83130.0,
-          "fe_ymin": -61870.0
-        },
-        "space_age": true
-      },
-      "settings": {
-        "f-earth-boundary-tile": "deepwater",
-        "f-earth-cut-mode": "auto-symmetric",
-        "f-earth-scale": 1000.0,
-        "f-earth-spawn-preset": "pearl-river"
-      }
-    },
-    "pearl1000:out-of-map": {
-      "case": "pearl1000",
-      "mode": "out-of-map",
-      "observed": {
-        "bounds": {
-          "sample_xmax": 180000,
-          "sample_xmin": -180000,
-          "sample_ymax": 83130,
-          "sample_ymin": -61870
-        },
-        "counts": {
-          "inside": 96,
-          "outside": 104,
-          "points": 200
-        },
-        "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
-        "properties": {
-          "fe_lat0": 23.13,
-          "fe_lon0": 113.26,
-          "fe_oom_enabled": 1.0,
-          "fe_requested_scale": 1000.0,
-          "fe_scale": 1000.0,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 1.0,
-          "fe_xmax": 180000.0,
-          "fe_xmin": -180000.0,
-          "fe_ymax": 83130.0,
-          "fe_ymin": -61870.0
-        },
-        "space_age": true
-      },
-      "settings": {
-        "f-earth-boundary-tile": "out-of-map",
-        "f-earth-cut-mode": "auto-symmetric",
-        "f-earth-scale": 1000.0,
-        "f-earth-spawn-preset": "pearl-river"
-      }
-    },
-    "polar-north:deepwater": {
-      "case": "polar-north",
-      "mode": "deepwater",
-      "observed": {
-        "bounds": {
-          "sample_xmax": 13632,
-          "sample_xmin": -192,
-          "sample_ymax": 5568,
-          "sample_ymin": -192
-        },
-        "counts": {
-          "inside": 96,
-          "outside": 104,
-          "points": 200
-        },
-        "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
-        "properties": {
-          "fe_lat0": 85.0,
-          "fe_lon0": -30.0,
-          "fe_oom_enabled": 0.0,
-          "fe_requested_scale": 30.0,
-          "fe_scale": 38.4,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 0.0,
-          "fe_xmax": 13632.0,
-          "fe_xmin": -192.0,
-          "fe_ymax": 5568.0,
-          "fe_ymin": -192.0
-        },
-        "space_age": true
-      },
-      "settings": {
-        "f-earth-boundary-tile": "deepwater",
-        "f-earth-cut-mode": "pacific",
-        "f-earth-scale": 30.0,
-        "f-earth-spawn-assist": true,
-        "f-earth-spawn-lat": 85.0,
-        "f-earth-spawn-lon": -30.0,
-        "f-earth-spawn-preset": "custom"
-      }
-    },
-    "polar-north:out-of-map": {
-      "case": "polar-north",
-      "mode": "out-of-map",
-      "observed": {
-        "bounds": {
-          "sample_xmax": 13632,
-          "sample_xmin": -192,
-          "sample_ymax": 5568,
-          "sample_ymin": -192
-        },
-        "counts": {
-          "inside": 96,
-          "outside": 104,
-          "points": 200
-        },
-        "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
-        "properties": {
-          "fe_lat0": 85.0,
-          "fe_lon0": -30.0,
-          "fe_oom_enabled": 1.0,
-          "fe_requested_scale": 30.0,
-          "fe_scale": 38.4,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 1.0,
-          "fe_xmax": 13632.0,
-          "fe_xmin": -192.0,
-          "fe_ymax": 5568.0,
-          "fe_ymin": -192.0
-        },
-        "space_age": true
-      },
-      "settings": {
-        "f-earth-boundary-tile": "out-of-map",
-        "f-earth-cut-mode": "pacific",
-        "f-earth-scale": 30.0,
-        "f-earth-spawn-assist": true,
-        "f-earth-spawn-lat": 85.0,
-        "f-earth-spawn-lon": -30.0,
-        "f-earth-spawn-preset": "custom"
-      }
-    },
-    "polar-south:deepwater": {
-      "case": "polar-south",
-      "mode": "deepwater",
-      "observed": {
-        "bounds": {
-          "sample_xmax": 10785,
-          "sample_xmin": -15,
-          "sample_ymax": 30,
-          "sample_ymin": -5100
-        },
-        "counts": {
-          "inside": 96,
-          "outside": 104,
-          "points": 200
-        },
-        "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
-        "properties": {
-          "fe_lat0": -85.0,
-          "fe_lon0": -30.0,
-          "fe_oom_enabled": 0.0,
-          "fe_requested_scale": 30.0,
-          "fe_scale": 30.0,
-          "fe_spawn_assist": 0.0,
-          "fe_use_oom": 0.0,
-          "fe_xmax": 10785.0,
-          "fe_xmin": -15.0,
-          "fe_ymax": 30.0,
-          "fe_ymin": -5100.0
-        },
-        "space_age": true
-      },
-      "settings": {
-        "f-earth-boundary-tile": "deepwater",
-        "f-earth-cut-mode": "pacific",
-        "f-earth-scale": 30.0,
-        "f-earth-spawn-assist": false,
-        "f-earth-spawn-lat": -85.0,
-        "f-earth-spawn-lon": -30.0,
-        "f-earth-spawn-preset": "custom"
-      }
-    },
-    "polar-south:out-of-map": {
-      "case": "polar-south",
-      "mode": "out-of-map",
-      "observed": {
-        "bounds": {
-          "sample_xmax": 10785,
-          "sample_xmin": -15,
-          "sample_ymax": 30,
-          "sample_ymin": -5100
-        },
-        "counts": {
-          "inside": 96,
-          "outside": 104,
-          "points": 200
-        },
-        "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
-        "properties": {
-          "fe_lat0": -85.0,
-          "fe_lon0": -30.0,
-          "fe_oom_enabled": 1.0,
-          "fe_requested_scale": 30.0,
-          "fe_scale": 30.0,
-          "fe_spawn_assist": 0.0,
-          "fe_use_oom": 1.0,
-          "fe_xmax": 10785.0,
-          "fe_xmin": -15.0,
-          "fe_ymax": 30.0,
-          "fe_ymin": -5100.0
-        },
-        "space_age": true
-      },
-      "settings": {
-        "f-earth-boundary-tile": "out-of-map",
-        "f-earth-cut-mode": "pacific",
-        "f-earth-scale": 30.0,
-        "f-earth-spawn-assist": false,
-        "f-earth-spawn-lat": -85.0,
-        "f-earth-spawn-lon": -30.0,
-        "f-earth-spawn-preset": "custom"
-      }
-    },
-    "sym5500:deepwater": {
-      "case": "sym5500",
-      "mode": "deepwater",
-      "observed": {
-        "bounds": {
-          "sample_xmax": 990000,
-          "sample_xmin": -990000,
-          "sample_ymax": 94160,
-          "sample_ymin": -703340
-        },
-        "counts": {
-          "inside": 96,
-          "outside": 104,
-          "points": 200
-        },
-        "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
-        "properties": {
-          "fe_lat0": -42.88,
-          "fe_lon0": 147.33,
-          "fe_oom_enabled": 0.0,
-          "fe_requested_scale": 5500.0,
-          "fe_scale": 5500.0,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 0.0,
-          "fe_xmax": 990000.0,
-          "fe_xmin": -990000.0,
-          "fe_ymax": 94160.0,
-          "fe_ymin": -703340.0
-        },
-        "space_age": true
-      },
-      "settings": {
-        "f-earth-boundary-tile": "deepwater",
-        "f-earth-cut-mode": "auto-symmetric",
-        "f-earth-scale": 5500.0,
-        "f-earth-spawn-preset": "tasmania"
-      }
-    },
-    "sym5500:out-of-map": {
-      "case": "sym5500",
-      "mode": "out-of-map",
-      "observed": {
-        "bounds": {
-          "sample_xmax": 990000,
-          "sample_xmin": -990000,
-          "sample_ymax": 94160,
-          "sample_ymin": -703340
-        },
-        "counts": {
-          "inside": 96,
-          "outside": 104,
-          "points": 200
-        },
-        "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
-        "properties": {
-          "fe_lat0": -42.88,
-          "fe_lon0": 147.33,
+          "fe_lon0": -0.44999998807907,
           "fe_oom_enabled": 1.0,
           "fe_requested_scale": 5500.0,
-          "fe_scale": 5500.0,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 1.0,
+          "fe_scale": 2995.9145507813,
           "fe_xmax": 990000.0,
-          "fe_xmin": -990000.0,
-          "fe_ymax": 94160.0,
-          "fe_ymin": -703340.0
+          "fe_xmin": -88530.0,
+          "fe_ymax": 334045.0,
+          "fe_ymin": -100364.0
         },
         "space_age": true
       },
       "settings": {
-        "f-earth-boundary-tile": "out-of-map",
-        "f-earth-cut-mode": "auto-symmetric",
-        "f-earth-scale": 5500.0,
-        "f-earth-spawn-preset": "tasmania"
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_5500",
+        "fe_03_region": "fe_region_nw_europe",
+        "fe_09_nw_europe": "fe_start_london"
       }
     },
-    "tas450:deepwater": {
-      "case": "tas450",
-      "mode": "deepwater",
+    "osaka-atlantic-270:out-of-map": {
+      "case": "osaka-atlantic-270",
+      "mode": "out-of-map",
       "observed": {
         "bounds": {
-          "sample_xmax": 82202,
-          "sample_xmin": -79799,
+          "sample_xmax": 11994,
+          "sample_xmin": -85207,
+          "sample_ymax": 25569,
+          "sample_ymin": -13581
+        },
+        "counts": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "engine_version": "2.1.25",
+        "fearth_version": "0.4.0",
+        "properties": {
+          "fe_lat0": 34.700000762939,
+          "fe_lon0": 135.58000183105,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 270.0,
+          "fe_scale": 270.0,
+          "fe_xmax": 11994.0,
+          "fe_xmin": -85207.0,
+          "fe_ymax": 25569.0,
+          "fe_ymin": -13581.0
+        },
+        "space_age": true
+      },
+      "settings": {
+        "fe_01_layout": "fe_atlantic",
+        "fe_02_scale": "fe_scale_270",
+        "fe_03_region": "fe_region_east_asia",
+        "fe_05_east_asia": "fe_start_osaka"
+      }
+    },
+    "sao_paulo-pacific-2700:out-of-map": {
+      "case": "sao_paulo-pacific-2700",
+      "mode": "out-of-map",
+      "observed": {
+        "bounds": {
+          "sample_xmax": 44955,
+          "sample_xmin": -927045,
+          "sample_ymax": 98415,
+          "sample_ymin": -293085
+        },
+        "counts": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "engine_version": "2.1.25",
+        "fearth_version": "0.4.0",
+        "properties": {
+          "fe_lat0": -23.549999237061,
+          "fe_lon0": -46.650001525879,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 2700.0,
+          "fe_scale": 2700.0,
+          "fe_xmax": 44955.0,
+          "fe_xmin": -927045.0,
+          "fe_ymax": 98415.0,
+          "fe_ymin": -293085.0
+        },
+        "space_age": true
+      },
+      "settings": {
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_2700",
+        "fe_03_region": "fe_region_americas_south",
+        "fe_14_americas_south": "fe_start_sao_paulo"
+      }
+    },
+    "tasmania-atlantic-450:out-of-map": {
+      "case": "tasmania-atlantic-450",
+      "mode": "out-of-map",
+      "observed": {
+        "bounds": {
+          "sample_xmax": 14702,
+          "sample_xmin": -147299,
           "sample_ymax": 7704,
           "sample_ymin": -57546
         },
@@ -578,31 +275,66 @@
           "points": 200
         },
         "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
+        "fearth_version": "0.4.0",
         "properties": {
-          "fe_lat0": -42.88,
-          "fe_lon0": 147.33,
-          "fe_oom_enabled": 0.0,
+          "fe_lat0": -42.880001068115,
+          "fe_lon0": 147.33000183105,
+          "fe_oom_enabled": 1.0,
           "fe_requested_scale": 450.0,
           "fe_scale": 450.0,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 0.0,
-          "fe_xmax": 82202.0,
-          "fe_xmin": -79799.0,
+          "fe_xmax": 14702.0,
+          "fe_xmin": -147299.0,
           "fe_ymax": 7704.0,
           "fe_ymin": -57546.0
         },
         "space_age": true
       },
       "settings": {
-        "f-earth-boundary-tile": "deepwater",
-        "f-earth-cut-mode": "pacific",
-        "f-earth-scale": 450.0,
-        "f-earth-spawn-preset": "tasmania"
+        "fe_01_layout": "fe_atlantic",
+        "fe_02_scale": "fe_scale_450",
+        "fe_03_region": "fe_region_oceania",
+        "fe_04_oceania": "fe_start_tasmania"
       }
     },
-    "tas450:out-of-map": {
-      "case": "tas450",
+    "tasmania-pacific-1800:out-of-map": {
+      "case": "tasmania-pacific-1800",
+      "mode": "out-of-map",
+      "observed": {
+        "bounds": {
+          "sample_xmax": 328806,
+          "sample_xmin": -319194,
+          "sample_ymax": 30816,
+          "sample_ymin": -230184
+        },
+        "counts": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "engine_version": "2.1.25",
+        "fearth_version": "0.4.0",
+        "properties": {
+          "fe_lat0": -42.880001068115,
+          "fe_lon0": 147.33000183105,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 1800.0,
+          "fe_scale": 1800.0,
+          "fe_xmax": 328806.0,
+          "fe_xmin": -319194.0,
+          "fe_ymax": 30816.0,
+          "fe_ymin": -230184.0
+        },
+        "space_age": true
+      },
+      "settings": {
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_1800",
+        "fe_03_region": "fe_region_oceania",
+        "fe_04_oceania": "fe_start_tasmania"
+      }
+    },
+    "tasmania-pacific-450:out-of-map": {
+      "case": "tasmania-pacific-450",
       "mode": "out-of-map",
       "observed": {
         "bounds": {
@@ -617,15 +349,13 @@
           "points": 200
         },
         "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
+        "fearth_version": "0.4.0",
         "properties": {
-          "fe_lat0": -42.88,
-          "fe_lon0": 147.33,
+          "fe_lat0": -42.880001068115,
+          "fe_lon0": 147.33000183105,
           "fe_oom_enabled": 1.0,
           "fe_requested_scale": 450.0,
           "fe_scale": 450.0,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 1.0,
           "fe_xmax": 82202.0,
           "fe_xmin": -79799.0,
           "fe_ymax": 7704.0,
@@ -634,60 +364,21 @@
         "space_age": true
       },
       "settings": {
-        "f-earth-boundary-tile": "out-of-map",
-        "f-earth-cut-mode": "pacific",
-        "f-earth-scale": 450.0,
-        "f-earth-spawn-preset": "tasmania"
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_450",
+        "fe_03_region": "fe_region_oceania",
+        "fe_04_oceania": "fe_start_tasmania"
       }
     },
-    "tas5400:deepwater": {
-      "case": "tas5400",
-      "mode": "deepwater",
-      "observed": {
-        "bounds": {
-          "sample_xmax": 986418,
-          "sample_xmin": -957582,
-          "sample_ymax": 92448,
-          "sample_ymin": -690552
-        },
-        "counts": {
-          "inside": 96,
-          "outside": 104,
-          "points": 200
-        },
-        "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
-        "properties": {
-          "fe_lat0": -42.88,
-          "fe_lon0": 147.33,
-          "fe_oom_enabled": 0.0,
-          "fe_requested_scale": 5400.0,
-          "fe_scale": 5400.0,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 0.0,
-          "fe_xmax": 986418.0,
-          "fe_xmin": -957582.0,
-          "fe_ymax": 92448.0,
-          "fe_ymin": -690552.0
-        },
-        "space_age": true
-      },
-      "settings": {
-        "f-earth-boundary-tile": "deepwater",
-        "f-earth-cut-mode": "pacific",
-        "f-earth-scale": 5400.0,
-        "f-earth-spawn-preset": "tasmania"
-      }
-    },
-    "tas5400:out-of-map": {
-      "case": "tas5400",
+    "tasmania-pacific-5500:out-of-map": {
+      "case": "tasmania-pacific-5500",
       "mode": "out-of-map",
       "observed": {
         "bounds": {
-          "sample_xmax": 986418,
-          "sample_xmin": -957582,
-          "sample_ymax": 92448,
-          "sample_ymin": -690552
+          "sample_xmax": 990000,
+          "sample_xmin": -961060,
+          "sample_ymax": 92784,
+          "sample_ymin": -693060
         },
         "counts": {
           "inside": 96,
@@ -695,32 +386,141 @@
           "points": 200
         },
         "engine_version": "2.1.25",
-        "fearth_version": "0.3.1",
+        "fearth_version": "0.4.0",
         "properties": {
-          "fe_lat0": -42.88,
-          "fe_lon0": 147.33,
+          "fe_lat0": -42.880001068115,
+          "fe_lon0": 147.33000183105,
           "fe_oom_enabled": 1.0,
-          "fe_requested_scale": 5400.0,
-          "fe_scale": 5400.0,
-          "fe_spawn_assist": 1.0,
-          "fe_use_oom": 1.0,
-          "fe_xmax": 986418.0,
-          "fe_xmin": -957582.0,
-          "fe_ymax": 92448.0,
-          "fe_ymin": -690552.0
+          "fe_requested_scale": 5500.0,
+          "fe_scale": 5419.609375,
+          "fe_xmax": 990000.0,
+          "fe_xmin": -961060.0,
+          "fe_ymax": 92784.0,
+          "fe_ymin": -693060.0
         },
         "space_age": true
       },
       "settings": {
-        "f-earth-boundary-tile": "out-of-map",
-        "f-earth-cut-mode": "pacific",
-        "f-earth-scale": 5400.0,
-        "f-earth-spawn-preset": "tasmania"
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_5500",
+        "fe_03_region": "fe_region_oceania",
+        "fe_04_oceania": "fe_start_tasmania"
+      }
+    },
+    "tasmania-pacific-600:out-of-map": {
+      "case": "tasmania-pacific-600",
+      "mode": "out-of-map",
+      "observed": {
+        "bounds": {
+          "sample_xmax": 109602,
+          "sample_xmin": -106398,
+          "sample_ymax": 10272,
+          "sample_ymin": -76728
+        },
+        "counts": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "engine_version": "2.1.25",
+        "fearth_version": "0.4.0",
+        "properties": {
+          "fe_lat0": -42.880001068115,
+          "fe_lon0": 147.33000183105,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 600.0,
+          "fe_scale": 600.0,
+          "fe_xmax": 109602.0,
+          "fe_xmin": -106398.0,
+          "fe_ymax": 10272.0,
+          "fe_ymin": -76728.0
+        },
+        "space_age": true
+      },
+      "settings": {
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_600",
+        "fe_03_region": "fe_region_oceania",
+        "fe_04_oceania": "fe_start_tasmania"
+      }
+    },
+    "tasmania-pacific-900:out-of-map": {
+      "case": "tasmania-pacific-900",
+      "mode": "out-of-map",
+      "observed": {
+        "bounds": {
+          "sample_xmax": 164403,
+          "sample_xmin": -159597,
+          "sample_ymax": 15408,
+          "sample_ymin": -115092
+        },
+        "counts": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "engine_version": "2.1.25",
+        "fearth_version": "0.4.0",
+        "properties": {
+          "fe_lat0": -42.880001068115,
+          "fe_lon0": 147.33000183105,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 900.0,
+          "fe_scale": 900.0,
+          "fe_xmax": 164403.0,
+          "fe_xmin": -159597.0,
+          "fe_ymax": 15408.0,
+          "fe_ymin": -115092.0
+        },
+        "space_age": true
+      },
+      "settings": {
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_900",
+        "fe_03_region": "fe_region_oceania",
+        "fe_04_oceania": "fe_start_tasmania"
+      }
+    },
+    "tasmania-pacific-90:out-of-map": {
+      "case": "tasmania-pacific-90",
+      "mode": "out-of-map",
+      "observed": {
+        "bounds": {
+          "sample_xmax": 16441,
+          "sample_xmin": -15960,
+          "sample_ymax": 1541,
+          "sample_ymin": -11510
+        },
+        "counts": {
+          "inside": 96,
+          "outside": 104,
+          "points": 200
+        },
+        "engine_version": "2.1.25",
+        "fearth_version": "0.4.0",
+        "properties": {
+          "fe_lat0": -42.880001068115,
+          "fe_lon0": 147.33000183105,
+          "fe_oom_enabled": 1.0,
+          "fe_requested_scale": 90.0,
+          "fe_scale": 90.0,
+          "fe_xmax": 16441.0,
+          "fe_xmin": -15960.0,
+          "fe_ymax": 1541.0,
+          "fe_ymin": -11510.0
+        },
+        "space_age": true
+      },
+      "settings": {
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_90",
+        "fe_03_region": "fe_region_oceania",
+        "fe_04_oceania": "fe_start_tasmania"
       }
     }
   },
   "engine_version": "2.1.25",
-  "sha256": "e93964c16e76fbff11075ac822d68449c6af663b31ae62ee3088ee58c2d26727",
+  "sha256": "2a6a99f5318b1d9617649fe443e1f1483c0c85bc6e85d34b27c0395edec099aa",
   "space_age": true,
-  "zip": "f-earth_0.3.1.zip"
+  "zip": "f-earth_0.4.0.zip"
 }

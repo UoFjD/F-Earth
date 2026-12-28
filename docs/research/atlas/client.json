@@ -1,0 +1,53 @@
+{
+  "sha256": "2a6a99f5318b1d9617649fe443e1f1483c0c85bc6e85d34b27c0395edec099aa",
+  "version": "0.4.0",
+  "base": "2.1.25",
+  "expansion": "2.1.25",
+  "preview": {
+    "seed": 42,
+    "layout": "atlantic",
+    "tiles_per_degree": 270,
+    "region": "east_asia",
+    "location": "osaka",
+    "exchange_sha256": "67808cc7f70bce202da8ee045836c490fced2b47e34d9ece5ccb17626c97740e",
+    "view_size": [
+      1400,
+      930
+    ],
+    "viewport_xyxy_exclusive": [
+      451,
+      58,
+      1382,
+      871
+    ],
+    "png_sha256": {
+      "osaka": "ee5d990474ee701ccca44a3be2db383eb65e21af5a50a19440cdb3b7086e3247",
+      "reimport": "ee5d990474ee701ccca44a3be2db383eb65e21af5a50a19440cdb3b7086e3247",
+      "inactive": "ee5d990474ee701ccca44a3be2db383eb65e21af5a50a19440cdb3b7086e3247"
+    },
+    "inactive_change": "fe_04_oceania: fe_start_tasmania -> fe_start_fiji"
+  },
+  "local_multiplayer": {
+    "seed": 42,
+    "host_choices": {
+      "fe_01_layout": "fe_pacific",
+      "fe_02_scale": "fe_scale_600",
+      "fe_03_region": "fe_region_north_america",
+      "fe_13_north_america": "fe_random_north_america"
+    },
+    "clients": [
+      "zh-CN",
+      "en"
+    ],
+    "players_entered_ticks": [
+      20,
+      3950
+    ],
+    "observed_notifications": [
+      "温尼伯湖西岸",
+      "Lake Winnipeg west shore"
+    ],
+    "identical_mod_archive": true,
+    "scope": "Loopback join and new-player message only"
+  }
+}

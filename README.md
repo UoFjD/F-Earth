@@ -1,18 +1,26 @@
-# F-Earth · 原生矢量地球
+# F-Earth 原生矢量地球
 
-F-Earth 在 Factorio 2.1 的 Nauvis 上生成覆盖 360° 经度的地球。可以从塔斯马尼亚起步，沿墨累河建设，也可以换到自己熟悉的经纬度。海岸、水系、气候、山地与矿产都参与同一张地图的生成。
+在 Factorio 2.1 的新地星上建设横跨全球的工厂。从塔斯马尼亚起步，沿墨累河铺设铁路，或在地图预览里换一个海岛、河口或内陆高原。海岸、水系、气候、山地和矿产共同参与地图生成。
 
 ## 安装与建图
 
-将 `dist/atlas/f-earth_0.3.1.zip` 原样放进 Factorio 的 `mods` 目录，启用 F-Earth，**新建 Nauvis 地图**。最低版本为 2.1.24。无需安装 Terra Nauvis，也无需另下地理数据。
+将 `dist/atlas/f-earth_0.4.0.zip` 原样放进 Factorio 的 `mods` 目录，启用 F-Earth，**新建地图**。最低版本为 2.1.24。无需安装 Terra Nauvis 或另下地理数据。0.4.0 更换了建图参数，未提供旧存档迁移。
 
-默认以太平洋居中，从塔斯马尼亚开始，每度 450 格。玩家可以调整出生点、尺度、裁切经线、纬度范围和边界表现。出生保障会在原点附近补陆、造水塘。关闭保障可以保留出生地原貌，落点也可能在水中。
+1. 在地图生成器顶部选 **F-Earth(太平洋中心)** 或 **F-Earth(大西洋中心)**。默认开局为太平洋中心、塔斯马尼亚、450 格/度。
+2. 打开 **地貌设定**，选择地图比例尺和出生区域。11 个区域各有一行，选中的区域决定哪一行生效。例如，先将出生区域设为东亚，再把东亚一行改为大阪。其他行可以保持原样。
+3. 从 [107 个固定地点](docs/research/atlas.md#出生地点)中挑选，或用区内随机、全球随机地点、全球随机陆地。更换地图种子即可重抽，预览、建图和联机使用同一组参数。
 
-- 主要河道随地形弯曲，沿河留有可涉水浅滩。苏伊士、巴拿马、基尔和科林斯四条运河贯通两侧水域。
+[中文界面实测](docs/research/atlas/start-menu-zh.png) / [English UI](docs/research/atlas/start-menu-en.png) / [实机检查与局限](docs/research/atlas.md) / [工程设计](docs/ryugi/specs/2026-12-27-f-earth-design.md) / [数据和许可](data-src/NOTICE-atlas.md)
+
+比例尺提供 30、90、150、270、450、600、900、1800、2700、5500 格/度十档。数值越大，地物间距离越远。接近引擎边界时会自动缩小并在开局提示。地图尽头为黑边，无法从另一侧绕回。联机沿用主机的地图，玩家只需像平时一样同步游戏和模组版本，无需逐人设置出生地。
+
+出生保障始终开启，核心干地、补陆和水塘帮助海岛及内陆起步。小尺度下，补陆可能封住邻近水道。想保留博斯普鲁斯海峡或巴拿马运河，可以选东色雷斯或巴拿马西部。
+
+## 地理与玩法
+
+- 主干河道随地形弯曲，沿河留有浅滩。苏伊士、巴拿马、基尔和科林斯四条运河连接两侧水域。
 - 多年气温和降水影响地表与树木，山脊上生成带山口的悬崖。
 - 铁、铜、煤、石油和铀在入选产地附近有加成。常规矿斑、石料和原版资源滑杆保留。现实记录覆盖不均，游戏里的资源量不代表实际储量。
-
-[实机检查与局限](docs/research/atlas.md) · [工程设计](docs/ryugi/specs/2026-12-27-f-earth-design.md) · [数据和许可](data-src/NOTICE-atlas.md)
 
 ## 构建
 
@@ -23,11 +31,11 @@ python -m pip install -r tools/requirements.txt
 python tools/package_mod.py --data data-src/cache --out-dir dist/atlas --fetch
 ```
 
-默认构建完整地球。开发用的 `--profile` 可复现 [矢量海岸](docs/research/optimized.md)、[混合模型](docs/research/m2.md)和 [M1 原型](docs/research/m1-verification.md)。分层成本测量在独立的临时测试模组内执行。
+默认构建完整地球。开发用的 `--profile` 可复现[矢量海岸](docs/research/optimized.md)、[混合模型](docs/research/m2.md)和 [M1 原型](docs/research/m1-verification.md)。分层成本测量在独立的临时测试模组内执行。
 
 ## English quick start
 
-Install `dist/atlas/f-earth_0.3.1.zip` in your Factorio 2.1.24+ mods directory and create a new Nauvis map. The default build includes the global shoreline, rivers, canals, fords, climate, mountain passes and resource bonuses. No external mod or dataset is required to play. Use the Python 3.13 commands above to build from source.
+Install `dist/atlas/f-earth_0.4.0.zip` in the Factorio 2.1.24+ mods directory and create a new game. Choose the Pacific or Atlantic F-Earth preset. Under **Terrain**, pick a map scale, a starting region and a location in that region's row. Other regions' rows have no effect. Change the map seed to reroll a random start. The host's map carries these choices. No separate download or startup configuration is required. Version 0.4.0 is intended for new maps.
 
 ## 许可与致谢
 

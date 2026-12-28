@@ -1,0 +1,97 @@
+{
+  "sha256": "2a6a99f5318b1d9617649fe443e1f1483c0c85bc6e85d34b27c0395edec099aa",
+  "base": "2.1.24",
+  "seed": 42,
+  "layout": "pacific",
+  "criterion": "4-connected fluid tiles linking the north and south edges of each observation box",
+  "observations": {
+    "bosphorus": {
+      "west_south_east_north": [
+        28.76,
+        40.8,
+        29.34,
+        41.42
+      ],
+      "by_scale": {
+        "150": {
+          "tasmania": {
+            "connected": true,
+            "north_tiles": 87,
+            "south_tiles": 87
+          },
+          "istanbul": {
+            "connected": false,
+            "north_tiles": 0,
+            "south_tiles": 0
+          },
+          "eastern_thrace": {
+            "connected": true,
+            "north_tiles": 87,
+            "south_tiles": 87
+          }
+        },
+        "450": {
+          "tasmania": {
+            "connected": true,
+            "north_tiles": 261,
+            "south_tiles": 261
+          },
+          "istanbul": {
+            "connected": true,
+            "north_tiles": 237,
+            "south_tiles": 261
+          },
+          "eastern_thrace": {
+            "connected": true,
+            "north_tiles": 261,
+            "south_tiles": 261
+          }
+        }
+      }
+    },
+    "panama": {
+      "west_south_east_north": [
+        -80.3,
+        8.55,
+        -79.18,
+        9.75
+      ],
+      "by_scale": {
+        "150": {
+          "tasmania": {
+            "connected": true,
+            "north_tiles": 168,
+            "south_tiles": 133
+          },
+          "isthmus_of_panama": {
+            "connected": false,
+            "north_tiles": 28,
+            "south_tiles": 28
+          },
+          "western_panama": {
+            "connected": true,
+            "north_tiles": 168,
+            "south_tiles": 120
+          }
+        },
+        "450": {
+          "tasmania": {
+            "connected": true,
+            "north_tiles": 504,
+            "south_tiles": 408
+          },
+          "isthmus_of_panama": {
+            "connected": true,
+            "north_tiles": 504,
+            "south_tiles": 407
+          },
+          "western_panama": {
+            "connected": true,
+            "north_tiles": 504,
+            "south_tiles": 410
+          }
+        }
+      }
+    }
+  }
+}

@@ -4,23 +4,23 @@
     "Cliff": {
       "estimated_complexity": 1230,
       "operations": 7822,
-      "processed": 14670,
+      "processed": 14857,
       "registers": 408,
-      "unique": 7874
+      "unique": 7989
     },
     "Entity": {
       "estimated_complexity": 29400,
       "operations": 10783,
-      "processed": 18286,
+      "processed": 18473,
       "registers": 205,
-      "unique": 11220
+      "unique": 11326
     },
     "Tile": {
-      "estimated_complexity": 291333,
-      "operations": 165268,
-      "processed": 239261,
-      "registers": 223,
-      "unique": 165460
+      "estimated_complexity": 291331,
+      "operations": 165267,
+      "processed": 239531,
+      "registers": 222,
+      "unique": 165616
     }
   },
   "operations_delta": {
@@ -57,82 +57,82 @@
   },
   "parameters": {
     "base": "2.1.24",
-    "booleans": "spawn-assist",
+    "booleans": "",
     "done": "1",
     "scale": "450",
     "seed": "42",
-    "settings": "boundary-tile,custom-cut-lon,cut-mode,lat-north,lat-south,scale,spawn-assist,spawn-lat,spawn-lon,spawn-preset",
-    "version": "0.3.1"
+    "settings": "",
+    "version": "0.4.0"
   },
-  "sha256": "e93964c16e76fbff11075ac822d68449c6af663b31ae62ee3088ee58c2d26727",
+  "sha256": "2a6a99f5318b1d9617649fe443e1f1483c0c85bc6e85d34b27c0395edec099aa",
   "without": {
     "canals": {
       "Cliff": {
         "estimated_complexity": 1230,
         "operations": 7822,
-        "processed": 14670,
+        "processed": 14857,
         "registers": 408,
-        "unique": 7874
+        "unique": 7989
       },
       "Entity": {
         "estimated_complexity": 29400,
         "operations": 10783,
-        "processed": 18286,
+        "processed": 18473,
         "registers": 205,
-        "unique": 11220
+        "unique": 11326
       },
       "Tile": {
-        "estimated_complexity": 289999,
-        "operations": 164488,
-        "processed": 238081,
-        "registers": 221,
-        "unique": 164680
+        "estimated_complexity": 289997,
+        "operations": 164487,
+        "processed": 238351,
+        "registers": 220,
+        "unique": 164836
       }
     },
     "climate": {
       "Cliff": {
         "estimated_complexity": 1230,
         "operations": 7822,
-        "processed": 14670,
+        "processed": 14857,
         "registers": 408,
-        "unique": 7874
+        "unique": 7989
       },
       "Entity": {
         "estimated_complexity": 21324,
         "operations": 5989,
-        "processed": 11457,
+        "processed": 11644,
         "registers": 166,
-        "unique": 6426
+        "unique": 6534
       },
       "Tile": {
-        "estimated_complexity": 287321,
-        "operations": 162609,
-        "processed": 235482,
-        "registers": 221,
-        "unique": 162821
+        "estimated_complexity": 287319,
+        "operations": 162608,
+        "processed": 235752,
+        "registers": 220,
+        "unique": 162979
       }
     },
     "fords": {
       "Cliff": {
         "estimated_complexity": 1230,
         "operations": 7822,
-        "processed": 14670,
+        "processed": 14857,
         "registers": 408,
-        "unique": 7874
+        "unique": 7989
       },
       "Entity": {
         "estimated_complexity": 29400,
         "operations": 10783,
-        "processed": 18286,
+        "processed": 18473,
         "registers": 205,
-        "unique": 11220
+        "unique": 11326
       },
       "Tile": {
-        "estimated_complexity": 291239,
-        "operations": 165233,
-        "processed": 239189,
-        "registers": 221,
-        "unique": 165421
+        "estimated_complexity": 291237,
+        "operations": 165232,
+        "processed": 239464,
+        "registers": 220,
+        "unique": 165579
       }
     },
     "mountains": {
@@ -146,62 +146,62 @@
       "Entity": {
         "estimated_complexity": 29400,
         "operations": 10783,
-        "processed": 18286,
+        "processed": 18473,
         "registers": 205,
-        "unique": 11220
+        "unique": 11326
       },
       "Tile": {
-        "estimated_complexity": 291333,
-        "operations": 165268,
-        "processed": 239261,
-        "registers": 223,
-        "unique": 165460
+        "estimated_complexity": 291331,
+        "operations": 165267,
+        "processed": 239531,
+        "registers": 222,
+        "unique": 165616
       }
     },
     "resources": {
       "Cliff": {
         "estimated_complexity": 1230,
         "operations": 7822,
-        "processed": 14670,
+        "processed": 14857,
         "registers": 408,
-        "unique": 7874
+        "unique": 7989
       },
       "Entity": {
         "estimated_complexity": 20058,
         "operations": 5870,
-        "processed": 10148,
+        "processed": 10335,
         "registers": 197,
-        "unique": 6252
+        "unique": 6358
       },
       "Tile": {
-        "estimated_complexity": 291333,
-        "operations": 165268,
-        "processed": 239261,
-        "registers": 223,
-        "unique": 165460
+        "estimated_complexity": 291331,
+        "operations": 165267,
+        "processed": 239531,
+        "registers": 222,
+        "unique": 165616
       }
     },
     "rivers": {
       "Cliff": {
         "estimated_complexity": 1230,
         "operations": 7822,
-        "processed": 14670,
+        "processed": 14857,
         "registers": 408,
-        "unique": 7874
+        "unique": 7989
       },
       "Entity": {
         "estimated_complexity": 29400,
         "operations": 10783,
-        "processed": 18286,
+        "processed": 18473,
         "registers": 205,
-        "unique": 11220
+        "unique": 11326
       },
       "Tile": {
-        "estimated_complexity": 231812,
-        "operations": 131024,
-        "processed": 185573,
-        "registers": 206,
-        "unique": 131201
+        "estimated_complexity": 231810,
+        "operations": 131023,
+        "processed": 185848,
+        "registers": 205,
+        "unique": 131359
       }
     }
   }

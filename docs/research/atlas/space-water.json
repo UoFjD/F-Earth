@@ -1,5 +1,5 @@
 {
-  "sha256": "e93964c16e76fbff11075ac822d68449c6af663b31ae62ee3088ee58c2d26727",
+  "sha256": "2a6a99f5318b1d9617649fe443e1f1483c0c85bc6e85d34b27c0395edec099aa",
   "canals": [
     {
       "site": "suez",
@@ -130,7 +130,7 @@
       "pump_placeable": true,
       "expansion": "2.1.25",
       "base": "2.1.25",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "crossings": 3,
       "foot": 3,
       "car": 3,
@@ -145,7 +145,7 @@
       "pump_placeable": true,
       "expansion": "2.1.25",
       "base": "2.1.25",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "crossings": 3,
       "foot": 3,
       "car": 3,
@@ -160,7 +160,7 @@
       "pump_placeable": true,
       "expansion": "2.1.25",
       "base": "2.1.25",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "crossings": 3,
       "foot": 3,
       "car": 3,
@@ -175,7 +175,7 @@
       "pump_placeable": true,
       "expansion": "2.1.25",
       "base": "2.1.25",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "crossings": 4,
       "foot": 4,
       "car": 4,
