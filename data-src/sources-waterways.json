@@ -1,0 +1,13 @@
+{
+  "dataset": "Natural Earth Physical Vectors 1:10m",
+  "terms_url": "https://www.naturalearthdata.com/about/terms-of-use/",
+  "layers": {
+    "rivers_lake_centerlines": {
+      "version": "5.0.0",
+      "url": "https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_rivers_lake_centerlines.zip",
+      "filename": "ne_10m_rivers_lake_centerlines.zip",
+      "sha256": "ded71b01870855ccfe19b51f2ec14c9bb48fae23c0e9f3c11974d426433b5c38",
+      "aliases": []
+    }
+  }
+}

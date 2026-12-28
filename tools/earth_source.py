@@ -292,6 +292,38 @@ def build_mask(data_dir, width=4096):
     return clean_land(build_raw_mask(data_dir, width))
 
 
+def fetch_layer(data_dir, layer, entry):
+    """Return one verified layer archive, downloading only if it is missing."""
+    root = Path(data_dir)
+    root.mkdir(parents=True, exist_ok=True)
+    for name in _candidate_filenames(layer, entry):
+        candidate = root / name
+        if candidate.is_file():
+            return verify_source(candidate, layer, entry)
+    target = root / entry.get("filename", f"ne_10m_{layer}.zip")
+    if target.exists():
+        return verify_source(target, layer, entry)
+    descriptor, temp_name = tempfile.mkstemp(
+        prefix=f".{target.name}.", suffix=".part", dir=str(root))
+    temp_path = Path(temp_name)
+    try:
+        with os.fdopen(descriptor, "wb") as output:
+            with urllib.request.urlopen(
+                    entry["url"], timeout=DOWNLOAD_TIMEOUT) as response:
+                shutil.copyfileobj(response, output)
+        verify_source(temp_path, layer, entry)
+        try:
+            os.link(temp_path, target)
+        except FileExistsError:
+            verify_source(target, layer, entry)
+    finally:
+        try:
+            temp_path.unlink()
+        except FileNotFoundError:
+            pass
+    return target
+
+
 def fetch_missing_layers(data_dir, manifest=None):
     """Download only missing required archives, verifying sha256 first."""
     layers = _manifest_layers(manifest)
@@ -299,42 +331,7 @@ def fetch_missing_layers(data_dir, manifest=None):
     root.mkdir(parents=True, exist_ok=True)
     results = {}
     for layer in REQUIRED_LAYERS:
-        entry = layers[layer]
-        existing = None
-        for name in _candidate_filenames(layer, entry):
-            candidate = root / name
-            if candidate.is_file():
-                existing = candidate
-                break
-        if existing is not None:
-            verify_source(existing, layer, entry)
-            results[layer] = str(existing)
-            continue
-
-        target = root / entry.get("filename", f"ne_10m_{layer}.zip")
-        if target.exists():
-            verify_source(target, layer, entry)
-            results[layer] = str(target)
-            continue
-        descriptor, temp_name = tempfile.mkstemp(
-            prefix=f".{target.name}.", suffix=".part", dir=str(root))
-        temp_path = Path(temp_name)
-        try:
-            with os.fdopen(descriptor, "wb") as output:
-                with urllib.request.urlopen(
-                        entry["url"], timeout=DOWNLOAD_TIMEOUT) as response:
-                    shutil.copyfileobj(response, output)
-            verify_source(temp_path, layer, entry)
-            try:
-                os.link(temp_path, target)
-            except FileExistsError:
-                verify_source(target, layer, entry)
-        finally:
-            try:
-                temp_path.unlink()
-            except FileNotFoundError:
-                pass
-        results[layer] = str(target)
+        results[layer] = str(fetch_layer(root, layer, layers[layer]))
     return results
 
 
