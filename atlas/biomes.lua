@@ -43,7 +43,7 @@ return function(define)
   -- ground via their tile restrictions without rebuilding 620 ridge segments.
   define("fe_ab_heat", "fe_climate_temperature + 0.08 * (fe_original_temperature - 50)")
   define("fe_ab_ground_heat", "fe_ab_heat"
-      .. " - 12 * clamp((fe_ridge_bank + 0.28 * fe_scale) / (0.36 * fe_scale), 0, 1)")
+      .. " - 12 * clamp((fe_snow_bank + 0.28 * fe_scale) / (0.36 * fe_scale), 0, 1)")
   local function palette(heat)
     return "clamp(min(4 * (" .. heat .. " - 3), 18 + " .. heat
       .. " + 30 * clamp(1.5 - 3 * fe_climate_moisture, 0, 1)), -20, 85)"

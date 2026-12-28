@@ -637,9 +637,10 @@ def _atlas_layers(data_dir, model, land, *, fetch=False):
     import atlas_volcanoes
 
     ores, sites = atlas_deposits.compile_deposits(data_dir, model["field"], fetch=fetch)
+    temperature, moisture = atlas_climate.load_grids(data_dir, fetch=fetch)
     return {
-        "climate": atlas_climate.compile_climate(data_dir, fetch=fetch),
-        "relief": atlas_relief.compile_relief(data_dir, fetch=fetch),
+        "climate": atlas_climate.emit_grids(temperature, moisture),
+        "relief": atlas_relief.compile_relief(data_dir, fetch=fetch, temperature=temperature),
         "volcanoes": atlas_volcanoes.compile_volcanoes(land),
         "ores": (ores, {"terms": sum(v["centres"] for v in sites.values()), "sites": sites}),
     }

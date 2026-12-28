@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 import rasterio
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, map_coordinates
 
 import atlas_sources
 import emit_earth
@@ -28,6 +28,9 @@ WARP_TILES = 6.5
 WARP_WAVELENGTH = 40.0
 WARP_SEED_X = 4811
 WARP_SEED_Y = 4812
+# At 30 tiles/degree the cooling reach is at most .28 + 5/30 degrees,
+# plus a component-wise displacement of 6.5/30. Both shrink thereafter.
+SNOW_MARGIN = 0.68
 
 Peak = namedtuple(
     "Peak", "block_row block_col row col salience height")
@@ -323,21 +326,47 @@ def _group_expression(links, coefficient):
         f"sqrt({ts.min_tree(calls)}) * fe_scale")
 
 
-def _emit_lua(links):
-    strong, weak = _split_strength(links)
-    terms = []
+def needs_snow(start, end, temperature):
+    """Conservative climate bounds on a warped segment's entire support."""
+    height, width = temperature.shape
+    x0, x1 = sorted((start[0], end[0]))
+    y0, y1 = sorted((start[1], end[1]))
+
+    def knots(low, high):
+        return [low, *range(math.ceil(low), math.floor(high) + 1), high]
+
+    # Bilinear interpolation has extrema at cell corners. Include every
+    # grid crossing inside the box, wrap longitude and clamp the poles.
+    cols = knots((180+x0-SNOW_MARGIN)*width/360, (180+x1+SNOW_MARGIN)*width/360)
+    rows = knots((90-y1-SNOW_MARGIN)*(height-1)/180, (90-y0+SNOW_MARGIN)*(height-1)/180)
+    coords = np.meshgrid(np.clip(rows, 0, height-1), cols, indexing="ij")
+    values = map_coordinates(temperature, coords, order=1, mode="grid-wrap", output=float)
+    # AB temperature -20..150 shifts the air by -5.6..8. Cooling removes
+    # at most 12 more. Above 21 the ground stays above the snow boundary
+    # (3) with slack. Below -10 the palette already saturates at -20.
+    return bool(values.min() <= 21 and values.max() >= -10)
+
+
+def _bank(name, strong, weak, local_expressions, extra=None):
+    terms = [extra] if extra else []
     for group, coefficient in (
             (strong, STRENGTH_STRONG), (weak, STRENGTH_WEAK)):
         term = _group_expression(group, coefficient)
         if term is not None:
             terms.append(term)
     if not terms:
-        expression = "-1000"
+        expression = "-10000000" if name == "fe_snow_bank" else "-1000"
     elif len(terms) == 1:
         expression = terms[0]
     else:
-        expression = f"max({terms[0]}, {terms[1]})"
-    local_expressions = {
+        expression = "max(" + ", ".join(terms) + ")"
+    functions = {"axis_seg": ts.AXIS_SEG_FN} if strong or weak else None
+    return emit_earth._emit_noise_prototype(name, expression, local_expressions, functions)
+
+
+def _emit_lua(links, temperature):
+    strong, weak = _split_strength(links)
+    warp = {
         "X": (
             f"fe_lon + {WARP_TILES} * clamp(basis_noise("
             f"x / {WARP_WAVELENGTH}, y / {WARP_WAVELENGTH}, "
@@ -347,22 +376,38 @@ def _emit_lua(links):
             f"x / {WARP_WAVELENGTH}, y / {WARP_WAVELENGTH}, "
             f"map_seed, {WARP_SEED_Y}, 1, 1), -1, 1) / fe_scale"),
     }
-    functions = {"axis_seg": ts.AXIS_SEG_FN} if terms else None
-    block = emit_earth._emit_noise_prototype(
-        "fe_ridge_bank", expression, local_expressions, functions)
-    return "data:extend({\n" + block + "\n})\n"
+    if temperature is None:
+        blocks = [_bank("fe_ridge_bank", strong, weak, warp)]
+        snow_count = len(links)
+    else:
+        # Preserve strength assignment and emit every segment exactly once.
+        # Cliffs take the maximum over both sets. Tile only reads the first.
+        cold, other = ([], []), ([], [])
+        for i, group in enumerate((strong, weak)):
+            for link in group:
+                a, b = link.start_peak, link.end_peak
+                use = needs_snow(_pixel_degrees(a.row, a.col), _pixel_degrees(b.row, b.col),
+                                 temperature)
+                (cold if use else other)[i].append(link)
+        snow_count = sum(map(len, cold))
+        xy = {"X": "fe_ridge_x", "Y": "fe_ridge_y"}
+        blocks = [emit_earth._emit_noise_prototype(xy[key], expr) for key, expr in warp.items()]
+        blocks.append(_bank("fe_snow_bank", *cold, xy))
+        blocks.append(_bank("fe_ridge_bank", *other, xy, "fe_snow_bank" if snow_count else None))
+    return "data:extend({\n" + "\n".join(blocks) + "\n})\n", snow_count
 
 
-def compile_relief(data_dir, *, fetch=False):
+def compile_relief(data_dir, *, fetch=False, temperature=None):
     """Return standalone fe_ridge_bank Lua and its budget summary."""
     links = _extract_links(data_dir, fetch=fetch)
-    lua_text = _emit_lua(links)
+    lua_text, snow_count = _emit_lua(links, temperature)
     strong, weak = _split_strength(links)
     north = sum(1 for link in links if link.midpoint_latitude >= 0.0)
     south = len(links) - north
     report = {
         "terms": len(links) + 2,
         "segments": len(links),
+        "snow_segments": snow_count,
         "strong": len(strong),
         "weak": len(weak),
         "hemispheres": {"north": north, "south": south},

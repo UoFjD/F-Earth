@@ -239,8 +239,8 @@ def _emit_grid(name, width, height, values):
     return block, len(terms) + int(bool(baseline))
 
 
-def compile_climate(data_dir, *, fetch=False):
-    """Return standalone Atlas climate Lua and its term-count report."""
+def load_grids(data_dir, *, fetch=False):
+    """Build the same temperature grid for terrain and offline ridge selection."""
     temperature_path = atlas_sources.source(
         data_dir, "temperature", fetch=fetch)
     precipitation_path = atlas_sources.source(
@@ -281,7 +281,12 @@ def compile_climate(data_dir, *, fetch=False):
         temperature, temp_lat, temp_lon, temp_width, temp_height)
     moist_grid = _resample(
         moisture, temp_lat, temp_lon, moist_width, moist_height)
+    return temp_grid, moist_grid
 
+
+def emit_grids(temp_grid, moist_grid):
+    temp_width, temp_height = TEMPERATURE_GRID
+    moist_width, moist_height = MOISTURE_GRID
     temp_block, temp_terms = _emit_grid(
         "fe_climate_temperature", temp_width, temp_height, temp_grid)
     moist_block, moist_terms = _emit_grid(
@@ -305,3 +310,8 @@ def compile_climate(data_dir, *, fetch=False):
         },
     }
     return lua_text, report
+
+
+def compile_climate(data_dir, *, fetch=False):
+    """Return standalone Atlas climate Lua and its term-count report."""
+    return emit_grids(*load_grids(data_dir, fetch=fetch))
