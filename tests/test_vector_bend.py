@@ -5,9 +5,11 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import emit_earth  # noqa: E402
+import fast_winding  # noqa: E402
 import vector_coast  # noqa: E402
 
 _STAGES = (
@@ -193,6 +195,77 @@ class VectorBendExportTests(unittest.TestCase):
                       ["expression"])
         self.assertIn("min(0.019, 7 / fe_scale)", prototypes[-1]
                       ["expression"])
+
+    def test_optimized_bent_uses_fast_winding_and_uv_aliases(self):
+        legacy = self.emit(bent=True)
+        self.assertEqual(legacy, self.emit(bent=True, optimized=False))
+        optimized = self.emit(bent=True, optimized=True)
+        self.assertNotEqual(optimized, legacy)
+        prefix, suffix = optimized.split("return {", 1)
+        self.assertEqual(prefix, legacy.split("return {", 1)[0])
+        self.assertEqual(len(_prototypes(prefix)), 8)
+        self.assertEqual(optimized.count("basis_noise("), 8)
+        self.assertEqual(suffix.count("basis_noise("), 0)
+        fine = suffix.split("  coarse = {", 1)[0]
+        self.assertEqual(_locals(fine), {
+            "u": "fe_bend_fe_lon",
+            "v": "fe_bend_fe_lat",
+            "vector_winding": fast_winding.winding_expression(self.edges),
+        })
+        self.assertEqual(list(_locals(fine)),
+                         ["u", "v", "vector_winding"])
+        self.assertNotIn("fe_lon =", fine)
+        self.assertNotIn("fe_lat =", fine)
+        self.assertIn('expression = "2 * (vector_winding > 0) - 1",', fine)
+        self.assertEqual(suffix.split("  coarse = {", 1)[1],
+                         legacy.split("  coarse = {", 1)[1])
+        with mock.patch.object(
+                fast_winding, "winding_expression",
+                return_value="FAST") as fast, \
+                mock.patch.object(
+                    vector_coast, "winding_expression",
+                    side_effect=AssertionError("slow path used")):
+            text = self.emit(bent=True, optimized=True)
+        fast.assert_called_once_with(self.edges)
+        self.assertIn('vector_winding = "FAST",', text)
+        with mock.patch.object(
+                fast_winding, "winding_expression",
+                side_effect=AssertionError("fast path used")), \
+                mock.patch.object(
+                    vector_coast, "winding_expression",
+                    return_value="SLOW") as slow:
+            text = self.emit(bent=True)
+        slow.assert_called_once_with(self.edges)
+        self.assertIn('vector_winding = "SLOW",', text)
+
+    def test_optimized_validation_budget_and_keyword_only(self):
+        with self.assertRaisesRegex(ValueError, "bent"):
+            self.emit(optimized=True)
+        with self.assertRaisesRegex(ValueError, "bent"):
+            emit_earth.write_vector_lua(
+                Path(tempfile.gettempdir()) / "unused-bend.lua",
+                self.width, self.height, len(self.edges), self.digest,
+                self.coarse, self.edges, optimized=True)
+        edges = [(0.0, 0.0, 1.0, 1.0)] * 19992
+        with self.assertRaisesRegex(ValueError, "20000"):
+            emit_earth.emit_vector_lua(
+                self.width, self.height, len(edges), self.digest, [],
+                edges, bent=True, optimized=True)
+        with self.assertRaises(TypeError):
+            emit_earth.emit_vector_lua(
+                self.width, self.height, len(self.edges), self.digest,
+                self.coarse, self.edges, True, True)
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "earth.lua"
+            text = emit_earth.write_vector_lua(
+                path, self.width, self.height, len(self.edges), self.digest,
+                self.coarse, self.edges, bent=True, optimized=True)
+            self.assertEqual(path.read_text(encoding="utf-8"), text)
+            self.assertEqual(text, self.emit(bent=True, optimized=True))
+            with self.assertRaises(TypeError):
+                emit_earth.write_vector_lua(
+                    path, self.width, self.height, len(self.edges),
+                    self.digest, self.coarse, self.edges, True, True)
 
     def test_write_vector_lua_bent_default_and_keyword_only(self):
         with tempfile.TemporaryDirectory() as work:

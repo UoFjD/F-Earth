@@ -16,6 +16,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import emit_earth  # noqa: E402
 import package_mod  # noqa: E402
 
+_PROFILES = (
+    ("coast", "0.2.3", False),
+    ("coast-022", "0.2.2", True),
+)
+
 
 def make_fake_repo(root):
     root = Path(root)
@@ -80,99 +85,122 @@ def synthetic_model():
 
 
 class CoastProfileTests(unittest.TestCase):
-    def test_coast_archive_version_metadata_and_inputs_unchanged(self):
+    def test_coast_and_reference_archives_metadata_and_direct_emission(self):
         model = synthetic_model()
         detail_before = copy.deepcopy(model["detail"])
+        edges_before = list(model["vector_edges"])
+        coarse_before = list(model["coarse_terms"])
         field_before = model["field"].copy()
         keys_before = set(model)
         with tempfile.TemporaryDirectory() as work:
             root = make_fake_repo(Path(work) / "repo")
             module_dir = root / "f-earth"
             info_before = (module_dir / "info.json").read_bytes()
-            config_before = (module_dir / "prototypes" / "config.lua").read_bytes()
+            config_before = (
+                module_dir / "prototypes" / "config.lua").read_bytes()
             data_dir = Path(work) / "data"
             data_dir.mkdir()
             out_dir = Path(work) / "dist"
+            reports = {}
+            first_bytes = {}
             with mock.patch.object(
                     package_mod.vector_model, "build_playable_model",
                     return_value=model) as build, \
                     mock.patch.object(
                         package_mod, "render_thumbnail",
-                        return_value=b"THUMB") as thumbnail:
-                report = package_mod.build_package(
-                    data_dir, out_dir=out_dir, fetch=False,
-                    profile="coast", repo_root=root)
-                first_bytes = (out_dir / "f-earth_0.2.2.zip").read_bytes()
-                second = package_mod.build_package(
-                    data_dir, out_dir=out_dir, fetch=True,
-                    profile="coast", repo_root=root)
-                second_bytes = (out_dir / "f-earth_0.2.2.zip").read_bytes()
-            self.assertEqual(build.call_args_list, [
-                mock.call(data_dir, fetch=False, refine_triangles=True),
-                mock.call(data_dir, fetch=True, refine_triangles=True),
-            ])
-            self.assertEqual(thumbnail.call_count, 2)
-            self.assertEqual(first_bytes, second_bytes)
-            self.assertEqual(report, second)
-            zip_path = out_dir / "f-earth_0.2.2.zip"
-            self.assertEqual(Path(report["path"]), zip_path)
-            self.assertEqual(report["profile"], "coast")
-            self.assertEqual(report["version"], "0.2.2")
-            self.assertEqual(report["terms"], model["count"])
-            self.assertEqual(report["coarse_terms"], len(model["coarse_terms"]))
-            self.assertEqual(report["detail"], detail_before)
-            self.assertEqual(report["digest"], model["digest"])
-            self.assertEqual(report["warp"], "coast:0.2.2")
-            self.assertEqual(report["warp_noise_calls"], 8)
-            self.assertEqual(
-                report["combined_terms"],
-                model["count"] + len(model["coarse_terms"]) + 8)
-            self.assertAlmostEqual(report["agreement"], 0.875)
-            self.assertEqual(
-                report["sha256"], hashlib.sha256(first_bytes).hexdigest())
-            self.assertIn("4096", report["agreement_note"])
-            json.dumps(report, sort_keys=True)
+                        return_value=b"THUMB"):
+                for profile, version, reference in _PROFILES:
+                    reports[profile] = package_mod.build_package(
+                        data_dir, out_dir=out_dir, fetch=False,
+                        profile=profile, repo_root=root)
+                    zip_path = out_dir / f"f-earth_{version}.zip"
+                    first_bytes[profile] = zip_path.read_bytes()
+                    again = package_mod.build_package(
+                        data_dir, out_dir=out_dir, fetch=True,
+                        profile=profile, repo_root=root)
+                    self.assertEqual(again, reports[profile])
+                    self.assertEqual(zip_path.read_bytes(),
+                                     first_bytes[profile])
+            self.assertEqual(build.call_count, 4)
+            self.assertTrue(all(
+                call.kwargs.get("refine_triangles") is True
+                for call in build.call_args_list))
+            for profile, version, reference in _PROFILES:
+                report = reports[profile]
+                zip_path = out_dir / f"f-earth_{version}.zip"
+                self.assertEqual(Path(report["path"]), zip_path)
+                self.assertEqual(report["profile"], profile)
+                self.assertEqual(report["version"], version)
+                self.assertEqual(report["terms"], model["count"])
+                self.assertEqual(report["coarse_terms"],
+                                 len(model["coarse_terms"]))
+                self.assertEqual(report["detail"], detail_before)
+                self.assertEqual(report["digest"], model["digest"])
+                self.assertEqual(report["warp"],
+                                 f"{profile}:{version}")
+                self.assertEqual(report["warp_noise_calls"], 8)
+                self.assertEqual(
+                    report["combined_terms"],
+                    model["count"] + len(model["coarse_terms"]) + 8)
+                self.assertAlmostEqual(report["agreement"], 0.875)
+                self.assertEqual(
+                    report["sha256"], hashlib.sha256(
+                        first_bytes[profile]).hexdigest())
+                self.assertIn("4096", report["agreement_note"])
+                json.dumps(report, sort_keys=True)
 
-            root_name = "f-earth_0.2.2"
-            with ZipFile(zip_path) as archive:
-                names = archive.namelist()
-                self.assertTrue(all(name.startswith(root_name + "/")
-                                    for name in names))
-                info = json.loads(archive.read(
-                    root_name + "/info.json").decode("utf-8"))
-                self.assertEqual(info["version"], "0.2.2")
-                config = archive.read(
-                    root_name + "/prototypes/config.lua").decode("utf-8")
-                self.assertIn('config.version = "0.2.2"', config)
-                self.assertNotIn("9.9.9", config)
-                self.assertEqual(
-                    archive.read(root_name + "/NOTICE.md").decode("utf-8"),
-                    "FIXTURE 50M NOTICE\n")
-                self.assertEqual(
-                    archive.read(root_name + "/thumbnail.png"), b"THUMB")
-                generated = archive.read(
-                    root_name + "/prototypes/generated/earth.lua").decode(
-                        "utf-8")
+                root_name = f"f-earth_{version}"
+                with ZipFile(zip_path) as archive:
+                    names = archive.namelist()
+                    self.assertTrue(all(name.startswith(root_name + "/")
+                                        for name in names))
+                    info = json.loads(archive.read(
+                        root_name + "/info.json").decode("utf-8"))
+                    self.assertEqual(info["version"], version)
+                    config = archive.read(
+                        root_name + "/prototypes/config.lua").decode("utf-8")
+                    self.assertIn(f'config.version = "{version}"', config)
+                    self.assertNotIn("9.9.9", config)
+                    self.assertEqual(archive.read(
+                        root_name + "/NOTICE.md").decode("utf-8"),
+                        "FIXTURE 50M NOTICE\n")
+                    self.assertEqual(archive.read(
+                        root_name + "/thumbnail.png"), b"THUMB")
+                    generated = archive.read(
+                        root_name + "/prototypes/generated/earth.lua"
+                    ).decode("utf-8")
                 expected_lua = emit_earth.emit_vector_lua(
                     model["width"], model["height"], model["count"],
                     model["digest"], model["coarse_terms"],
-                    model["vector_edges"], bent=True)
+                    model["vector_edges"], bent=True,
+                    optimized=not reference)
                 self.assertEqual(generated, expected_lua)
                 self.assertEqual(generated.count("basis_noise("), 8)
-                self.assertIn("fe_bend_fe_lon", generated)
-                self.assertIn("fe_bend_fe_lat", generated)
                 self.assertIn("data:extend({", generated)
                 self.assertIn("2 * (vector_winding > 0) - 1", generated)
                 self.assertIn("  coarse = {", generated)
-            self.assertEqual((module_dir / "info.json").read_bytes(), info_before)
+                if reference:
+                    self.assertIn('      fe_lon = "fe_bend_fe_lon",',
+                                  generated)
+                    self.assertIn('      fe_lat = "fe_bend_fe_lat",',
+                                  generated)
+                else:
+                    self.assertIn('      u = "fe_bend_fe_lon",', generated)
+                    self.assertIn('      v = "fe_bend_fe_lat",', generated)
+                    self.assertNotIn('      fe_lon = "fe_bend_fe_lon",',
+                                     generated)
+            self.assertEqual((module_dir / "info.json").read_bytes(),
+                             info_before)
             self.assertEqual(
                 (module_dir / "prototypes" / "config.lua").read_bytes(),
                 config_before)
         self.assertEqual(model["detail"], detail_before)
         self.assertEqual(set(model), keys_before)
+        self.assertEqual(model["vector_edges"], edges_before)
+        self.assertEqual(model["coarse_terms"], coarse_before)
         np.testing.assert_array_equal(model["field"], field_before)
 
-    def test_coast_cli_build_package_options_and_help(self):
+    def test_coast_cli_build_package_and_validation(self):
         report = {"profile": "coast", "sentinel": True}
         model = synthetic_model()
         with tempfile.TemporaryDirectory() as work:
@@ -188,62 +216,62 @@ class CoastProfileTests(unittest.TestCase):
                     mock.patch.object(
                         package_mod, "build_m2_package") as m2, \
                     mock.patch.object(package_mod, "generate_model") as m1:
-                stdout = io.StringIO()
-                with contextlib.redirect_stdout(stdout):
-                    status = package_mod.main([
-                        "--data", str(data_dir), "--out-dir", str(out_dir),
-                        "--profile", "coast",
-                    ])
-                self.assertEqual(status, 0)
-                coast.assert_called_once_with(
-                    data_dir, out_dir=out_dir, fetch=False)
-                self.assertEqual(json.loads(stdout.getvalue()), report)
-                coast.reset_mock()
-                stdout = io.StringIO()
-                with contextlib.redirect_stdout(stdout):
-                    status = package_mod.main([
-                        "--data", str(data_dir), "--out-dir", str(out_dir),
-                        "--profile", "coast", "--fetch",
-                    ])
-                self.assertEqual(status, 0)
-                coast.assert_called_once_with(
-                    data_dir, out_dir=out_dir, fetch=True)
-                for extra in (
-                        ["--ranking", "exact"],
-                        ["--base-terms", "14000"],
-                        ["--residual-terms", "2000"]):
-                    with contextlib.redirect_stderr(io.StringIO()):
-                        with self.assertRaises(SystemExit) as caught:
-                            package_mod.main([
-                                "--data", str(data_dir),
-                                "--out-dir", str(out_dir),
-                                "--profile", "coast"] + extra)
-                    self.assertNotEqual(caught.exception.code, 0)
-                coast.reset_mock()
-                for extra in (
-                        {"ranking": "exact"},
-                        {"base_terms": 14000},
-                        {"residual_terms": 2000}):
-                    with self.assertRaises(ValueError):
-                        package_mod.build_package(
-                            data_dir, out_dir=out_dir, profile="coast",
-                            **extra)
-                coast.assert_not_called()
+                for profile, reference in (("coast", False),
+                                           ("coast-022", True)):
+                    coast.reset_mock()
+                    stdout = io.StringIO()
+                    with contextlib.redirect_stdout(stdout):
+                        status = package_mod.main([
+                            "--data", str(data_dir),
+                            "--out-dir", str(out_dir),
+                            "--profile", profile, "--fetch",
+                        ])
+                    self.assertEqual(status, 0)
+                    coast.assert_called_once_with(
+                        data_dir, out_dir=out_dir, fetch=True,
+                        reference=reference)
+                    self.assertEqual(json.loads(stdout.getvalue()), report)
+                    for extra in (
+                            ["--ranking", "exact"],
+                            ["--base-terms", "14000"],
+                            ["--residual-terms", "2000"]):
+                        with contextlib.redirect_stderr(io.StringIO()):
+                            with self.assertRaises(SystemExit) as caught:
+                                package_mod.main([
+                                    "--data", str(data_dir),
+                                    "--out-dir", str(out_dir),
+                                    "--profile", profile] + extra)
+                        self.assertNotEqual(caught.exception.code, 0)
+                    coast.reset_mock()
+                    for extra in (
+                            {"ranking": "exact"},
+                            {"base_terms": 14000},
+                            {"residual_terms": 2000}):
+                        with self.assertRaises(ValueError):
+                            package_mod.build_package(
+                                data_dir, out_dir=out_dir, profile=profile,
+                                **extra)
+                    coast.assert_not_called()
                 vector.assert_not_called()
                 m2.assert_not_called()
                 m1.assert_not_called()
             with mock.patch.object(
                     package_mod, "build_coast_package",
                     return_value=report) as coast:
-                result = package_mod.build_package(
-                    data_dir, out_dir=out_dir, fetch=True,
-                    profile="coast", repo_root=root)
-                self.assertIs(result, report)
-                coast.assert_called_once_with(
-                    data_dir, out_dir=out_dir, fetch=True, repo_root=root)
-                with self.assertRaises(ValueError):
-                    package_mod.build_package(
-                        data_dir, out_dir=out_dir, profile="coast", width=2048)
+                for profile, reference in (("coast", False),
+                                           ("coast-022", True)):
+                    coast.reset_mock()
+                    result = package_mod.build_package(
+                        data_dir, out_dir=out_dir, fetch=True,
+                        profile=profile, repo_root=root)
+                    self.assertIs(result, report)
+                    coast.assert_called_once_with(
+                        data_dir, out_dir=out_dir, fetch=True,
+                        repo_root=root, reference=reference)
+                    with self.assertRaises(ValueError):
+                        package_mod.build_package(
+                            data_dir, out_dir=out_dir, profile=profile,
+                            width=2048)
             with mock.patch.object(
                     package_mod.vector_model, "build_playable_model",
                     return_value=model) as build, \
@@ -251,20 +279,21 @@ class CoastProfileTests(unittest.TestCase):
                         package_mod, "package_coast_model",
                         return_value=report) as package:
                 result = package_mod.build_coast_package(
-                    data_dir, out_dir=out_dir, fetch=True, repo_root=root)
+                    data_dir, out_dir=out_dir, fetch=True, repo_root=root,
+                    reference=True)
                 self.assertIs(result, report)
                 build.assert_called_once_with(
                     data_dir, fetch=True, refine_triangles=True)
                 package.assert_called_once_with(
-                    model, out_dir=out_dir, repo_root=root)
+                    model, out_dir=out_dir, repo_root=root, reference=True)
             help_output = io.StringIO()
             with contextlib.redirect_stdout(help_output):
                 with self.assertRaises(SystemExit) as caught:
                     package_mod.main(["--help"])
             self.assertEqual(caught.exception.code, 0)
             text = help_output.getvalue()
-            for needle in ("coast", "0.2.2", "vector", "0.2.1",
-                           "1:50m", "1:10m"):
+            for needle in ("coast", "0.2.3", "coast-022", "0.2.2",
+                           "vector", "0.2.1", "1:50m", "1:10m"):
                 self.assertIn(needle, text)
 
     def test_direct_coast_package_enforces_combined_budget(self):
@@ -278,9 +307,11 @@ class CoastProfileTests(unittest.TestCase):
             out_dir = Path(work) / "dist"
             with mock.patch.object(
                     package_mod, "_stage_and_write_archive") as stage:
-                with self.assertRaises(ValueError):
-                    package_mod.package_coast_model(
-                        overbudget, out_dir=out_dir, repo_root=root)
+                for reference in (False, True):
+                    with self.assertRaises(ValueError):
+                        package_mod.package_coast_model(
+                            overbudget, out_dir=out_dir, repo_root=root,
+                            reference=reference)
                 stage.assert_not_called()
             self.assertFalse(out_dir.exists())
         self.assertEqual(overbudget["detail"], detail_before)

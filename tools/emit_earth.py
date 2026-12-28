@@ -280,11 +280,15 @@ def _emit_noise_prototype(name, expression, local_expressions):
 
 
 def emit_vector_lua(width, height, count, digest, coarse_terms,
-                    vector_edges, *, bent=False):
+                    vector_edges, *, bent=False, optimized=False):
+    if optimized and not bent:
+        raise ValueError("optimized vector export requires bent=True")
     width_int, height_int, count_int, coarse_list, edge_list = \
         _validate_vector_inputs(width, height, count, coarse_terms,
                                 vector_edges)
-    import vector_coast
+    if optimized and len(edge_list) + len(coarse_list) + 8 >= 20000:
+        raise ValueError(
+            "vector edge plus coarse term and warp call count must be below 20000")
     vector_locals = {
         "vector_period": "360 * fe_scale",
         "vector_x": (
@@ -292,7 +296,12 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
             "floor(floor(x) / vector_period + 0.5)"),
         "vector_lon_raw": "fe_lon0 + vector_x / fe_scale",
     }
-    winding = vector_coast.winding_expression(edge_list)
+    if optimized:
+        import fast_winding
+        winding = fast_winding.winding_expression(edge_list)
+    else:
+        import vector_coast
+        winding = vector_coast.winding_expression(edge_list)
     prefix = []
     if bent:
         bend_locals = {
@@ -316,9 +325,11 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
                 wave, amp, 8822 + 2 * index, bend_locals))
             previous_u, previous_v = lon_name, lat_name
         prefix.append("})")
+        lon_alias, lat_alias = (("u", "v") if optimized
+                                else ("fe_lon", "fe_lat"))
         fine_locals = {
-            "fe_lon": "fe_bend_fe_lon",
-            "fe_lat": "fe_bend_fe_lat",
+            lon_alias: "fe_bend_fe_lon",
+            lat_alias: "fe_bend_fe_lat",
             "vector_winding": winding,
         }
     else:
@@ -349,9 +360,10 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
 
 
 def write_vector_lua(path, width, height, count, digest, coarse_terms,
-                     vector_edges, *, bent=False):
+                     vector_edges, *, bent=False, optimized=False):
     text = emit_vector_lua(
-        width, height, count, digest, coarse_terms, vector_edges, bent=bent)
+        width, height, count, digest, coarse_terms, vector_edges,
+        bent=bent, optimized=optimized)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
     return text

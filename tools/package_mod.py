@@ -51,7 +51,9 @@ M2_RANKINGS = ("exact", "area", "linear", "mlp")
 VECTOR_PROFILE = "vector"
 VECTOR_VERSION = "0.2.1"
 COAST_PROFILE = "coast"
-COAST_VERSION = "0.2.2"
+COAST_VERSION = "0.2.3"
+COAST_REFERENCE_PROFILE = "coast-022"
+COAST_REFERENCE_VERSION = "0.2.2"
 COAST_WARP_NOISE_CALLS = 8
 
 
@@ -197,7 +199,7 @@ def write_deterministic_zip(entries, path):
 
 def _stage_and_write_archive(root, module_dir, model, out_dir, *,
                              version=None, rewrite_version=False,
-                             notice_path=None, bent=False):
+                             notice_path=None, bent=False, optimized=False):
     source_info = json.loads(
         (module_dir / "info.json").read_text(encoding="utf-8"))
     name = str(source_info["name"])
@@ -236,14 +238,15 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
             if count != 1:
                 raise ValueError("could not update staged config.version")
             config_path.write_text(replaced, encoding="utf-8", newline="\n")
-        if bent:
+        generated_path = (
+            build_root / "prototypes" / "generated" / "earth.lua")
+        if optimized:
             _emit_model_lua(
-                build_root / "prototypes" / "generated" / "earth.lua",
-                model, bent=True)
+                generated_path, model, bent=True, optimized=True)
+        elif bent:
+            _emit_model_lua(generated_path, model, bent=True)
         else:
-            _emit_model_lua(
-                build_root / "prototypes" / "generated" / "earth.lua",
-                model)
+            _emit_model_lua(generated_path, model)
         shutil.copyfile(license_path, build_root / "LICENSE")
         shutil.copyfile(notice_path, build_root / "NOTICE.md")
         (build_root / "thumbnail.png").write_bytes(
@@ -300,16 +303,17 @@ def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
                   residual_terms=None):
     profile, base, residual, rank = _validate_profile_options(
         profile, ranking, base_terms, residual_terms)
-    if profile in (VECTOR_PROFILE, COAST_PROFILE):
+    if profile in (VECTOR_PROFILE, COAST_PROFILE, COAST_REFERENCE_PROFILE):
         if (width != WIDTH or terms != TERMS
                 or iterations != ITERATIONS):
             raise ValueError(
                 f"{profile} uses fixed vector model settings")
-        if profile == COAST_PROFILE:
-            return build_coast_package(
+        if profile == VECTOR_PROFILE:
+            return build_vector_package(
                 data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root)
-        return build_vector_package(
-            data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root)
+        return build_coast_package(
+            data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root,
+            reference=profile == COAST_REFERENCE_PROFILE)
     if profile == M2_PROFILE:
         if (width != WIDTH or terms != TERMS
                 or iterations != ITERATIONS):
@@ -324,7 +328,8 @@ def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
 
 
 def _validate_profile_options(profile, ranking, base_terms, residual_terms):
-    if profile in ("m1", VECTOR_PROFILE, COAST_PROFILE):
+    if profile in ("m1", VECTOR_PROFILE, COAST_PROFILE,
+                   COAST_REFERENCE_PROFILE):
         overrides = [name for name, value in (
             ("--ranking", ranking), ("--base-terms", base_terms),
             ("--residual-terms", residual_terms)) if value is not None]
@@ -334,7 +339,7 @@ def _validate_profile_options(profile, ranking, base_terms, residual_terms):
         return profile, None, None, None
     if profile != M2_PROFILE:
         raise ValueError(
-            "profile must be 'm1', 'm2', 'vector' or 'coast'")
+            "profile must be 'm1', 'm2', 'vector', 'coast' or 'coast-022'")
     base = M2_BASE_TERMS if base_terms is None else base_terms
     residual = M2_RESIDUAL_TERMS if residual_terms is None else residual_terms
     rank = "exact" if ranking is None else ranking
@@ -390,10 +395,15 @@ def _mask_agreement(field, mask):
     return float(matches) / float(height * width)
 
 
-def _emit_model_lua(generated, model, *, bent=False):
+def _emit_model_lua(generated, model, *, bent=False, optimized=False):
     generated.parent.mkdir(parents=True, exist_ok=True)
     if "vector_edges" in model:
-        if bent:
+        if optimized:
+            emit_earth.write_vector_lua(
+                generated, model["width"], model["height"], model["count"],
+                model["digest"], model["coarse_terms"],
+                model["vector_edges"], bent=True, optimized=True)
+        elif bent:
             emit_earth.write_vector_lua(
                 generated, model["width"], model["height"], model["count"],
                 model["digest"], model["coarse_terms"],
@@ -497,7 +507,7 @@ def _validate_vector_model(model, *, warp_noise_calls=0):
 
 
 def _package_vector_model(model, out_dir, repo_root, *, profile, version,
-                          bent, warp_noise_calls):
+                          bent, warp_noise_calls, optimized=False):
     if warp_noise_calls:
         terms, coarse_count, agreement = _validate_vector_model(
             model, warp_noise_calls=warp_noise_calls)
@@ -508,7 +518,12 @@ def _package_vector_model(model, out_dir, repo_root, *, profile, version,
     root = Path(repo_root).resolve() if repo_root is not None else REPO_ROOT
     module_dir = root / "f-earth"
     notice_path = root / "data-src" / "NOTICE-50m.md"
-    if bent:
+    if optimized:
+        version, zip_path = _stage_and_write_archive(
+            root, module_dir, model, out_dir, version=version,
+            rewrite_version=True, notice_path=notice_path,
+            bent=True, optimized=True)
+    elif bent:
         version, zip_path = _stage_and_write_archive(
             root, module_dir, model, out_dir, version=version,
             rewrite_version=True, notice_path=notice_path, bent=True)
@@ -547,12 +562,15 @@ def package_vector_model(model, out_dir="dist", repo_root=None):
         version=VECTOR_VERSION, bent=False, warp_noise_calls=0)
 
 
-def package_coast_model(model, out_dir="dist", repo_root=None):
-    """Assemble the native coast preview archive with staged 0.2.2 metadata."""
+def package_coast_model(model, out_dir="dist", repo_root=None, *,
+                        reference=False):
+    """Assemble the native coast archive (0.2.3 or 0.2.2 reference)."""
     return _package_vector_model(
-        model, out_dir, repo_root, profile=COAST_PROFILE,
-        version=COAST_VERSION, bent=True,
-        warp_noise_calls=COAST_WARP_NOISE_CALLS)
+        model, out_dir, repo_root,
+        profile=(COAST_REFERENCE_PROFILE if reference else COAST_PROFILE),
+        version=(COAST_REFERENCE_VERSION if reference else COAST_VERSION),
+        bent=True, warp_noise_calls=COAST_WARP_NOISE_CALLS,
+        optimized=not reference)
 
 
 def build_vector_package(data_dir, out_dir="dist", fetch=False,
@@ -562,10 +580,11 @@ def build_vector_package(data_dir, out_dir="dist", fetch=False,
 
 
 def build_coast_package(data_dir, out_dir="dist", fetch=False,
-                        repo_root=None):
+                        repo_root=None, *, reference=False):
     model = vector_model.build_playable_model(
         data_dir, fetch=fetch, refine_triangles=True)
-    return package_coast_model(model, out_dir=out_dir, repo_root=repo_root)
+    return package_coast_model(
+        model, out_dir=out_dir, repo_root=repo_root, reference=reference)
 
 
 def build_m2_package(data_dir, out_dir="dist", fetch=False,
@@ -597,21 +616,24 @@ def _parse_args(argv=None):
                     "defaults to 16384 source, 14000 base + 2000 residual "
                     "ellipses, exact ranking; use M2 with fresh maps; "
                     "experimental vector profile 0.2.1 uses Natural Earth "
-                    "1:50m and 1:10m vector shorelines; optional coast "
-                    "profile 0.2.2 adds the native shore preview)")
+                    "1:50m and 1:10m vector shorelines; coast profile 0.2.3 "
+                    "adds the native optimized shore preview; coast-022 is "
+                    "the 0.2.2 reference)")
     parser.add_argument("--data", required=True, type=Path,
                         help="directory with approved Natural Earth zip archives")
     parser.add_argument("--out-dir", type=Path, default=Path("dist"))
     parser.add_argument("--fetch", action="store_true",
                         help="download missing approved layers with sha256 verification")
     parser.add_argument("--profile",
-                        choices=("m1", "m2", "vector", "coast"),
+                        choices=("m1", "m2", "vector", "coast",
+                                 "coast-022"),
                         default="m1",
                         help="package profile: m1 (default, stable 0.1.0), "
                              "m2 (experimental 0.2.0; use only with fresh "
                              "maps), vector (experimental 0.2.1 vector "
                              "shoreline profile using 1:50m + 1:10m inputs), "
-                             "or coast (optional 0.2.2 native shore preview)")
+                             "coast (optional 0.2.3 native optimized shore "
+                             "preview), or coast-022 (0.2.2 reference)")
     parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
                         help="M2 only: candidate ranking mode "
                              "(default: exact); rejected with --profile m1")
@@ -637,9 +659,10 @@ def main(argv=None):
         elif profile == VECTOR_PROFILE:
             report = build_vector_package(
                 args.data, out_dir=args.out_dir, fetch=args.fetch)
-        elif profile == COAST_PROFILE:
+        elif profile in (COAST_PROFILE, COAST_REFERENCE_PROFILE):
             report = build_coast_package(
-                args.data, out_dir=args.out_dir, fetch=args.fetch)
+                args.data, out_dir=args.out_dir, fetch=args.fetch,
+                reference=profile == COAST_REFERENCE_PROFILE)
         else:
             report = build_m2_package(
                 args.data, out_dir=args.out_dir, fetch=args.fetch,
