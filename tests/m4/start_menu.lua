@@ -1,0 +1,348 @@
+-- Offline tests for atlas/start_menu.lua
+local register = assert(loadfile("atlas/start_menu.lua"))()
+assert(type(register) == "function", "module must return a function")
+
+local passed = 0
+local function ok(condition, message)
+  if not condition then error(message or "assertion failed", 2) end
+  passed = passed + 1
+end
+
+local function make_data()
+  local data = {raw = {
+    ["noise-expression"] = {},
+    ["map-gen-presets"] = {default = {
+      default = {order = "a", basic_settings = {
+        property_expression_names = {elevation = "elevation_nauvis"}}},
+      ["rich-resources"] = {order = "b", basic_settings = {
+        property_expression_names = {elevation = "elevation_rich"}}},
+    }},
+  }}
+  function data:extend(prototypes)
+    for _, prototype in ipairs(prototypes) do
+      local bucket = self.raw[prototype.type]
+      ok(bucket[prototype.name] == nil,
+         "duplicate prototype " .. tostring(prototype.name))
+      bucket[prototype.name] = prototype
+    end
+  end
+  return data
+end
+
+local function catalog()
+  return {
+    regions = {
+      {id = "alpha", sites = {
+        {id = "a1", lon = 10, lat = 20},
+        {id = "a2", lon = 11, lat = 21},
+      }},
+      {id = "beta", sites = {
+        {id = "b1", lon = 30, lat = 40},
+      }},
+      {id = "gamma", sites = {
+        {id = "c1", lon = 50, lat = 60},
+        {id = "c2", lon = 51, lat = 61},
+        {id = "c3", lon = 52, lat = 62},
+      }},
+    },
+    scales = {900, 30, 270, 450},
+  }
+end
+
+local function eval_expression(prototypes, values, expression)
+  local defaults = {fe_seed_fraction = 0, fe_land_lon = 0, fe_land_lat = 0}
+  local function evaluate(name, seen)
+    if values[name] ~= nil then return values[name] end
+    if defaults[name] ~= nil then return defaults[name] end
+    local prototype = prototypes[name]
+    assert(prototype, "missing expression " .. tostring(name))
+    return eval_text(prototype.expression, seen)
+  end
+  function eval_text(text, seen)
+    local code = text:gsub("if%(", "__if(")
+    local chunk = assert(loadstring("return " .. code))
+    local environment = {}
+    setmetatable(environment, {__index = function(_, name)
+      if name == "__if" then
+        return function(condition, yes, no)
+          if condition == false or condition == 0 then return no end
+          return yes
+        end
+      elseif name == "floor" then return math.floor
+      elseif name == "abs" then return math.abs
+      end
+      return evaluate(name)
+    end})
+    setfenv(chunk, environment)
+    return chunk()
+  end
+  return eval_text(expression)
+end
+
+local function max_if_depth(expression)
+  local stack, depth, maximum, index = {}, 0, 0, 1
+  while index <= #expression do
+    if expression:sub(index, index + 2) == "if(" then
+      stack[#stack + 1] = true
+      depth = depth + 1
+      if depth > maximum then maximum = depth end
+      index = index + 3
+    elseif expression:sub(index, index) == "(" then
+      stack[#stack + 1] = false
+      index = index + 1
+    elseif expression:sub(index, index) == ")" then
+      if table.remove(stack) then depth = depth - 1 end
+      index = index + 1
+    else
+      index = index + 1
+    end
+  end
+  return maximum
+end
+
+local data = make_data()
+local presets = data.raw["map-gen-presets"].default
+local default_before = presets["default"]
+local rich_before = presets["rich-resources"]
+local rich_snapshot = rich_before.basic_settings.property_expression_names.elevation
+register(data, catalog())
+
+local noise = data.raw["noise-expression"]
+local options, fallbacks, derived = {}, {}, {}
+for name, prototype in pairs(noise) do
+  ok(prototype.type == "noise-expression", name .. " type")
+  if prototype.intended_property ~= nil then
+    options[name] = prototype
+  elseif name == "fe_requested_scale" or name == "fe_start_index"
+      or name == "fe_lon0" or name == "fe_lat0" then
+    derived[name] = prototype
+  else
+    fallbacks[name] = prototype
+  end
+end
+local expected_fallbacks = {
+  fe_01_layout = "0", fe_02_scale = "450", fe_03_region = "1",
+  fe_04_alpha = "1", fe_05_beta = "3", fe_06_gamma = "4",
+}
+for name, expression in pairs(expected_fallbacks) do
+  ok(fallbacks[name] ~= nil, "missing fallback " .. name)
+  ok(fallbacks[name].expression == expression,
+     "fallback " .. name .. " expected " .. expression
+     .. " got " .. tostring(fallbacks[name].expression))
+  ok(fallbacks[name].intended_property == nil, name .. " not an option")
+end
+local fallback_count = 0
+for _ in pairs(fallbacks) do fallback_count = fallback_count + 1 end
+ok(fallback_count == 6, "unexpected fallback count")
+
+local expected_options = {
+  fe_pacific = {"fe_01_layout", "0"},
+  fe_atlantic = {"fe_01_layout", "1"},
+  fe_scale_450 = {"fe_02_scale", "450"},
+  fe_scale_30 = {"fe_02_scale", "30"},
+  fe_scale_270 = {"fe_02_scale", "270"},
+  fe_scale_900 = {"fe_02_scale", "900"},
+  fe_region_alpha = {"fe_03_region", "1"},
+  fe_region_beta = {"fe_03_region", "2"},
+  fe_region_gamma = {"fe_03_region", "3"},
+  fe_global_random = {"fe_03_region", "0"},
+  fe_global_land = {"fe_03_region", "-1"},
+  fe_start_a1 = {"fe_04_alpha", "1"},
+  fe_start_a2 = {"fe_04_alpha", "2"},
+  fe_random_alpha = {"fe_04_alpha", "0"},
+  fe_start_b1 = {"fe_05_beta", "3"},
+  fe_random_beta = {"fe_05_beta", "0"},
+  fe_start_c1 = {"fe_06_gamma", "4"},
+  fe_start_c2 = {"fe_06_gamma", "5"},
+  fe_start_c3 = {"fe_06_gamma", "6"},
+  fe_random_gamma = {"fe_06_gamma", "0"},
+}
+local option_count = 0
+for _ in pairs(options) do option_count = option_count + 1 end
+ok(option_count == 20, "unexpected option count")
+for name, expected in pairs(expected_options) do
+  local prototype = options[name]
+  ok(prototype ~= nil, "missing option " .. name)
+  ok(prototype.intended_property == expected[1],
+     name .. " intended property")
+  ok(prototype.expression == expected[2],
+     name .. " expression " .. tostring(prototype.expression))
+  ok(type(prototype.order) == "string" and prototype.order ~= "",
+     name .. " explicit order")
+  ok(tonumber(prototype.expression) ~= nil, name .. " numeric string")
+end
+for name in pairs(options) do
+  ok(expected_options[name] ~= nil, "unexpected option " .. name)
+end
+
+local order_groups = {
+  {"fe_pacific", "fe_atlantic"},
+  {"fe_scale_450", "fe_scale_30", "fe_scale_270", "fe_scale_900"},
+  {"fe_region_alpha", "fe_region_beta", "fe_region_gamma",
+   "fe_global_random", "fe_global_land"},
+  {"fe_start_a1", "fe_start_a2", "fe_random_alpha"},
+  {"fe_start_b1", "fe_random_beta"},
+  {"fe_start_c1", "fe_start_c2", "fe_start_c3", "fe_random_gamma"},
+}
+for _, group in ipairs(order_groups) do
+  for index = 2, #group do
+    ok(options[group[index - 1]].order < options[group[index]].order,
+       "GUI order " .. group[index - 1] .. " < " .. group[index])
+  end
+end
+
+ok(noise["fe_requested_scale"].expression == "fe_02_scale",
+   "requested scale expression")
+for _, name in ipairs({"fe_start_index", "fe_lon0", "fe_lat0"}) do
+  ok(derived[name] ~= nil, "missing derived " .. name)
+  ok(derived[name].intended_property == nil, name .. " not an option")
+  ok(derived[name].order == nil, name .. " has no GUI order")
+end
+local site_count = 6
+local maximum_depth = math.floor(math.log(site_count) / math.log(2)) + 2
+ok(max_if_depth(noise.fe_lon0.expression) <= maximum_depth,
+   "balanced lon lookup")
+ok(max_if_depth(noise.fe_lat0.expression) <= maximum_depth,
+   "balanced lat lookup")
+
+for name, prototype in pairs(noise) do
+  if prototype.intended_property == nil then
+    ok(prototype.expression:find("math%.random") == nil,
+       name .. " no Lua RNG")
+    ok(prototype.expression:find("%f[%w_]x%f[^%w_]") == nil,
+       name .. " no x coordinate")
+    ok(prototype.expression:find("%f[%w_]y%f[^%w_]") == nil,
+       name .. " no y coordinate")
+  end
+end
+
+local function value(name, values)
+  return eval_expression(noise, values or {}, noise[name].expression)
+end
+
+ok(value("fe_requested_scale", {fe_02_scale = 900}) == 900,
+   "requested scale follows option")
+ok(value("fe_requested_scale") == 450, "default requested scale")
+ok(value("fe_start_index") == 1, "default first site")
+ok(value("fe_lon0") == 10 and value("fe_lat0") == 20, "default coordinates")
+
+ok(value("fe_start_index", {fe_03_region = 0, fe_seed_fraction = 0}) == 1,
+   "global random first")
+ok(value("fe_start_index", {fe_03_region = 0, fe_seed_fraction = 0.5}) == 4,
+   "global random middle")
+ok(value("fe_start_index", {fe_03_region = 0, fe_seed_fraction = 0.999}) == 6,
+   "global random last")
+local global_values = {fe_03_region = 0, fe_seed_fraction = 0.5,
+  fe_05_beta = 6, fe_06_gamma = 4}
+ok(value("fe_lon0", global_values) == 50
+   and value("fe_lat0", global_values) == 60, "global random coords")
+
+local land_values = {fe_03_region = -1, fe_seed_fraction = 0.5,
+  fe_land_lon = -12.5, fe_land_lat = 34.25}
+ok(value("fe_start_index", land_values) == 0, "global land index")
+ok(value("fe_lon0", land_values) == -12.5
+   and value("fe_lat0", land_values) == 34.25, "global land coords")
+
+ok(value("fe_start_index", {fe_03_region = 2, fe_05_beta = 3}) == 3,
+   "regional site selection")
+ok(value("fe_start_index", {fe_03_region = 2, fe_05_beta = 0}) == 3,
+   "regional random single site")
+ok(value("fe_start_index", {fe_03_region = 3, fe_06_gamma = 0,
+  fe_seed_fraction = 0}) == 4, "regional random first")
+ok(value("fe_start_index", {fe_03_region = 3, fe_06_gamma = 0,
+  fe_seed_fraction = 0.34}) == 5, "regional random middle")
+ok(value("fe_start_index", {fe_03_region = 3, fe_06_gamma = 0,
+  fe_seed_fraction = 0.999}) == 6, "regional random last")
+ok(value("fe_start_index", {fe_03_region = 1, fe_04_alpha = 0,
+  fe_seed_fraction = 0.5}) == 2, "regional random two sites")
+ok(value("fe_lon0", {fe_03_region = 3, fe_06_gamma = 5}) == 51
+   and value("fe_lat0", {fe_03_region = 3, fe_06_gamma = 5}) == 61,
+   "regional site coordinates")
+ok(value("fe_start_index", {fe_03_region = 1, fe_04_alpha = 1,
+  fe_05_beta = 6, fe_06_gamma = 6}) == 1, "inactive regions ignored")
+ok(value("fe_lon0", {fe_03_region = 1, fe_04_alpha = 1,
+  fe_05_beta = 6, fe_06_gamma = 6}) == 10, "inactive region coords ignored")
+
+ok(option_count + fallback_count + 4 == 30, "contract prototype count")
+
+ok(presets["default"] == default_before, "default preset untouched")
+ok(presets["rich-resources"] == rich_before, "vanilla preset untouched")
+ok(rich_before.basic_settings.property_expression_names.elevation
+   == rich_snapshot, "vanilla values untouched")
+for name, layout in pairs({["f-earth-pacific"] = "fe_pacific",
+    ["f-earth-atlantic"] = "fe_atlantic"}) do
+  local preset = presets[name]
+  ok(preset ~= nil, "missing preset " .. name)
+  ok(preset.order > presets["default"].order, name .. " after default")
+  ok(preset.order < presets["rich-resources"].order,
+     name .. " directly after default")
+  local names = preset.basic_settings.property_expression_names
+  ok(names.fe_01_layout == layout, name .. " layout")
+  ok(names.elevation == nil, name .. " no explicit elevation")
+  local count = 0
+  for key in pairs(names) do
+    count = count + 1
+    ok(key == "fe_01_layout", name .. " extra property " .. key)
+  end
+  ok(count == 1, name .. " property count")
+  for key in pairs(preset) do
+    ok(key == "order" or key == "basic_settings",
+       name .. " extra preset field " .. key)
+  end
+  local function no_hidden(value, path)
+    if type(value) ~= "table" then return end
+    for key in pairs(value) do
+      ok(not tostring(key):find("exempt", 1, true) and
+         not tostring(key):find("hidden", 1, true),
+         name .. " hidden flag at " .. tostring(path))
+      no_hidden(value[key], tostring(path) .. "." .. tostring(key))
+    end
+  end
+  no_hidden(preset, name)
+end
+ok(presets["f-earth-pacific"].order < presets["f-earth-atlantic"].order,
+   "pacific before atlantic")
+
+local source = assert(io.open("atlas/start_menu.lua", "rb"))
+local text = source:read("*a")
+source:close()
+ok(text:find("settings.startup", 1, true) == nil, "no startup settings")
+ok(text:find("script.", 1, true) == nil, "no runtime script")
+ok(text:find("math.random", 1, true) == nil, "no Lua RNG")
+ok(text:find("\194\183", 1, true) == nil, "no middle-dot symbol")
+
+-- Larger unequal fixture with 11 regions and 107 sites stays balanced.
+local regions, total = {}, 0
+local counts = {10, 10, 10, 10, 10, 10, 10, 10, 10, 9, 8}
+for r = 1, #counts do
+  local sites = {}
+  for s = 1, counts[r] do
+    total = total + 1
+    sites[s] = {id = string.format("site_%03d", total),
+                lon = total, lat = total / 2}
+  end
+  regions[r] = {id = string.format("region_%02d", r), sites = sites}
+end
+local large_data = make_data()
+register(large_data, {regions = regions,
+  scales = {30, 90, 150, 270, 450, 600, 900, 1800, 2700, 5500}})
+ok(total == 107, "large fixture sites")
+local large_noise = large_data.raw["noise-expression"]
+ok(max_if_depth(large_noise.fe_lon0.expression) <= 9,
+   "large balanced lon lookup")
+ok(max_if_depth(large_noise.fe_lat0.expression) <= 9,
+   "large balanced lat lookup")
+ok(eval_expression(large_noise,
+  {fe_03_region = 0, fe_seed_fraction = 0.5, fe_02_scale = 450},
+  large_noise.fe_lon0.expression) == 54, "global random large fixture")
+
+-- Invalid catalogues fail closed.
+local bad_data = make_data()
+local bad = catalog()
+bad.regions[1].sites[2].id = bad.regions[1].sites[1].id
+ok(not pcall(register, bad_data, bad), "duplicate site id rejected")
+bad = catalog()
+bad.regions[1].id = "Bad-Id"
+ok(not pcall(register, bad_data, bad), "invalid id rejected")
+
+print(string.format("start menu tests passed: %d assertions", passed))
