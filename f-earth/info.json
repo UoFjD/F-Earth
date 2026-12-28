@@ -1,0 +1,11 @@
+{
+  "name": "f-earth",
+  "version": "0.1.0",
+  "title": "F-Earth",
+  "author": "F-Earth",
+  "factorio_version": "2.1",
+  "dependencies": [
+    "base >= 2.1.24"
+  ],
+  "description": "Play Factorio on a continuous 360-degree Earth map with selectable spawn locations, cut modes, latitude limits and map scales."
+}
