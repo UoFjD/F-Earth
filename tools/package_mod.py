@@ -26,6 +26,9 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import numpy as np
 from PIL import Image
 
+import atlas_canals
+import atlas_water
+import build_waterways
 import earth_source
 import emit_earth
 import fit_earth
@@ -55,6 +58,8 @@ COAST_VERSION = "0.2.3"
 COAST_REFERENCE_PROFILE = "coast-022"
 COAST_REFERENCE_VERSION = "0.2.2"
 COAST_WARP_NOISE_CALLS = 8
+ATLAS_PROFILE = "atlas"
+ATLAS_VERSION = "0.3.0"
 
 
 def sha256_file(path):
@@ -197,9 +202,39 @@ def write_deterministic_zip(entries, path):
             os.unlink(temporary_zip)
 
 
+def _stage_atlas(build_root, root, atlas):
+    atlas_dir = Path(root) / "atlas"
+    copies = (
+        ("atlas.lua", Path("prototypes") / "atlas.lua"),
+        ("settings.lua", Path("prototypes") / "atlas_settings.lua"),
+        ("locale/en.cfg", Path("locale") / "en" / "atlas.cfg"),
+        ("locale/zh-CN.cfg", Path("locale") / "zh-CN" / "atlas.cfg"),
+    )
+    for source, destination in copies:
+        target = build_root / destination
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(atlas_dir / source, target)
+    generated_dir = build_root / "prototypes" / "generated"
+    for name, content in sorted(atlas.get("generated", {}).items()):
+        target = generated_dir / f"{name}.lua"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            str(content), encoding="utf-8", newline="\n")
+    for filename, module in (
+            ("data.lua", "atlas"), ("settings.lua", "atlas_settings")):
+        path = build_root / filename
+        text = path.read_text(encoding="utf-8")
+        if text and not text.endswith("\n"):
+            text += "\n"
+        path.write_text(
+            text + f'require("prototypes.{module}")\n',
+            encoding="utf-8", newline="\n")
+
+
 def _stage_and_write_archive(root, module_dir, model, out_dir, *,
                              version=None, rewrite_version=False,
-                             notice_path=None, bent=False, optimized=False):
+                             notice_path=None, bent=False, optimized=False,
+                             atlas=None):
     source_info = json.loads(
         (module_dir / "info.json").read_text(encoding="utf-8"))
     name = str(source_info["name"])
@@ -245,6 +280,8 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
         shutil.copyfile(notice_path, build_root / "NOTICE.md")
         (build_root / "thumbnail.png").write_bytes(
             render_thumbnail(model["field"], THUMBNAIL_SIZE))
+        if atlas is not None:
+            _stage_atlas(build_root, root, atlas)
 
         entries = {}
         for path in sorted(build_root.rglob("*")):
@@ -297,13 +334,17 @@ def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
                   residual_terms=None):
     profile, base, residual, rank = _validate_profile_options(
         profile, ranking, base_terms, residual_terms)
-    if profile in (VECTOR_PROFILE, COAST_PROFILE, COAST_REFERENCE_PROFILE):
+    if profile in (VECTOR_PROFILE, COAST_PROFILE, COAST_REFERENCE_PROFILE,
+                   ATLAS_PROFILE):
         if (width != WIDTH or terms != TERMS
                 or iterations != ITERATIONS):
             raise ValueError(
                 f"{profile} uses fixed vector model settings")
         if profile == VECTOR_PROFILE:
             return build_vector_package(
+                data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root)
+        if profile == ATLAS_PROFILE:
+            return build_atlas_package(
                 data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root)
         return build_coast_package(
             data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root,
@@ -323,7 +364,7 @@ def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
 
 def _validate_profile_options(profile, ranking, base_terms, residual_terms):
     if profile in ("m1", VECTOR_PROFILE, COAST_PROFILE,
-                   COAST_REFERENCE_PROFILE):
+                   COAST_REFERENCE_PROFILE, ATLAS_PROFILE):
         overrides = [name for name, value in (
             ("--ranking", ranking), ("--base-terms", base_terms),
             ("--residual-terms", residual_terms)) if value is not None]
@@ -333,7 +374,7 @@ def _validate_profile_options(profile, ranking, base_terms, residual_terms):
         return profile, None, None, None
     if profile != M2_PROFILE:
         raise ValueError(
-            "profile must be 'm1', 'm2', 'vector', 'coast' or 'coast-022'")
+            "profile must be 'm1', 'm2', 'vector', 'coast', 'coast-022' or 'atlas'")
     base = M2_BASE_TERMS if base_terms is None else base_terms
     residual = M2_RESIDUAL_TERMS if residual_terms is None else residual_terms
     rank = "exact" if ranking is None else ranking
@@ -490,17 +531,23 @@ def _validate_vector_model(model, *, warp_noise_calls=0):
 
 
 def _package_vector_model(model, out_dir, repo_root, *, profile, version,
-                          bent, warp_noise_calls, optimized=False):
+                          bent, warp_noise_calls, optimized=False, atlas=None):
     terms, coarse_count, agreement = _validate_vector_model(
         model, warp_noise_calls=warp_noise_calls)
     detail = json.loads(json.dumps(model["detail"], sort_keys=True))
     digest = model["digest"]
     root = Path(repo_root).resolve() if repo_root is not None else REPO_ROOT
     module_dir = root / "f-earth"
-    notice_path = root / "data-src" / "NOTICE-50m.md"
+    notice_path = root / "data-src" / (
+        "NOTICE-atlas.md" if atlas is not None else "NOTICE-50m.md")
+    stage_kwargs = {
+        "version": version, "rewrite_version": True,
+        "notice_path": notice_path, "bent": bent, "optimized": optimized,
+    }
+    if atlas is not None:
+        stage_kwargs["atlas"] = atlas
     version, zip_path = _stage_and_write_archive(
-        root, module_dir, model, out_dir, version=version, rewrite_version=True,
-        notice_path=notice_path, bent=bent, optimized=optimized)
+        root, module_dir, model, out_dir, **stage_kwargs)
     archive_digest = sha256_file(zip_path)
     report = {
         "profile": profile,
@@ -557,6 +604,107 @@ def build_coast_package(data_dir, out_dir="dist", fetch=False,
         model, out_dir=out_dir, repo_root=repo_root, reference=reference)
 
 
+def _water_segment_count(items, label):
+    total = 0
+    has_drawable = False
+    for item in items:
+        if not isinstance(item, dict) or "points" not in item:
+            raise ValueError("Atlas layer entries need points")
+        try:
+            points = list(item["points"])
+        except TypeError as exc:
+            raise ValueError("Atlas layer points must be iterable") from exc
+        total += max(0, len(points) - 1)
+        for start, end in zip(points, points[1:]):
+            try:
+                dx = float(end[0]) - float(start[0])
+                dy = float(end[1]) - float(start[1])
+            except (TypeError, ValueError, IndexError):
+                continue
+            if dx * dx + dy * dy >= 1e-12:
+                has_drawable = True
+    if total <= 0 or not has_drawable:
+        raise ValueError(
+            f"Atlas requires a nonempty {label} layer")
+    return total
+
+
+def package_atlas_model(model, rivers, canals, out_dir="dist",
+                        repo_root=None):
+    """Assemble the standalone Atlas preview archive with staged 0.3.0."""
+    try:
+        rivers, canals = list(rivers), list(canals)
+    except TypeError as exc:
+        raise ValueError("Atlas layers must be iterables") from exc
+    if not rivers or not canals:
+        raise ValueError("Atlas requires nonempty river and canal layers")
+    terms, coarse_count, _agreement = _validate_vector_model(
+        model, warp_noise_calls=COAST_WARP_NOISE_CALLS)
+    river_segments = _water_segment_count(rivers, "river")
+    canal_segments = _water_segment_count(canals, "canal")
+    atlas_terms = river_segments + canal_segments + 1
+    total_terms = (
+        terms + coarse_count + COAST_WARP_NOISE_CALLS + atlas_terms)
+    if total_terms >= 20000:
+        raise ValueError("Atlas combined terms must be below 20000")
+    water_lua = atlas_water.emit_waterways(rivers, canals)
+    atlas_digest = hashlib.sha256(water_lua.encode("utf-8")).hexdigest()
+    report = _package_vector_model(
+        model, out_dir, repo_root, profile=ATLAS_PROFILE,
+        version=ATLAS_VERSION, bent=True,
+        warp_noise_calls=COAST_WARP_NOISE_CALLS, optimized=True,
+        atlas={"generated": {"water": water_lua}})
+    base_combined = report.get("combined_terms", (
+        terms + coarse_count + COAST_WARP_NOISE_CALLS))
+    atlas_info = {
+        "digest": atlas_digest,
+        "rivers": len(rivers),
+        "river_count": len(rivers),
+        "river_segments": river_segments,
+        "river_terms": river_segments,
+        "canals": len(canals),
+        "canal_count": len(canals),
+        "canal_segments": canal_segments,
+        "canal_terms": canal_segments,
+        "segments": river_segments + canal_segments,
+        "width_noise": 1,
+        "terms": atlas_terms,
+        "combined_terms": total_terms,
+    }
+    report.update({
+        "atlas": atlas_info,
+        "atlas_digest": atlas_digest,
+        "atlas_program_digest": atlas_digest,
+        "water_digest": atlas_digest,
+        "water_lua_digest": atlas_digest,
+        "atlas_terms": atlas_terms,
+        "rivers": len(rivers),
+        "river_count": len(rivers),
+        "river_segments": river_segments,
+        "river_terms": river_segments,
+        "canals": len(canals),
+        "canal_count": len(canals),
+        "canal_segments": canal_segments,
+        "canal_terms": canal_segments,
+        "width_noise": 1,
+        "total_terms": total_terms,
+        "combined_terms": total_terms,
+        "coast_combined_terms": base_combined,
+    })
+    return report
+
+
+def build_atlas_package(data_dir, out_dir="dist", fetch=False,
+                        repo_root=None):
+    model = vector_model.build_playable_model(
+        data_dir, fetch=fetch, refine_triangles=True)
+    rivers = build_waterways.load_rivers(data_dir, fetch=fetch)
+    canals = atlas_canals.load_canals(
+        data_dir, model["vector_edges"], fetch=fetch)
+    return package_atlas_model(
+        model, rivers, canals, out_dir=out_dir, repo_root=repo_root)
+
+
 def build_m2_package(data_dir, out_dir="dist", fetch=False,
                      base_terms=M2_BASE_TERMS,
                      residual_terms=M2_RESIDUAL_TERMS,
@@ -596,14 +744,15 @@ def _parse_args(argv=None):
                         help="download missing approved layers with sha256 verification")
     parser.add_argument("--profile",
                         choices=("m1", "m2", "vector", "coast",
-                                 "coast-022"),
+                                 "coast-022", "atlas"),
                         default="m1",
                         help="package profile: m1 (default, stable 0.1.0), "
                              "m2 (experimental 0.2.0; use only with fresh "
                              "maps), vector (experimental 0.2.1 vector "
                              "shoreline profile using 1:50m + 1:10m inputs), "
                              "coast (optional 0.2.3 native optimized shore "
-                             "preview), or coast-022 (0.2.2 reference)")
+                             "preview), coast-022 (0.2.2 reference), or "
+                             "atlas (0.3.0 rivers, canals and fords)")
     parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
                         help="M2 only: candidate ranking mode "
                              "(default: exact); rejected with --profile m1")
@@ -633,6 +782,9 @@ def main(argv=None):
             report = build_coast_package(
                 args.data, out_dir=args.out_dir, fetch=args.fetch,
                 reference=profile == COAST_REFERENCE_PROFILE)
+        elif profile == ATLAS_PROFILE:
+            report = build_atlas_package(
+                args.data, out_dir=args.out_dir, fetch=args.fetch)
         else:
             report = build_m2_package(
                 args.data, out_dir=args.out_dir, fetch=args.fetch,
