@@ -242,28 +242,91 @@ def _validate_vector_inputs(width, height, count, coarse_terms,
     return width_int, height_int, count_int, coarse_list, edge_list
 
 
+_VECTOR_BEND_BANDS = (
+    ("0.63 / vg", "0.027 / vg"),
+    ("0.165 / vg", "0.014 / vg"),
+    ("0.05 / vg", "0.005 / vg"),
+    ("min(0.019, 7 / fe_scale)", "min(0.0014, 0.6 / fe_scale)"),
+)
+
+
+def _vector_bend_expression(axis, seed):
+    bands = [
+        f"{amp} * clamp(basis_noise(vu / ({wave}), vv / ({wave}), "
+        f"map_seed, {seed + 2 * index}, 1, 1), -1, 1)"
+        for index, (wave, amp) in enumerate(_VECTOR_BEND_BANDS)
+    ]
+    return f"{axis} + vfade * (" + " + ".join(bands) + ")"
+
+
+def _emit_noise_prototype(name, expression, local_expressions):
+    lines = [
+        "  {",
+        '    type = "noise-expression",',
+        f"    name = {_lua_string(name)},",
+        f"    expression = {_lua_string(expression)},",
+        "    local_expressions = {",
+    ]
+    for key, value in local_expressions.items():
+        lines.append(f"      {key} = {_lua_string(value)},")
+    lines.extend(["    },", "  },"])
+    return "\n".join(lines)
+
+
 def emit_vector_lua(width, height, count, digest, coarse_terms,
-                    vector_edges):
+                    vector_edges, *, bent=False):
     width_int, height_int, count_int, coarse_list, edge_list = \
         _validate_vector_inputs(width, height, count, coarse_terms,
                                 vector_edges)
     import vector_coast
-    # fe_lon intentionally shadows the global only in this vector fine scope.
-    fine = {
-        "expression": "2 * (vector_winding > 0) - 1",
-        "local_expressions": {
-            "vector_period": "360 * fe_scale",
-            "vector_x": (
-                "floor(x) - vector_period * "
-                "floor(floor(x) / vector_period + 0.5)"),
-            "vector_lon_raw": "fe_lon0 + vector_x / fe_scale",
+    vector_locals = {
+        "vector_period": "360 * fe_scale",
+        "vector_x": (
+            "floor(x) - vector_period * "
+            "floor(floor(x) / vector_period + 0.5)"),
+        "vector_lon_raw": "fe_lon0 + vector_x / fe_scale",
+    }
+    winding = vector_coast.winding_expression(edge_list)
+    prefix = []
+    if bent:
+        bend_locals = {
+            **vector_locals,
+            "vu": (
+                "vector_lon_raw - 360 * floor((vector_lon_raw + 180) / 360)"),
+            "vv": "fe_lat0 - floor(y) / fe_scale",
+            "vfade": (
+                "clamp(min(180 - abs(vu), 90 - abs(vv)) / 0.5, 0, 1)"),
+            "vg": "max(1, fe_scale / 900)",
+        }
+        prefix = [
+            "data:extend({",
+            _emit_noise_prototype(
+                "fe_bend_fe_lon",
+                _vector_bend_expression("vu", 8821), bend_locals),
+            _emit_noise_prototype(
+                "fe_bend_fe_lat",
+                _vector_bend_expression("vv", 8822), bend_locals),
+            "})",
+        ]
+        fine_locals = {
+            "fe_lon": "fe_bend_fe_lon",
+            "fe_lat": "fe_bend_fe_lat",
+            "vector_winding": winding,
+        }
+    else:
+        # fe_lon intentionally shadows the global only in this vector scope.
+        fine_locals = {
+            **vector_locals,
             "fe_lon": (
                 "vector_lon_raw - 360 * floor((vector_lon_raw + 180) / 360)"),
-            "vector_winding": vector_coast.winding_expression(edge_list),
-        },
+            "vector_winding": winding,
+        }
+    fine = {
+        "expression": "2 * (vector_winding > 0) - 1",
+        "local_expressions": fine_locals,
     }
     coarse = build_expression(width_int, coarse_list, "fe_u0", "fe_v0")
-    lines = [
+    lines = prefix + [
         "return {",
         f"  width = {width_int},",
         f"  height = {height_int},",
@@ -278,9 +341,9 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
 
 
 def write_vector_lua(path, width, height, count, digest, coarse_terms,
-                     vector_edges):
+                     vector_edges, *, bent=False):
     text = emit_vector_lua(
-        width, height, count, digest, coarse_terms, vector_edges)
+        width, height, count, digest, coarse_terms, vector_edges, bent=bent)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
     return text
