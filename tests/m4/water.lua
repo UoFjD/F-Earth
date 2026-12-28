@@ -76,5 +76,7 @@ script.on_event(defines.events.on_tick, function(event)
   helpers.write_file(w.key..".txt",table.concat(rows),false)
   helpers.write_file(w.key..".json",helpers.table_to_json{
     near=w.targets and near or nil,pump_placeable=pumped,expansion=script.active_mods["space-age"] or "off",
-    base=script.active_mods.base,version=script.active_mods["f-earth"]},false)
+    base=script.active_mods.base,version=script.active_mods["f-earth"],
+    ["alien-biomes"]=script.active_mods["alien-biomes"],
+    ["alien-biomes-graphics"]=script.active_mods["alien-biomes-graphics"]},false)
 end)

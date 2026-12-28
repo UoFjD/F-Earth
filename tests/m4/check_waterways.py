@@ -12,6 +12,7 @@ from scipy import ndimage as ndi
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent/"m2"))
 from ablate import omit
+from alien_biomes import enable_biomes
 from check_bounds import ATLAS_VERSION, enable_space_age, vector_version
 from run_headless_tests import prepare_case, run_factorio
 
@@ -26,7 +27,7 @@ RIVERS = {"nile": (33.23, 17.02, 34.40, 18.25),
           "yangtze": (115.08, 29.36, 116.77, 30.33)}
 
 
-def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, targets=None):
+def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, ab_dir=None, targets=None):
     expected_version = vector_version(package)
     if expected_version != ATLAS_VERSION:
         raise ValueError("Waterways require an Atlas package")
@@ -34,6 +35,8 @@ def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, t
         folder, config, mods = prepare_case(
             Path(tmp), "check", game, package, {}, HERE / "water.lua")
         omit(mods, excluded)
+        if ab_dir is not None:
+            enable_biomes(mods, ab_dir)
         if space_age:
             enable_space_age(mods)
         sizes, items = {}, []
@@ -64,6 +67,9 @@ def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, t
             meta = json.loads(path.with_suffix(".json").read_text())
             if meta["version"] != expected_version or (meta["expansion"] != "off") != space_age:
                 raise RuntimeError("Unexpected mod set")
+            if ab_dir is not None and (meta.get("alien-biomes") != "0.8.1"
+                                       or meta.get("alien-biomes-graphics") != "0.8.0"):
+                raise RuntimeError("Alien Biomes not active")
             raw = np.frombuffer(path.with_suffix(".txt").read_bytes(), np.uint8) - 48
             if len(raw) != w*h or np.any(raw > 5) or w*h == 0:
                 raise ValueError(f"Missing or invalid grid for {name}")
@@ -127,19 +133,23 @@ def ford_check(off, on, dry):
                 exposed_without_rivers=int(((dry == 0) & (grid > 0)).sum()))
 
 
-def verify(game, package, *, space_age=False, seeds=(42,)):
+def verify(game, package, *, space_age=False, ab_dir=None, seeds=(42,)):
     result = dict(sha256=hashlib.sha256(package.read_bytes()).hexdigest(),
                   canals=[], rivers=[])
     for seed in seeds:
         for scale in (30, 270, 450):
-            on = sample(game, package, scale, seed, CANALS, space_age=space_age)
-            off = sample(game, package, scale, seed, CANALS, excluded={"canals"}, space_age=space_age)
+            on = sample(game, package, scale, seed, CANALS, space_age=space_age,
+                        ab_dir=ab_dir)
+            off = sample(game, package, scale, seed, CANALS, excluded={"canals"},
+                         space_age=space_age, ab_dir=ab_dir)
             for key in CANALS:
                 result["canals"].append(dict(site=key, scale=scale, seed=seed,
                                              **canal_check(off[key][0], on[key][0])))
-        on = sample(game, package, 450, seed, RIVERS, space_age=space_age)
-        off = sample(game, package, 450, seed, RIVERS, excluded={"fords"}, space_age=space_age)
-        dry = sample(game, package, 450, seed, RIVERS, excluded={"rivers"}, space_age=space_age)
+        on = sample(game, package, 450, seed, RIVERS, space_age=space_age, ab_dir=ab_dir)
+        off = sample(game, package, 450, seed, RIVERS, excluded={"fords"},
+                     space_age=space_age, ab_dir=ab_dir)
+        dry = sample(game, package, 450, seed, RIVERS, excluded={"rivers"},
+                     space_age=space_age, ab_dir=ab_dir)
         for key in RIVERS:
             result["rivers"].append(dict(site=key, seed=seed, scale=450,
                                          **ford_check(off[key][0], on[key], dry[key][0])))
@@ -151,10 +161,12 @@ def main():
     for arg in ("game", "zip", "output"):
         parser.add_argument("--"+arg, required=True, type=Path)
     parser.add_argument("--space-age", action="store_true")
+    parser.add_argument("--ab-dir", type=Path, metavar="DIR")
     parser.add_argument("--seeds", nargs="+", type=int, default=[42])
     args = parser.parse_args()
     report = verify(args.game.resolve(), args.zip.resolve(),
-                    space_age=args.space_age, seeds=args.seeds)
+                    space_age=args.space_age, ab_dir=args.ab_dir,
+                    seeds=args.seeds)
     args.output.write_text(json.dumps(report, indent=2)+"\n")
     if any(not (r["open_water"] and r["restored_land"]) for r in report["canals"]):
         raise SystemExit("Canal regression")
