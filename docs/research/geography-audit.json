@@ -1,0 +1,178 @@
+{
+  "sources": {
+    "land": {
+      "version": "5.1.1",
+      "sha256": "e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc",
+      "records": {
+        "Land": 9,
+        "unclassified": 1,
+        "Null island": 1
+      },
+      "parts": 6836,
+      "invalid": 0
+    },
+    "minor_islands": {
+      "version": "4.1.0",
+      "sha256": "47c0b3ce26df7b4dbabdbb251023918cb2f5c83462a426288f1f253da7284db2",
+      "records": {
+        "Minor island": 2795
+      },
+      "parts": 2795,
+      "invalid": 0
+    },
+    "lakes": {
+      "version": "5.0.0",
+      "sha256": "0803a06f9c3cb4671d89b68c48b142aad9366ba40f665245e12a913fbc61722a",
+      "records": {
+        "Lake": 1056,
+        "Reservoir": 230,
+        "Alkaline Lake": 69
+      },
+      "parts": 1366,
+      "invalid": 2,
+      "after_repair": 1366
+    },
+    "rivers_lake_centerlines": {
+      "version": "5.0.0",
+      "sha256": "ded71b01870855ccfe19b51f2ec14c9bb48fae23c0e9f3c11974d426433b5c38",
+      "records": {
+        "River": 1201,
+        "Lake Centerline": 259,
+        "Canal": 2,
+        "River (Intermittent)": 11
+      },
+      "parts": 2269,
+      "invalid": 0
+    }
+  },
+  "minor_points_on_land": 2795,
+  "grids": {
+    "4096": {
+      "land": {
+        "visible": 2652,
+        "single": 1072
+      },
+      "minor": {
+        "visible": 212,
+        "single": 210
+      },
+      "minor_pixels": 214,
+      "minor_increment": 0,
+      "lake": {
+        "visible": 1206,
+        "single": 167
+      },
+      "lake_removed_pixels": 20511,
+      "seam_land_pairs": 115,
+      "seam_transitions": 5,
+      "land_fraction": 0.32826435565948486,
+      "passages": {
+        "Bosphorus": false,
+        "Gibraltar": true,
+        "Bass": true,
+        "Dover": true
+      },
+      "preset_exceptions": {
+        "tasmania": "edge",
+        "sydney": "edge",
+        "pearl-river": "edge",
+        "singapore": "edge",
+        "new-york": "edge",
+        "san-francisco": "edge"
+      }
+    },
+    "8192": {
+      "land": {
+        "visible": 3969,
+        "single": 1176
+      },
+      "minor": {
+        "visible": 711,
+        "single": 593
+      },
+      "minor_pixels": 856,
+      "minor_increment": 0,
+      "lake": {
+        "visible": 1301,
+        "single": 37
+      },
+      "lake_removed_pixels": 81819,
+      "seam_land_pairs": 232,
+      "seam_transitions": 7,
+      "land_fraction": 0.32826492190361023,
+      "passages": {
+        "Bosphorus": false,
+        "Gibraltar": true,
+        "Bass": true,
+        "Dover": true
+      },
+      "preset_exceptions": {
+        "tasmania": "edge",
+        "singapore": "edge",
+        "new-york": "edge"
+      }
+    },
+    "16384": {
+      "land": {
+        "visible": 5115,
+        "single": 870
+      },
+      "minor": {
+        "visible": 1477,
+        "single": 682
+      },
+      "minor_pixels": 3425,
+      "minor_increment": 0,
+      "lake": {
+        "visible": 1317,
+        "single": 4
+      },
+      "lake_removed_pixels": 327216,
+      "seam_land_pairs": 468,
+      "seam_transitions": 6,
+      "land_fraction": 0.3282618746161461,
+      "passages": {
+        "Bosphorus": false,
+        "Gibraltar": true,
+        "Bass": true,
+        "Dover": true
+      },
+      "preset_exceptions": {
+        "tasmania": "water",
+        "new-york": "edge"
+      },
+      "nearby_candidates": {
+        "tasmania": {
+          "vector_land": true,
+          "grid_centers": {
+            "3": [
+              147.271729,
+              -42.901611
+            ],
+            "6": [
+              147.183838,
+              -42.901611
+            ]
+          }
+        },
+        "new-york": {
+          "vector_land": true,
+          "grid_centers": {
+            "3": [
+              -74.146729,
+              40.770264
+            ],
+            "6": [
+              -74.146729,
+              40.836182
+            ]
+          }
+        }
+      },
+      "Bass_4x": true,
+      "Bass_16x": true,
+      "Bosphorus_4x": true,
+      "Bosphorus_16x": true
+    }
+  }
+}
