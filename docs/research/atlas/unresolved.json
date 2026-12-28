@@ -1,0 +1,62 @@
+[
+  {
+    "feature": "Kolyma",
+    "lon": 160.75801,
+    "lat": 68.56428,
+    "coast_distance_degrees": 0.1014
+  },
+  {
+    "feature": "Ganges",
+    "lon": 90.01016,
+    "lat": 22.49025,
+    "coast_distance_degrees": 0.0345
+  },
+  {
+    "feature": "Niger",
+    "lon": -3.98333,
+    "lat": 15.3111,
+    "coast_distance_degrees": 6.811
+  },
+  {
+    "feature": "Niger",
+    "lon": -4.2334,
+    "lat": 15.23334,
+    "coast_distance_degrees": 6.8492
+  },
+  {
+    "feature": "Yangtze",
+    "lon": 119.60635,
+    "lat": 32.19689,
+    "coast_distance_degrees": 0.5025
+  },
+  {
+    "feature": "Amazonas",
+    "lon": -54.32085,
+    "lat": -2.18963,
+    "coast_distance_degrees": 1.6037
+  },
+  {
+    "feature": "Snake",
+    "lon": -110.63062,
+    "lat": 43.8371,
+    "coast_distance_degrees": 0.5865
+  },
+  {
+    "feature": "Yukon",
+    "lon": -164.76636,
+    "lat": 61.62873,
+    "coast_distance_degrees": 0.5179
+  },
+  {
+    "feature": "Columbia",
+    "lon": -115.86541,
+    "lat": 50.28747,
+    "coast_distance_degrees": 1.8898
+  },
+  {
+    "feature": "Columbia",
+    "lon": -123.18009,
+    "lat": 46.1791,
+    "coast_distance_degrees": 0.0479
+  }
+]

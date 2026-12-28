@@ -1,6 +1,6 @@
 # Terra Nauvis 1.3.0 源码核查
 
-参考 [上游 v1.3.0](https://github.com/jakemismas/factorio-terra-nauvis/tree/v1.3.0)。本文记录工程依据，不改变 F-Earth 设计书 §1.2 的独立实现约定。
+参考 [上游 v1.3.0](https://github.com/jakemismas/factorio-terra-nauvis/tree/v1.3.0)。本文记录前期架构调研。后续 [Atlas 0.3.1](atlas.md) 提取通用几何算法，全球地理输入独立取材。[代码与数据来源](../../data-src/NOTICE-atlas.md)。
 
 后续已用两个发行包实测补矿、寻路与巴斯海峡地形。见[上游对照与 M2 方案](m2-comparison/README.md)和[塔斯马尼亚尺度建议](m2-comparison/scale.md)。
 

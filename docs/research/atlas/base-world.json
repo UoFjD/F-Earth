@@ -1,0 +1,54 @@
+{
+  "changed": {
+    "boundary-tile": "deepwater",
+    "cut-mode": "atlantic",
+    "scale": 1200,
+    "spawn-preset": "london"
+  },
+  "control": {
+    "boundary-tile": "out-of-map",
+    "cut-mode": "pacific",
+    "scale": 450,
+    "spawn-preset": "tasmania"
+  },
+  "engine": "2.1.24",
+  "expansion": "off",
+  "identical": true,
+  "package": "0.3.1",
+  "presets": {
+    "death-world": "fe_elevation_earth",
+    "death-world-marathon": "fe_elevation_earth",
+    "default": "fe_elevation_earth",
+    "island": "elevation_island",
+    "lakes": "elevation_lakes",
+    "marathon": "fe_elevation_earth",
+    "rail-world": "fe_elevation_earth",
+    "ribbon-world": "elevation_lakes",
+    "rich-resources": "fe_elevation_earth"
+  },
+  "seed": 42,
+  "sha256": "e93964c16e76fbff11075ac822d68449c6af663b31ae62ee3088ee58c2d26727",
+  "snapshot": {
+    "adjacent_old_new_edges": 12,
+    "done": "1",
+    "fe_atlas_active": "fe_atlas_nauvis",
+    "fe_base_elevation": "fe_elevation_earth",
+    "fe_base_lake_mask": "fe_starting_lake_mask",
+    "fe_lat0": "-42.880000000000003",
+    "fe_lon0": "147.33000000000001",
+    "fe_oom_enabled": "1",
+    "fe_requested_scale": "450",
+    "fe_scale": "450",
+    "fe_spawn_assist": "1",
+    "fe_use_oom": "1",
+    "fe_xmax": "82202",
+    "fe_xmin": "-79799",
+    "fe_ymax": "7704",
+    "fe_ymin": "-57546",
+    "new_chunks": 216,
+    "old_chunks": 3,
+    "resources": 4308,
+    "resources_sha256": "a8318ac65d9a28cc6e37a7120320fd312d7bdfc491a439e364d5c8e61d95f9af",
+    "terrain_sha256": "87726e531c653174609abc2f26476990f51199a922da2bdb4bec6c504fb79743"
+  }
+}

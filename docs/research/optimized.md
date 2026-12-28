@@ -28,7 +28,7 @@ Linux x86-64，i9-13900H，Factorio Base 2.1.24，450 格/度，种子 42。两�
 - 绕过坐标偏移，将两个包的绕数表达式直接送进引擎。顶点及其相邻单精度值 129,780 次、边内及两侧 129,663 次，检查引擎实际收到的坐标和带符号绕数，零差异。
 - 六种地图设置覆盖 30、270.5、450、5500 格/度、裁切北界及两极，地图内共 75,163 个位置的精细场、海拔和粗场一致。四档尺度两个种子的 98,800 个坐标样本与旧版记录一致。
 - 270 格/度两种子和 450 格/度一种子共 24 组窗口，逐格比较 15,761,408 格水陆掩码，零差异。掩码摘要按窗口名排序，排除 `_ref` 后拼接布尔数组的行序字节计算。
-- Base 2.1.24 与 Space Age 2.1.25 各通过 18 项边界、9 种预设和干净安装。各用临时 0.2.2 存档切换至 0.2.3，改变启动设置后生成新区块。219 个区块的地块名称、原新区块交界和 4,308 个资源实体的位置、类型与数量均与旧包及新建对照一致。升级前仍建议备份，其他地理版本保留原包。
+- Base 2.1.24 与 Space Age 2.1.25 各通过 18 项边界、9 种预设和干净安装。各用临时 0.2.2 存档切换至 0.2.3，改变启动设置后生成新区块。219 个区块的地块名称、原新区块交界和 4,308 个资源实体的位置、类型与数量均与旧包及新建对照一致。
 
 ## 复现
 
@@ -45,7 +45,7 @@ python tests/m2/bench_models.py --details --full-latitude "$A" "$B"
 python tests/m2/check_equivalence.py --game factorio --baseline "$A" --candidate "$B" --output dist/fields.json
 python tests/m2/check_winding.py --game factorio --data data-src/cache --baseline "$A" --candidate "$B" --output dist/winding.json
 python tests/m2/check_bounds.py --game factorio --zip "$B" --output dist/bounds.json
-python tests/m2/check_world.py --game factorio --zip "$B" --upgrade-from "$A" --output dist/world.json
+python tests/m2/check_world.py --game factorio --zip "$B" --output dist/world.json
 ```
 
 对两版分别运行[原有轮廓、偏移和窗口命令](coast.md#复现)，用各自的 `--maps` 输出核对同名窗口。

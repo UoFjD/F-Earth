@@ -1,0 +1,118 @@
+{
+  "agreement": 0.9949954748153687,
+  "agreement_note": "Agreement is 4096-vs-50m (4096x2048 simplified vs original Natural Earth 1:50m raster), not the independent high-res score.",
+  "atlas": {
+    "climate": {
+      "moisture": {
+        "height": 25,
+        "terms": 822,
+        "width": 48
+      },
+      "sha256": "3b5cdb2ffde41db4f3c39893980fea28ffb4749333ffc07fb75167fcbcbcf962",
+      "temperature": {
+        "height": 19,
+        "terms": 626,
+        "width": 36
+      },
+      "terms": 1448
+    },
+    "ores": {
+      "sha256": "5b3faa9202634c050270361d793e8b7d0914d88108ccc81a8a8edd175e4aae59",
+      "sites": {
+        "coal": {
+          "centres": 125,
+          "north": 101,
+          "source_sites": 3660,
+          "south": 24
+        },
+        "copper": {
+          "centres": 135,
+          "north": 100,
+          "source_sites": 2327,
+          "south": 35
+        },
+        "iron": {
+          "centres": 125,
+          "north": 101,
+          "source_sites": 610,
+          "south": 24
+        },
+        "oil": {
+          "centres": 135,
+          "north": 112,
+          "source_sites": 3874,
+          "south": 23
+        },
+        "uranium": {
+          "centres": 80,
+          "north": 58,
+          "source_sites": 157,
+          "south": 22
+        }
+      },
+      "terms": 600
+    },
+    "relief": {
+      "hemispheres": {
+        "north": 456,
+        "south": 164
+      },
+      "segments": 620,
+      "sha256": "4a142f07470d2689b636aaf2b1501bebcd4e6578145b70c6e434b3769154b3b5",
+      "strong": 207,
+      "terms": 622,
+      "weak": 413
+    },
+    "water": {
+      "canal_segments": 39,
+      "canals": 4,
+      "junctions": {
+        "added": 51,
+        "broken_after": 0,
+        "broken_before": 52,
+        "supported": 218
+      },
+      "outlets": {
+        "added": 74,
+        "routed": 18,
+        "routed_segments": 46,
+        "unresolved": 10
+      },
+      "river_pieces": 454,
+      "river_segments": 1929,
+      "sha256": "531844cf4153e9ace52eb0d025bafd75799b172698657788e8da5590a891ea4d",
+      "source_labels": 145,
+      "terms": 1969
+    }
+  },
+  "atlas_terms": 4642,
+  "coarse_terms": 544,
+  "combined_terms": 19601,
+  "detail": {
+    "accepted_pairs": 187,
+    "added_edges": 235,
+    "added_lakes": 328,
+    "eligible_pairs": 266,
+    "refined_triangles": 288,
+    "rejections": {
+      "area": 1,
+      "blocked": 1,
+      "gap": 12,
+      "intersecting": 69,
+      "invalid": 1,
+      "same_low": 113,
+      "too_far": 8,
+      "unmatched": 62
+    },
+    "removed_islands": 524,
+    "triangle_added_edges": 761
+  },
+  "digest": "f7bfff4da8cb0b0d3d4fc387f76d607a37b5a4ccafcb61318d94595de4c57e3a",
+  "hook_noise_calls": 3,
+  "profile": "atlas",
+  "sha256": "e93964c16e76fbff11075ac822d68449c6af663b31ae62ee3088ee58c2d26727",
+  "terms": 14407,
+  "version": "0.3.1",
+  "warp": "atlas:0.3.1",
+  "warp_noise_calls": 8
+}

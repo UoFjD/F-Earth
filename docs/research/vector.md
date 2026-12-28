@@ -1,6 +1,6 @@
 # F-Earth 0.2.1 原生矢量海岸
 
-选用 [Natural Earth 1:5000 万](https://www.naturalearthdata.com/downloads/50m-physical-vectors/) 的陆地与湖泊作主轮廓，用 [1:1000 万](https://www.naturalearthdata.com/downloads/10m-physical-vectors/) 的矢量补内陆湖泊、校正狭窄水道两岸。岛屿取舍优先看水陆通路、跨海成本和可用空间。矢量版是后续开发主线，使用 `--profile vector` 构建。省略该选项仍可复现 M1。详见[分项验收与已知断水区](vector-verification.md)。
+选用 [Natural Earth 1:5000 万](https://www.naturalearthdata.com/downloads/50m-physical-vectors/) 的陆地与湖泊作主轮廓，用 [1:1000 万](https://www.naturalearthdata.com/downloads/10m-physical-vectors/) 的矢量补内陆湖泊、校正狭窄水道两岸。岛屿取舍优先看水陆通路、跨海成本和可用空间。矢量版是后续开发主线，使用 `--profile vector` 构建。用 `--profile m1` 可复现 M1。详见[分项验收与已知断水区](vector-verification.md)。
 
 ## 原生表达式怎样画出海岸
 

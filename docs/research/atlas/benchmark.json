@@ -1,0 +1,195 @@
+[
+  {
+    "label": "atlas",
+    "archive": "f-earth_0.3.1.zip",
+    "trials": [
+      {
+        "batch_s": [
+          0.407,
+          0.418,
+          0.427,
+          0.425,
+          0.434,
+          0.418,
+          0.445,
+          0.447
+        ],
+        "chunks": 1834,
+        "chunks_s": 536.1,
+        "bench_kib": 291652
+      },
+      {
+        "batch_s": [
+          0.453,
+          0.433,
+          0.434,
+          0.434,
+          0.436,
+          0.432,
+          0.454,
+          0.459
+        ],
+        "chunks": 1834,
+        "chunks_s": 518.8,
+        "bench_kib": 290564
+      },
+      {
+        "batch_s": [
+          0.432,
+          0.434,
+          0.453,
+          0.426,
+          0.437,
+          0.425,
+          0.465,
+          0.444
+        ],
+        "chunks": 1834,
+        "chunks_s": 521.6,
+        "bench_kib": 280792
+      },
+      {
+        "batch_s": [
+          0.436,
+          0.475,
+          0.444,
+          0.452,
+          0.46,
+          0.451,
+          0.458,
+          0.452
+        ],
+        "chunks": 1834,
+        "chunks_s": 505.5,
+        "bench_kib": 286228
+      },
+      {
+        "batch_s": [
+          0.441,
+          0.458,
+          0.432,
+          0.438,
+          0.444,
+          0.469,
+          0.472,
+          0.438
+        ],
+        "chunks": 1834,
+        "chunks_s": 510.6,
+        "bench_kib": 284664
+      },
+      {
+        "batch_s": [
+          0.433,
+          0.459,
+          0.469,
+          0.435,
+          0.452,
+          0.434,
+          0.452,
+          0.449
+        ],
+        "chunks": 1834,
+        "chunks_s": 511.9,
+        "bench_kib": 289280
+      },
+      {
+        "batch_s": [
+          0.43,
+          0.44,
+          0.483,
+          0.466,
+          0.439,
+          0.476,
+          0.49,
+          0.442
+        ],
+        "chunks": 1834,
+        "chunks_s": 500.3,
+        "bench_kib": 286268
+      }
+    ],
+    "settings": {},
+    "sha256": "e93964c16e76fbff11075ac822d68449c6af663b31ae62ee3088ee58c2d26727",
+    "create_s": 1.42,
+    "create_kib": 293508,
+    "init_s": 0.4,
+    "preview_s": 0.917,
+    "preview_kib": 250756,
+    "preview_sha256": "125e9eeb88567d60c54ddc076c8272124ea260085c7740008f5a0aec22982ef0",
+    "requested": 648,
+    "median_batch_time_s": 3.5875000000000004,
+    "median_rate": 511.25,
+    "median_KiB": 286248.0,
+    "launches": [
+      {
+        "create_s": 1.472,
+        "create_kib": 293752,
+        "init_s": 0.396,
+        "preview_s": 0.917,
+        "preview_kib": 260720
+      },
+      {
+        "create_s": 1.52,
+        "create_kib": 295212,
+        "init_s": 0.395,
+        "preview_s": 0.916,
+        "preview_kib": 251856
+      },
+      {
+        "create_s": 1.47,
+        "create_kib": 298752,
+        "init_s": 0.394,
+        "preview_s": 0.917,
+        "preview_kib": 256512
+      },
+      {
+        "create_s": 1.421,
+        "create_kib": 296356,
+        "init_s": 0.392,
+        "preview_s": 0.916,
+        "preview_kib": 256844
+      },
+      {
+        "create_s": 1.471,
+        "create_kib": 297832,
+        "init_s": 0.392,
+        "preview_s": 0.916,
+        "preview_kib": 257276
+      },
+      {
+        "create_s": 1.519,
+        "create_kib": 298296,
+        "init_s": 0.394,
+        "preview_s": 0.918,
+        "preview_kib": 261148
+      }
+    ],
+    "programs": {
+      "Cliff": {
+        "processed": 14670,
+        "unique": 7874,
+        "operations": 7822,
+        "registers": 408,
+        "estimated_complexity": 1230
+      },
+      "Entity": {
+        "processed": 18286,
+        "unique": 11220,
+        "operations": 10783,
+        "registers": 205,
+        "estimated_complexity": 29400
+      },
+      "Tile": {
+        "processed": 239261,
+        "unique": 165460,
+        "operations": 165268,
+        "registers": 223,
+        "estimated_complexity": 291333
+      }
+    },
+    "median_create_s": 1.4715,
+    "median_preview_s": 0.9165000000000001,
+    "median_init_s": 0.394
+  }
+]
