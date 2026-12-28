@@ -223,20 +223,24 @@ def _nearby_pairs(parts, max_gap):
         return []
     prepared = sh.get_geometry(parts, 0)
     sh.prepare(prepared)
+    margin = max_gap + 1e-10
     bounds = sh.bounds(parts)
     boxes = sh.box(*(
-        bounds + [-max_gap, -max_gap, max_gap, max_gap]).T)
+        bounds + [-margin, -margin, margin, margin]).T)
     first, second = sh.STRtree(parts).query(boxes)
-    keep = first < second
+    keep = first != second
     first, second = first[keep], second[keep]
     if not len(first):
         return []
     sizes = sh.get_num_coordinates(prepared)
     left = np.where(sizes[first] >= sizes[second], first, second)
     right = np.where(sizes[first] >= sizes[second], second, first)
-    near = sh.dwithin(prepared[left], prepared[right], max_gap)
-    return sorted(
-        (int(i), int(j)) for i, j in zip(first[near], second[near]))
+    near = sh.dwithin(prepared[left], prepared[right], margin)
+    first, second = first[near], second[near]
+    exact = sh.dwithin(prepared[first], prepared[second], max_gap)
+    return sorted({
+        (min(int(i), int(j)), max(int(i), int(j)))
+        for i, j in zip(first[exact], second[exact])})
 
 
 def _match_high_to_low(high_parts, low_parts, low_tree):
@@ -331,10 +335,9 @@ def restore_banks(simplified, reference, *, min_area=0.03, max_gap=0.08,
         if reference_parts else None
     eligible_pairs = []
     if len(high_parts) >= 2:
+        # Keep original order and unprepared rims: preparing 1D geometries
+        # changes nearest_points tie-breaks on overlapping parallel edges.
         high_rims = [polygon.exterior for polygon in high_parts]
-        # Prepare local copies only; nearest_points uses the cached raw rims.
-        prepared_rims = sh.get_geometry(high_rims, 0)
-        sh.prepare(prepared_rims)
         for first, second in _nearby_pairs(high_parts, max_gap):
             low_first = matches[first]
             low_second = matches[second]

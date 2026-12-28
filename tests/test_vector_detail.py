@@ -7,6 +7,7 @@ import unittest
 import shapely as sh
 from shapely import wkb
 from shapely.geometry import MultiPolygon, Polygon, box
+from shapely.ops import nearest_points
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import vector_detail  # noqa: E402
@@ -16,6 +17,18 @@ def parts_of(geometry):
     if geometry.geom_type == "Polygon":
         return [geometry]
     return list(geometry.geoms)
+
+
+def legacy_pairs(parts, gap):
+    tree = sh.STRtree(parts)
+    pairs = set()
+    for index, polygon in enumerate(parts):
+        for other in tree.query(
+                polygon, predicate="dwithin", distance=gap):
+            other = int(other)
+            if other != index:
+                pairs.add((min(index, other), max(index, other)))
+    return sorted(pairs)
 
 
 class VectorDetailTests(unittest.TestCase):
@@ -107,6 +120,9 @@ class VectorDetailTests(unittest.TestCase):
                 if parts[first].distance(parts[second]) <= gap)
             self.assertEqual(
                 vector_detail._nearby_pairs(parts, gap), brute)
+            self.assertEqual(
+                vector_detail._nearby_pairs(parts, gap),
+                legacy_pairs(parts, gap))
         self.assertEqual(
             [wkb.dumps(part) for part in parts], before)
         self.assertFalse(any(sh.is_prepared(part) for part in parts))
@@ -115,6 +131,19 @@ class VectorDetailTests(unittest.TestCase):
                 [box(0, 0, 1, 1), box(5, 5, 6, 6)], 0.1), [])
         self.assertEqual(
             vector_detail._nearby_pairs([box(0, 0, 1, 1)], 1.0), [])
+
+    def test_nearby_pairs_preserves_directional_envelopes(self):
+        for boundary, gap in ((0.01, 0.1), (0.001, 0.125)):
+            base = [box(-1, 0, boundary - gap, 1),
+                    box(boundary, 0, 1, 1)]
+            for parts in (base, list(reversed(base))):
+                expected = legacy_pairs(parts, gap)
+                self.assertEqual(expected, [(0, 1)])
+                self.assertEqual(
+                    vector_detail._nearby_pairs(parts, gap), expected)
+        too_far = [box(0, 0, 1, 1), box(1.10000000001, 0, 2, 1)]
+        self.assertEqual(legacy_pairs(too_far, 0.1), [])
+        self.assertEqual(vector_detail._nearby_pairs(too_far, 0.1), [])
 
     def test_edit_box_overhang_and_wrap_around_neighbors(self):
         points = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)]
@@ -135,6 +164,21 @@ class VectorDetailTests(unittest.TestCase):
         insert_points, _protected, insert_extent = append
         self.assertEqual(insert_points[-1], (0.05, 5.0))
         self.assertEqual(insert_extent.bounds, (0.0, 0.0, 0.05, 10.0))
+
+    def test_restore_banks_uses_unprepared_nearest_points_tie_break(self):
+        simplified = MultiPolygon([
+            box(0, 0, 0.9, 1), box(1.16, 0, 2.06, 1)])
+        reference = [box(0, 0, 1, 1), box(1.06, 0, 2.06, 1)]
+        expected = nearest_points(
+            reference[0].exterior, reference[1].exterior)
+        restored, stats = vector_detail.restore_banks(simplified, reference)
+        self.assertGreaterEqual(stats["accepted"], 1)
+        parts = parts_of(restored)
+        self.assertEqual(len(parts), 2)
+        for part, point in zip(parts, expected):
+            self.assertTrue(any(
+                abs(x - point.x) <= 1e-12 and abs(y - point.y) <= 1e-12
+                for x, y in part.exterior.coords))
 
     def test_restore_banks_keeps_inputs_unprepared(self):
         main_ref = box(-0.5, 0.0, 0.42, 1.0)
