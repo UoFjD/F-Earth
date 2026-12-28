@@ -80,13 +80,17 @@ def collect_module_files(module_dir):
     return sorted(set(files), key=lambda item: item.as_posix())
 
 
+def _thumbnail_corner(source, rows, cols):
+    values = np.asarray(source[rows, cols], dtype=np.float64)
+    return np.nan_to_num(values, nan=0.0, posinf=8.0, neginf=-8.0)
+
+
 def render_thumbnail(field, size=THUMBNAIL_SIZE):
     """Render a deterministic 144x144 Pacific orthographic globe PNG."""
-    data = np.asarray(field, dtype=np.float64)
-    if data.ndim != 2 or data.size == 0:
+    source = np.asarray(field)
+    if source.ndim != 2 or source.size == 0:
         raise ValueError("model field must be a non-empty 2-D array")
-    data = np.nan_to_num(data, nan=0.0, posinf=8.0, neginf=-8.0)
-    height, width = data.shape
+    height, width = source.shape
     supersample = 3
     grid = size * supersample
     ys, xs = np.mgrid[0:grid, 0:grid]
@@ -119,11 +123,15 @@ def render_thumbnail(field, size=THUMBNAIL_SIZE):
     fr = row_f - r0
     r0 = np.clip(r0, 0, height - 1)
     r1 = np.clip(r0 + 1, 0, height - 1)
+    top_left = _thumbnail_corner(source, r0, c0)
+    top_right = _thumbnail_corner(source, r0, c1)
+    bottom_left = _thumbnail_corner(source, r1, c0)
+    bottom_right = _thumbnail_corner(source, r1, c1)
     score = (
-        (1.0 - fr) * (1.0 - fc) * data[r0, c0]
-        + (1.0 - fr) * fc * data[r0, c1]
-        + fr * (1.0 - fc) * data[r1, c0]
-        + fr * fc * data[r1, c1]
+        (1.0 - fr) * (1.0 - fc) * top_left
+        + (1.0 - fr) * fc * top_right
+        + fr * (1.0 - fc) * bottom_left
+        + fr * fc * bottom_right
     )
 
     land = 1.0 / (1.0 + np.exp(-np.clip(score * 2.8, -30.0, 30.0)))
@@ -160,29 +168,35 @@ def render_thumbnail(field, size=THUMBNAIL_SIZE):
 
 
 def write_deterministic_zip(entries, path):
-    with ZipFile(path, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
-        for arcname in sorted(entries):
-            info = ZipInfo(arcname, date_time=ZIP_TIMESTAMP)
-            info.compress_type = ZIP_DEFLATED
-            info.create_system = 3
-            info.external_attr = (0o100644 & 0xFFFF) << 16
-            info.internal_attr = 0
-            archive.writestr(info, entries[arcname],
-                             compress_type=ZIP_DEFLATED, compresslevel=9)
+    path = Path(path)
+    descriptor, temporary_zip = tempfile.mkstemp(
+        prefix=".f-earth-package-", suffix=".zip", dir=str(path.parent))
+    os.close(descriptor)
+    try:
+        with ZipFile(temporary_zip, "w", compression=ZIP_DEFLATED,
+                     compresslevel=9) as archive:
+            for arcname in sorted(entries):
+                info = ZipInfo(arcname, date_time=ZIP_TIMESTAMP)
+                info.compress_type = ZIP_DEFLATED
+                info.create_system = 3
+                info.external_attr = (0o100644 & 0xFFFF) << 16
+                info.internal_attr = 0
+                archive.writestr(info, entries[arcname],
+                                 compress_type=ZIP_DEFLATED, compresslevel=9)
+        os.replace(temporary_zip, path)
+    finally:
+        if os.path.exists(temporary_zip):
+            os.unlink(temporary_zip)
 
 
-def package_built_model(model, out_dir="dist", repo_root=None):
-    """Assemble a deterministic mod zip around an already fitted model dict."""
-    root = Path(repo_root).resolve() if repo_root is not None else REPO_ROOT
-    module_dir = root / "f-earth"
-    info = json.loads((module_dir / "info.json").read_text(encoding="utf-8"))
-    name = str(info["name"])
-    version = str(info["version"])
+def _stage_and_write_archive(root, module_dir, model, out_dir, *,
+                             version=None, rewrite_version=False):
+    source_info = json.loads(
+        (module_dir / "info.json").read_text(encoding="utf-8"))
+    name = str(source_info["name"])
+    version = (str(source_info["version"])
+               if version is None else str(version))
     root_name = f"{name}_{version}"
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    zip_path = out_dir / f"{root_name}.zip"
-
     module_files = collect_module_files(module_dir)
     license_path = root / "LICENSE"
     notice_path = root / "NOTICE.md"
@@ -196,17 +210,26 @@ def package_built_model(model, out_dir="dist", repo_root=None):
             destination = build_root / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(module_dir / relative, destination)
-        generated = build_root / "prototypes" / "generated" / "earth.lua"
-        generated.parent.mkdir(parents=True, exist_ok=True)
-        if "ellipses" in model:
-            emit_earth.write_lua(
-                generated, model["width"], model["height"], model["count"],
-                model["digest"], model["fine_terms"], model["coarse_terms"],
-                ellipses=model["ellipses"])
-        else:
-            emit_earth.write_lua(
-                generated, model["width"], model["height"], model["count"],
-                model["digest"], model["fine_terms"], model["coarse_terms"])
+        if rewrite_version:
+            staged_info = dict(source_info)
+            staged_info["version"] = version
+            (build_root / "info.json").write_text(
+                json.dumps(staged_info, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8", newline="\n")
+            config_path = build_root / "prototypes" / "config.lua"
+            if not config_path.is_file():
+                raise FileNotFoundError(
+                    f"missing staged module file {config_path}")
+            config_text = config_path.read_text(encoding="utf-8")
+            replaced, count = re.subn(
+                r'(config\.version\s*=\s*")[^"]*(")',
+                lambda match: match.group(1) + version + match.group(2),
+                config_text, count=1)
+            if count != 1:
+                raise ValueError("could not update staged config.version")
+            config_path.write_text(replaced, encoding="utf-8", newline="\n")
+        _emit_model_lua(
+            build_root / "prototypes" / "generated" / "earth.lua", model)
         shutil.copyfile(license_path, build_root / "LICENSE")
         shutil.copyfile(notice_path, build_root / "NOTICE.md")
         (build_root / "thumbnail.png").write_bytes(
@@ -215,21 +238,26 @@ def package_built_model(model, out_dir="dist", repo_root=None):
         entries = {}
         for path in sorted(build_root.rglob("*")):
             if path.is_file():
-                arcname = root_name + "/" + path.relative_to(build_root).as_posix()
+                arcname = (root_name + "/"
+                           + path.relative_to(build_root).as_posix())
                 entries[arcname] = path.read_bytes()
 
-        descriptor, temporary_zip = tempfile.mkstemp(
-            prefix=".f-earth-package-", suffix=".zip", dir=out_dir)
-        os.close(descriptor)
-        try:
-            write_deterministic_zip(entries, temporary_zip)
-            os.replace(temporary_zip, zip_path)
-        finally:
-            if os.path.exists(temporary_zip):
-                os.unlink(temporary_zip)
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    zip_path = out_dir / f"{root_name}.zip"
+    write_deterministic_zip(entries, zip_path)
+    return version, zip_path
 
+
+def package_built_model(model, out_dir="dist", repo_root=None):
+    """Assemble a deterministic mod zip around an already fitted model dict."""
     terms = int(model["count"])
     agreement = 1.0 - float(model.get("sign_error", 0.0))
+    digest = model["digest"]
+    root = Path(repo_root).resolve() if repo_root is not None else REPO_ROOT
+    module_dir = root / "f-earth"
+    version, zip_path = _stage_and_write_archive(
+        root, module_dir, model, out_dir)
     archive_digest = sha256_file(zip_path)
     return {
         "path": str(zip_path),
@@ -239,7 +267,7 @@ def package_built_model(model, out_dir="dist", repo_root=None):
         "count": terms,
         "agreement": agreement,
         "sha256": archive_digest,
-        "digest": model["digest"],
+        "digest": digest,
     }
 
 
@@ -355,91 +383,40 @@ def package_m2_model(model, out_dir="dist", repo_root=None, *,
                      requested_base_terms=M2_BASE_TERMS,
                      requested_residual_terms=M2_RESIDUAL_TERMS):
     """Assemble the experimental M2 archive with staged 0.2.0 version."""
-    root = Path(repo_root).resolve() if repo_root is not None else REPO_ROOT
-    module_dir = root / "f-earth"
-    source_info = json.loads(
-        (module_dir / "info.json").read_text(encoding="utf-8"))
-    name = str(source_info["name"])
-    version = M2_VERSION
-    root_name = f"{name}_{version}"
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    zip_path = out_dir / f"{root_name}.zip"
-    module_files = collect_module_files(module_dir)
-    license_path = root / "LICENSE"
-    notice_path = root / "NOTICE.md"
-    for required in (license_path, notice_path):
-        if not required.is_file():
-            raise FileNotFoundError(f"missing required package input {required}")
-
-    with tempfile.TemporaryDirectory(prefix="f-earth-build-m2-") as temp:
-        build_root = Path(temp) / root_name
-        for relative in module_files:
-            destination = build_root / relative
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(module_dir / relative, destination)
-        staged_info = dict(source_info)
-        staged_info["version"] = version
-        (build_root / "info.json").write_text(
-            json.dumps(staged_info, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8", newline="\n")
-        config_path = build_root / "prototypes" / "config.lua"
-        if not config_path.is_file():
-            raise FileNotFoundError(
-                f"missing staged module file {config_path}")
-        config_text = config_path.read_text(encoding="utf-8")
-        replaced, count = re.subn(
-            r'(config\.version\s*=\s*")[^"]*(")',
-            lambda match: match.group(1) + version + match.group(2),
-            config_text, count=1)
-        if count != 1:
-            raise ValueError("could not update staged config.version")
-        config_path.write_text(replaced, encoding="utf-8", newline="\n")
-        _emit_model_lua(
-            build_root / "prototypes" / "generated" / "earth.lua", model)
-        shutil.copyfile(license_path, build_root / "LICENSE")
-        shutil.copyfile(notice_path, build_root / "NOTICE.md")
-        (build_root / "thumbnail.png").write_bytes(
-            render_thumbnail(model["field"], THUMBNAIL_SIZE))
-
-        entries = {}
-        for path in sorted(build_root.rglob("*")):
-            if path.is_file():
-                arcname = root_name + "/" + path.relative_to(build_root).as_posix()
-                entries[arcname] = path.read_bytes()
-        descriptor, temporary_zip = tempfile.mkstemp(
-            prefix=".f-earth-package-", suffix=".zip", dir=out_dir)
-        os.close(descriptor)
-        try:
-            write_deterministic_zip(entries, temporary_zip)
-            os.replace(temporary_zip, zip_path)
-        finally:
-            if os.path.exists(temporary_zip):
-                os.unlink(temporary_zip)
-
-    ellipses = model.get("ellipses", [])
-    terms = int(model["count"])
-    archive_digest = sha256_file(zip_path)
     target_agreement = _mask_agreement(model["field"], target_mask)
     original_agreement = _mask_agreement(model["field"], original_mask)
     compact_generalization = _compact_stats(generalization_stats)
     compact_ranking = _compact_stats(model.get("selection", {}))
+    ellipses = model.get("ellipses", [])
+    terms = int(model["count"])
+    base_count = int(len(model["fine_terms"]))
+    residual_count = int(len(ellipses))
+    coarse_count = int(len(model["coarse_terms"]))
+    requested_base = int(requested_base_terms)
+    requested_residual = int(requested_residual_terms)
+    digest = model["digest"]
+    root = Path(repo_root).resolve() if repo_root is not None else REPO_ROOT
+    module_dir = root / "f-earth"
+    version, zip_path = _stage_and_write_archive(
+        root, module_dir, model, out_dir,
+        version=M2_VERSION, rewrite_version=True)
+    archive_digest = sha256_file(zip_path)
     return {
         "profile": M2_PROFILE,
         "path": str(zip_path),
         "zip": str(zip_path),
         "version": version,
-        "base_terms": int(len(model["fine_terms"])),
-        "residual_terms": int(len(ellipses)),
-        "coarse_terms": int(len(model["coarse_terms"])),
-        "base_count": int(len(model["fine_terms"])),
-        "residual_count": int(len(ellipses)),
-        "coarse_count": int(len(model["coarse_terms"])),
-        "requested_base_terms": int(requested_base_terms),
-        "requested_residual_terms": int(requested_residual_terms),
+        "base_terms": base_count,
+        "residual_terms": residual_count,
+        "coarse_terms": coarse_count,
+        "base_count": base_count,
+        "residual_count": residual_count,
+        "coarse_count": coarse_count,
+        "requested_base_terms": requested_base,
+        "requested_residual_terms": requested_residual,
         "terms": terms,
         "count": terms,
-        "digest": model["digest"],
+        "digest": digest,
         "sha256": archive_digest,
         "agreement": target_agreement,
         "agreement_target": target_agreement,

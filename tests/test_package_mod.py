@@ -118,6 +118,80 @@ def make_fake_repo(root):
     return root, files["info.json"], stale_generated
 
 
+def legacy_render_thumbnail(field, size=package_mod.THUMBNAIL_SIZE):
+    data = np.asarray(field, dtype=np.float64)
+    if data.ndim != 2 or data.size == 0:
+        raise ValueError("model field must be a non-empty 2-D array")
+    data = np.nan_to_num(data, nan=0.0, posinf=8.0, neginf=-8.0)
+    height, width = data.shape
+    supersample = 3
+    grid = size * supersample
+    ys, xs = np.mgrid[0:grid, 0:grid]
+    px = ((xs + 0.5) / grid * 2.0 - 1.0) / 0.92
+    py = (1.0 - (ys + 0.5) / grid * 2.0) / 0.92
+    radius2 = px * px + py * py
+    inside = radius2 <= 1.0
+    depth = np.sqrt(np.clip(1.0 - radius2, 0.0, 1.0))
+    lat0 = np.deg2rad(5.0)
+    lon0 = np.deg2rad(155.0)
+    cos_lat0, sin_lat0 = np.cos(lat0), np.sin(lat0)
+    cos_lon0, sin_lon0 = np.cos(lon0), np.sin(lon0)
+    nx, ny, nz = cos_lat0 * cos_lon0, cos_lat0 * sin_lon0, sin_lat0
+    ex, ey, ez = -sin_lon0, cos_lon0, 0.0
+    ux, uy, uz = -sin_lat0 * cos_lon0, -sin_lat0 * sin_lon0, cos_lat0
+    qx = px * ex + py * ux + depth * nx
+    qy = px * ey + py * uy + depth * ny
+    qz = px * ez + py * uz + depth * nz
+    lat = np.arcsin(np.clip(qz, -1.0, 1.0))
+    lon = np.arctan2(qy, qx)
+    col_f = ((lon / (2.0 * np.pi) + 0.5) * width - 0.5) % width
+    row_f = np.clip((0.5 - lat / np.pi) * height - 0.5, 0.0, height - 1.0)
+    c0 = np.floor(col_f).astype(np.int64)
+    fc = col_f - c0
+    c0 %= width
+    c1 = (c0 + 1) % width
+    r0 = np.floor(row_f).astype(np.int64)
+    fr = row_f - r0
+    r0 = np.clip(r0, 0, height - 1)
+    r1 = np.clip(r0 + 1, 0, height - 1)
+    score = (
+        (1.0 - fr) * (1.0 - fc) * data[r0, c0]
+        + (1.0 - fr) * fc * data[r0, c1]
+        + fr * (1.0 - fc) * data[r1, c0]
+        + fr * fc * data[r1, c1]
+    )
+    land = 1.0 / (1.0 + np.exp(-np.clip(score * 2.8, -30.0, 30.0)))
+    deep = 1.0 / (1.0 + np.exp(np.clip(score * 2.0, -30.0, 30.0)))
+    ocean_deep = np.array([9.0, 32.0, 70.0]) / 255.0
+    ocean_shallow = np.array([52.0, 128.0, 168.0]) / 255.0
+    ocean = ocean_shallow * (1.0 - deep[..., None]) + ocean_deep * deep[..., None]
+    land_low = np.array([58.0, 116.0, 72.0]) / 255.0
+    land_high = np.array([164.0, 143.0, 99.0]) / 255.0
+    high = 1.0 / (1.0 + np.exp(-np.clip((score - 0.9) * 2.2, -30.0, 30.0)))
+    land_rgb = land_low * (1.0 - high[..., None]) + land_high * high[..., None]
+    arid = np.exp(-((lat / np.pi * 180.0) / 18.0) ** 2) * 0.18
+    land_rgb = (land_rgb * (1.0 - arid[..., None])
+                + (np.array([186.0, 158.0, 106.0]) / 255.0) * arid[..., None])
+    base = ocean * (1.0 - land[..., None]) + land_rgb * land[..., None]
+    light = np.array([-0.45, 0.55, 0.70])
+    light /= np.linalg.norm(light)
+    diffuse = np.clip(px * light[0] + py * light[1] + depth * light[2],
+                      -1.0, 1.0)
+    shade = 0.52 + 0.55 * np.maximum(diffuse, 0.0)
+    background = np.array([7.0, 11.0, 19.0]) / 255.0
+    rgb = np.where(inside[..., None], base * shade[..., None], background)
+    rim_distance = np.sqrt(np.maximum(radius2, 0.0))
+    glow = np.exp(-((rim_distance - 1.0) / 0.045) ** 2)
+    atmosphere = np.array([78.0, 154.0, 214.0]) / 255.0
+    rgb = rgb + atmosphere * (glow * 0.42)[..., None]
+    pixels = np.rint(np.clip(rgb, 0.0, 1.0) * 255.0).astype(np.uint8)
+    image = Image.fromarray(pixels, "RGB").resize(
+        (size, size), Image.Resampling.LANCZOS)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG", optimize=False, compress_level=9)
+    return buffer.getvalue()
+
+
 class PackageModTests(unittest.TestCase):
     def test_thumbnail_is_deterministic_png_with_expected_size(self):
         model = synthetic_model()
@@ -128,6 +202,59 @@ class PackageModTests(unittest.TestCase):
         self.assertEqual(image.format, "PNG")
         self.assertEqual(image.size, (144, 144))
         self.assertEqual(image.mode, "RGB")
+
+    def test_thumbnail_bounded_nonfinite_and_legacy_equivalence(self):
+        tiny = np.array([
+            [np.nan, np.inf, -np.inf, 0.0],
+            [1.0, -2.5, 3.25, np.nan],
+        ], dtype=np.float64)
+        for dtype in (np.float32, np.float64):
+            field = tiny.astype(dtype)
+            self.assertEqual(
+                package_mod.render_thumbnail(field, size=20),
+                legacy_render_thumbnail(field, size=20))
+        rng = np.random.default_rng(1234)
+        for dtype in (np.float32, np.float64):
+            field = rng.normal(0.0, 2.0, size=(32, 64)).astype(dtype)
+            field[0, 0] = np.nan
+            field[1, 2] = np.inf
+            field[3, 4] = -np.inf
+            self.assertEqual(
+                package_mod.render_thumbnail(field, size=36),
+                legacy_render_thumbnail(field, size=36))
+
+    def test_mismatched_masks_and_staging_failure_preserve_archive(self):
+        model = synthetic_m2_model()
+        raw_mask = np.zeros((16, 32), dtype=bool)
+        raw_mask[4:10, 6:14] = True
+        target_mask = raw_mask.copy()
+        target_mask[12, 20] = True
+        stats = {"raw_land_components": 2, "removed_components": 0}
+        with tempfile.TemporaryDirectory() as work:
+            fixture_root, _, _ = make_fake_repo(Path(work) / "repo")
+            out_dir = Path(work) / "dist"
+            report = package_mod.package_m2_model(
+                model, out_dir=out_dir, repo_root=fixture_root,
+                original_mask=raw_mask, target_mask=target_mask,
+                generalization_stats=stats)
+            zip_path = Path(report["path"])
+            before = zip_path.read_bytes()
+            with self.assertRaises(ValueError):
+                package_mod.package_m2_model(
+                    model, out_dir=out_dir, repo_root=fixture_root,
+                    original_mask=np.zeros((4, 4), dtype=bool),
+                    target_mask=target_mask,
+                    generalization_stats=stats)
+            self.assertEqual(zip_path.read_bytes(), before)
+            with mock.patch.object(
+                    package_mod, "render_thumbnail",
+                    side_effect=RuntimeError("staging failure")):
+                with self.assertRaises(RuntimeError):
+                    package_mod.package_m2_model(
+                        model, out_dir=out_dir, repo_root=fixture_root,
+                        original_mask=raw_mask, target_mask=target_mask,
+                        generalization_stats=stats)
+            self.assertEqual(zip_path.read_bytes(), before)
 
     def test_synthetic_package_layout_exclusions_and_report(self):
         model = synthetic_model()
