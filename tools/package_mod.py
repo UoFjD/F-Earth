@@ -16,7 +16,9 @@ import argparse
 import hashlib
 import io
 import json
+import numbers
 from pathlib import Path
+import re
 import shutil
 import tempfile
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -27,6 +29,8 @@ from PIL import Image
 import earth_source
 import emit_earth
 import fit_earth
+import generalize
+import hybrid
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WIDTH = 4096
@@ -34,6 +38,15 @@ TERMS = 11500
 ITERATIONS = 20
 THUMBNAIL_SIZE = 144
 ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
+M2_PROFILE = "m2"
+M2_VERSION = "0.2.0"
+M2_WIDTH = 16384
+M2_FIT_WIDTH = 4096
+M2_ITERATIONS = 20
+M2_BASE_TERMS = 14000
+M2_RESIDUAL_TERMS = 2000
+M2_COARSE_TERMS = 544
+M2_RANKINGS = ("exact", "area", "linear", "mlp")
 
 
 def sha256_file(path):
@@ -185,9 +198,15 @@ def package_built_model(model, out_dir="dist", repo_root=None):
             shutil.copyfile(module_dir / relative, destination)
         generated = build_root / "prototypes" / "generated" / "earth.lua"
         generated.parent.mkdir(parents=True, exist_ok=True)
-        emit_earth.write_lua(
-            generated, model["width"], model["height"], model["count"],
-            model["digest"], model["fine_terms"], model["coarse_terms"])
+        if "ellipses" in model:
+            emit_earth.write_lua(
+                generated, model["width"], model["height"], model["count"],
+                model["digest"], model["fine_terms"], model["coarse_terms"],
+                ellipses=model["ellipses"])
+        else:
+            emit_earth.write_lua(
+                generated, model["width"], model["height"], model["count"],
+                model["digest"], model["fine_terms"], model["coarse_terms"])
         shutil.copyfile(license_path, build_root / "LICENSE")
         shutil.copyfile(notice_path, build_root / "NOTICE.md")
         (build_root / "thumbnail.png").write_bytes(
@@ -234,26 +253,266 @@ def generate_model(data_dir, width=WIDTH, terms=TERMS, iterations=ITERATIONS,
 
 
 def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
-                  terms=TERMS, iterations=ITERATIONS, repo_root=None):
+                  terms=TERMS, iterations=ITERATIONS, repo_root=None, *,
+                  profile="m1", ranking=None, base_terms=None,
+                  residual_terms=None):
+    profile, base, residual, rank = _validate_profile_options(
+        profile, ranking, base_terms, residual_terms)
+    if profile == M2_PROFILE:
+        if (width != WIDTH or terms != TERMS
+                or iterations != ITERATIONS):
+            raise ValueError(
+                "M2 uses fixed 16384 source / 4096 fit / 20 iterations")
+        return build_m2_package(
+            data_dir, out_dir=out_dir, fetch=fetch, base_terms=base,
+            residual_terms=residual, ranking=rank, repo_root=repo_root)
     model = generate_model(data_dir, width=width, terms=terms,
                            iterations=iterations, fetch=fetch)
     return package_built_model(model, out_dir=out_dir, repo_root=repo_root)
 
 
+def _validate_profile_options(profile, ranking, base_terms, residual_terms):
+    if profile == "m1":
+        overrides = [name for name, value in (
+            ("--ranking", ranking), ("--base-terms", base_terms),
+            ("--residual-terms", residual_terms)) if value is not None]
+        if overrides:
+            raise ValueError(
+                ", ".join(overrides) + " may only be used with --profile m2")
+        return "m1", None, None, None
+    if profile != M2_PROFILE:
+        raise ValueError("profile must be 'm1' or 'm2'")
+    base = M2_BASE_TERMS if base_terms is None else base_terms
+    residual = M2_RESIDUAL_TERMS if residual_terms is None else residual_terms
+    rank = "exact" if ranking is None else ranking
+    for name, value in (("base_terms", base), ("residual_terms", residual)):
+        if isinstance(value, (bool, np.bool_)) or not isinstance(
+                value, numbers.Integral):
+            raise ValueError(f"{name} must be an integer")
+        value = int(value)
+        if name == "base_terms" and value < 544:
+            raise ValueError("M2 base_terms must be at least 544")
+        if name == "residual_terms" and value < 0:
+            raise ValueError("M2 residual_terms must be non-negative")
+    base = int(base)
+    residual = int(residual)
+    if rank not in M2_RANKINGS:
+        raise ValueError(
+            "ranking must be one of " + ", ".join(M2_RANKINGS))
+    if base + residual + M2_COARSE_TERMS >= 20000:
+        raise ValueError(
+            "M2 base_terms + residual_terms + 544 coarse terms must be below 20000")
+    return M2_PROFILE, base, residual, rank
+
+
+def _compact_stats(value):
+    if isinstance(value, dict):
+        compact = {}
+        for key, item in value.items():
+            if isinstance(item, (list, tuple, set, np.ndarray)):
+                continue
+            compact[str(key)] = _compact_stats(item)
+        return compact
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, (bool, int, float, str)) or value is None:
+        return value
+    if isinstance(value, (list, tuple, set, np.ndarray)):
+        return []
+    return str(value)
+
+
+def _mask_agreement(field, mask):
+    field_array = np.asarray(field)
+    mask_array = np.asarray(mask, dtype=bool)
+    if field_array.ndim != 2 or field_array.shape != mask_array.shape:
+        raise ValueError("field and mask shapes must match")
+    height, width = mask_array.shape
+    block_rows = max(1, 1_000_000 // max(width, 1))
+    matches = 0
+    for y0 in range(0, height, block_rows):
+        y1 = min(height, y0 + block_rows)
+        matches += int(np.count_nonzero(
+            (field_array[y0:y1] > 0) == mask_array[y0:y1]))
+    return float(matches) / float(height * width)
+
+
+def _emit_model_lua(generated, model):
+    generated.parent.mkdir(parents=True, exist_ok=True)
+    if "ellipses" in model:
+        emit_earth.write_lua(
+            generated, model["width"], model["height"], model["count"],
+            model["digest"], model["fine_terms"], model["coarse_terms"],
+            ellipses=model["ellipses"])
+    else:
+        emit_earth.write_lua(
+            generated, model["width"], model["height"], model["count"],
+            model["digest"], model["fine_terms"], model["coarse_terms"])
+
+
+def package_m2_model(model, out_dir="dist", repo_root=None, *,
+                     original_mask, target_mask, generalization_stats,
+                     requested_base_terms=M2_BASE_TERMS,
+                     requested_residual_terms=M2_RESIDUAL_TERMS):
+    """Assemble the experimental M2 archive with staged 0.2.0 version."""
+    root = Path(repo_root).resolve() if repo_root is not None else REPO_ROOT
+    module_dir = root / "f-earth"
+    source_info = json.loads(
+        (module_dir / "info.json").read_text(encoding="utf-8"))
+    name = str(source_info["name"])
+    version = M2_VERSION
+    root_name = f"{name}_{version}"
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    zip_path = out_dir / f"{root_name}.zip"
+    module_files = collect_module_files(module_dir)
+    license_path = root / "LICENSE"
+    notice_path = root / "NOTICE.md"
+    for required in (license_path, notice_path):
+        if not required.is_file():
+            raise FileNotFoundError(f"missing required package input {required}")
+
+    with tempfile.TemporaryDirectory(prefix="f-earth-build-m2-") as temp:
+        build_root = Path(temp) / root_name
+        for relative in module_files:
+            destination = build_root / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(module_dir / relative, destination)
+        staged_info = dict(source_info)
+        staged_info["version"] = version
+        (build_root / "info.json").write_text(
+            json.dumps(staged_info, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8", newline="\n")
+        config_path = build_root / "prototypes" / "config.lua"
+        if not config_path.is_file():
+            raise FileNotFoundError(
+                f"missing staged module file {config_path}")
+        config_text = config_path.read_text(encoding="utf-8")
+        replaced, count = re.subn(
+            r'(config\.version\s*=\s*")[^"]*(")',
+            lambda match: match.group(1) + version + match.group(2),
+            config_text, count=1)
+        if count != 1:
+            raise ValueError("could not update staged config.version")
+        config_path.write_text(replaced, encoding="utf-8", newline="\n")
+        _emit_model_lua(
+            build_root / "prototypes" / "generated" / "earth.lua", model)
+        shutil.copyfile(license_path, build_root / "LICENSE")
+        shutil.copyfile(notice_path, build_root / "NOTICE.md")
+        (build_root / "thumbnail.png").write_bytes(
+            render_thumbnail(model["field"], THUMBNAIL_SIZE))
+
+        entries = {}
+        for path in sorted(build_root.rglob("*")):
+            if path.is_file():
+                arcname = root_name + "/" + path.relative_to(build_root).as_posix()
+                entries[arcname] = path.read_bytes()
+        descriptor, temporary_zip = tempfile.mkstemp(
+            prefix=".f-earth-package-", suffix=".zip", dir=out_dir)
+        os.close(descriptor)
+        try:
+            write_deterministic_zip(entries, temporary_zip)
+            os.replace(temporary_zip, zip_path)
+        finally:
+            if os.path.exists(temporary_zip):
+                os.unlink(temporary_zip)
+
+    ellipses = model.get("ellipses", [])
+    terms = int(model["count"])
+    archive_digest = sha256_file(zip_path)
+    target_agreement = _mask_agreement(model["field"], target_mask)
+    original_agreement = _mask_agreement(model["field"], original_mask)
+    compact_generalization = _compact_stats(generalization_stats)
+    compact_ranking = _compact_stats(model.get("selection", {}))
+    return {
+        "profile": M2_PROFILE,
+        "path": str(zip_path),
+        "zip": str(zip_path),
+        "version": version,
+        "base_terms": int(len(model["fine_terms"])),
+        "residual_terms": int(len(ellipses)),
+        "coarse_terms": int(len(model["coarse_terms"])),
+        "base_count": int(len(model["fine_terms"])),
+        "residual_count": int(len(ellipses)),
+        "coarse_count": int(len(model["coarse_terms"])),
+        "requested_base_terms": int(requested_base_terms),
+        "requested_residual_terms": int(requested_residual_terms),
+        "terms": terms,
+        "count": terms,
+        "digest": model["digest"],
+        "sha256": archive_digest,
+        "agreement": target_agreement,
+        "agreement_target": target_agreement,
+        "agreement_original": original_agreement,
+        "generalization": compact_generalization,
+        "ranking": compact_ranking,
+    }
+
+
+def build_m2_package(data_dir, out_dir="dist", fetch=False,
+                     base_terms=M2_BASE_TERMS,
+                     residual_terms=M2_RESIDUAL_TERMS,
+                     ranking="exact", repo_root=None):
+    _, base, residual, rank = _validate_profile_options(
+        M2_PROFILE, ranking, base_terms, residual_terms)
+    if fetch:
+        earth_source.fetch_missing_layers(data_dir)
+    raw_mask = earth_source.build_raw_mask(data_dir, M2_WIDTH)
+    target_mask, generalization_stats = generalize.generalize(raw_mask)
+    sdf = earth_source.signed_distance(target_mask)
+    model = hybrid.fit_hybrid(
+        sdf, fit_width=M2_FIT_WIDTH, base_terms=base,
+        residual_terms=residual, iterations=M2_ITERATIONS, ranking=rank)
+    del sdf
+    return package_m2_model(
+        model, out_dir=out_dir, repo_root=repo_root,
+        original_mask=raw_mask, target_mask=target_mask,
+        generalization_stats=generalization_stats,
+        requested_base_terms=base, requested_residual_terms=residual)
+
+
 def _parse_args(argv=None):
     parser = argparse.ArgumentParser(
-        description="Build the deterministic F-Earth M1 mod package")
+        description="Build the deterministic F-Earth mod package "
+                    "(default profile m1; experimental m2 hybrid profile "
+                    "defaults to 16384 source, 14000 base + 2000 residual "
+                    "ellipses, exact ranking; use M2 with fresh maps)")
     parser.add_argument("--data", required=True, type=Path,
                         help="directory with approved Natural Earth zip archives")
     parser.add_argument("--out-dir", type=Path, default=Path("dist"))
     parser.add_argument("--fetch", action="store_true",
                         help="download missing approved layers with sha256 verification")
+    parser.add_argument("--profile", choices=("m1", "m2"), default="m1",
+                        help="package profile: m1 (default, stable 0.1.0) or "
+                             "m2 (experimental 0.2.0; use only with fresh maps)")
+    parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
+                        help="M2 only: candidate ranking mode "
+                             "(default: exact); rejected with --profile m1")
+    parser.add_argument("--base-terms", type=int, default=None,
+                        help="M2 only: base tent term budget "
+                             "(default: 14000, minimum 544); rejected with m1")
+    parser.add_argument("--residual-terms", type=int, default=None,
+                        help="M2 only: maximum ellipse term budget "
+                             "(default: 2000, minimum 0); rejected with m1")
     return parser.parse_args(argv)
 
 
 def main(argv=None):
+    parser = argparse.ArgumentParser(add_help=False)
     args = _parse_args(argv)
-    report = build_package(args.data, out_dir=args.out_dir, fetch=args.fetch)
+    try:
+        profile, base, residual, rank = _validate_profile_options(
+            args.profile, args.ranking, args.base_terms,
+            args.residual_terms)
+        if profile == "m1":
+            report = build_package(args.data, out_dir=args.out_dir,
+                                   fetch=args.fetch)
+        else:
+            report = build_m2_package(
+                args.data, out_dir=args.out_dir, fetch=args.fetch,
+                base_terms=base, residual_terms=residual, ranking=rank)
+    except ValueError as exc:
+        parser.error(str(exc))
     print(json.dumps(report, sort_keys=True))
     return 0
 

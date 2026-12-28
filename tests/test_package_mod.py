@@ -43,6 +43,32 @@ def synthetic_model(width=32, height=16):
     }
 
 
+def synthetic_m2_model(width=32, height=16):
+    model = synthetic_model(width, height)
+    ellipses = [
+        (True, 10.0, 8.0, 0.15, 0.0, 0.15),
+        (False, 20.0, 7.0, 0.2, 0.03, 0.2),
+    ]
+    model.update({
+        "count": len(model["fine_terms"]) + len(ellipses),
+        "ellipses": ellipses,
+        "digest": hashlib.sha256(b"m2-synthetic-digest").hexdigest(),
+        "selection": {
+            "requested_ranking": "mlp",
+            "effective_ranking": "mlp",
+            "fallback": False,
+            "fallback_reason": None,
+            "candidates": 4,
+            "selected": 2,
+            "land": 1,
+            "water": 1,
+            "counts": {"land": 1, "water": 1},
+            "rejected": {"conflict": 0, "redundant": 0, "unsafe": 0},
+        },
+    })
+    return model
+
+
 def make_fake_repo(root):
     root = Path(root)
     module = root / "f-earth"
@@ -59,7 +85,10 @@ def make_fake_repo(root):
         "data.lua": "-- fixture data\n",
         "control.lua": "-- fixture control\n",
         "prototypes/bounds.lua": "return {}\n",
-        "prototypes/config.lua": "return {}\n",
+        "prototypes/config.lua": (
+            'local config = {}\n'
+            'config.version = "9.9.9"\n'
+            'return config\n'),
         "prototypes/terrain.lua": "return {}\n",
         "locale/en/f-earth.cfg": "[f-earth]\nfixture=English\n",
         "locale/zh-CN/f-earth.cfg": "[f-earth]\nfixture=中文\n",
@@ -245,6 +274,269 @@ class PackageModTests(unittest.TestCase):
             self.assertTrue(Path(report["path"]).is_file())
             self.assertEqual(report["digest"], model["digest"])
 
+
+    def test_m2_package_archive_summary_compactness_and_repeatability(self):
+        model = synthetic_m2_model()
+        raw_mask = np.zeros((16, 32), dtype=bool)
+        raw_mask[4:10, 6:14] = True
+        raw_mask[1, 30] = True
+        target_mask = raw_mask.copy()
+        target_mask[1, 30] = False
+        target_mask[12, 20] = True
+        sdf = np.where(target_mask, 1.0, -1.0).astype(np.float32)
+        generalization_stats = {
+            "raw_land_components": 12,
+            "stable_components": 7,
+            "removed_components": 2,
+            "removed_pixels": 9,
+            "removed_component_ids": list(range(5000)),
+            "min_land_pixels": 5,
+            "near_radius": 8,
+        }
+        with tempfile.TemporaryDirectory() as work:
+            fixture_root, _, stale_generated = make_fake_repo(
+                Path(work) / "repo")
+            data_dir = Path(work) / "data"
+            data_dir.mkdir()
+            out_dir = Path(work) / "dist"
+            source_info = (fixture_root / "f-earth" / "info.json").read_bytes()
+            source_config = (fixture_root / "f-earth" / "prototypes"
+                             / "config.lua").read_bytes()
+            stale_before = stale_generated.read_bytes()
+            with mock.patch.object(
+                    package_mod.earth_source, "build_raw_mask",
+                    return_value=raw_mask) as build_raw, \
+                    mock.patch.object(
+                        package_mod.generalize, "generalize",
+                        return_value=(target_mask,
+                                      generalization_stats)) as generalize_mock, \
+                    mock.patch.object(
+                        package_mod.earth_source, "signed_distance",
+                        return_value=sdf) as signed_distance, \
+                    mock.patch.object(
+                        package_mod.hybrid, "fit_hybrid",
+                        return_value=model) as fit_hybrid, \
+                    mock.patch.object(
+                        package_mod.earth_source, "fetch_missing_layers"
+                    ) as fetch:
+                report = package_mod.build_m2_package(
+                    data_dir, out_dir=out_dir, fetch=False,
+                    base_terms=15000, residual_terms=1000, ranking="mlp",
+                    repo_root=fixture_root)
+                zip_path = out_dir / "f-earth_0.2.0.zip"
+                first_bytes = zip_path.read_bytes()
+                second_report = package_mod.build_m2_package(
+                    data_dir, out_dir=out_dir, fetch=False,
+                    base_terms=15000, residual_terms=1000, ranking="mlp",
+                    repo_root=fixture_root)
+                second_bytes = zip_path.read_bytes()
+            fetch.assert_not_called()
+            self.assertEqual(build_raw.call_count, 2)
+            build_raw.assert_any_call(data_dir, 16384)
+            self.assertEqual(generalize_mock.call_count, 2)
+            generalize_mock.assert_any_call(raw_mask)
+            self.assertEqual(signed_distance.call_count, 2)
+            signed_distance.assert_any_call(target_mask)
+            self.assertEqual(fit_hybrid.call_count, 2)
+            fit_hybrid.assert_any_call(
+                sdf, fit_width=4096, base_terms=15000,
+                residual_terms=1000, iterations=20, ranking="mlp")
+            self.assertEqual(first_bytes, second_bytes)
+            self.assertEqual(report, second_report)
+
+            self.assertEqual(report["profile"], "m2")
+            self.assertEqual(Path(report["path"]), zip_path)
+            self.assertEqual(report["version"], "0.2.0")
+            self.assertEqual(report["base_count"], len(model["fine_terms"]))
+            self.assertEqual(report["residual_count"], len(model["ellipses"]))
+            self.assertEqual(report["coarse_count"], len(model["coarse_terms"]))
+            self.assertEqual(report["base_terms"], len(model["fine_terms"]))
+            self.assertEqual(report["residual_terms"], len(model["ellipses"]))
+            self.assertEqual(report["coarse_terms"], len(model["coarse_terms"]))
+            self.assertEqual(report["requested_base_terms"], 15000)
+            self.assertEqual(report["requested_residual_terms"], 1000)
+            self.assertEqual(report["terms"], model["count"])
+            self.assertEqual(report["count"], model["count"])
+            self.assertEqual(report["digest"], model["digest"])
+            self.assertEqual(report["sha256"],
+                             hashlib.sha256(first_bytes).hexdigest())
+            expected_target = float(np.mean((model["field"] > 0) == target_mask))
+            expected_original = float(np.mean((model["field"] > 0) == raw_mask))
+            self.assertAlmostEqual(report["agreement"], expected_target)
+            self.assertAlmostEqual(report["agreement_target"], expected_target)
+            self.assertAlmostEqual(report["agreement_original"], expected_original)
+            self.assertNotIn("removed_component_ids", report["generalization"])
+            self.assertEqual(report["generalization"]["removed_components"], 2)
+            self.assertEqual(report["ranking"]["requested_ranking"], "mlp")
+            self.assertEqual(report["ranking"]["counts"],
+                             {"land": 1, "water": 1})
+            json.dumps(report, sort_keys=True)
+            self.assertLess(len(json.dumps(report)), 10000)
+
+            root_name = "f-earth_0.2.0"
+            with ZipFile(zip_path) as archive:
+                names = archive.namelist()
+                self.assertEqual(names, sorted(names))
+                self.assertTrue(all(name.startswith(root_name + "/")
+                                    for name in names))
+                info = json.loads(archive.read(
+                    root_name + "/info.json").decode("utf-8"))
+                self.assertEqual(info["name"], "f-earth")
+                self.assertEqual(info["version"], "0.2.0")
+                self.assertEqual(info["title"], "F-Earth Fixture")
+                config = archive.read(
+                    root_name + "/prototypes/config.lua").decode("utf-8")
+                self.assertIn('config.version = "0.2.0"', config)
+                self.assertNotIn("9.9.9", config)
+                generated = archive.read(
+                    root_name + "/prototypes/generated/earth.lua").decode("utf-8")
+                expected_lua = package_mod.emit_earth.emit_lua(
+                    model["width"], model["height"], model["count"],
+                    model["digest"], model["fine_terms"],
+                    model["coarse_terms"], ellipses=model["ellipses"])
+                self.assertEqual(generated, expected_lua)
+                self.assertIn("e0_dx", generated)
+                self.assertNotIn("STALE", generated)
+                self.assertNotIn("old.lua", names)
+                image = Image.open(io.BytesIO(archive.read(
+                    root_name + "/thumbnail.png")))
+                self.assertEqual(image.size, (144, 144))
+
+            self.assertEqual((fixture_root / "f-earth" / "info.json").read_bytes(),
+                             source_info)
+            self.assertEqual((fixture_root / "f-earth" / "prototypes"
+                              / "config.lua").read_bytes(), source_config)
+            self.assertEqual(stale_generated.read_bytes(), stale_before)
+
+            # The default M1 bundle still uses the untouched source version.
+            m1_out = Path(work) / "m1-dist"
+            m1_report = package_mod.package_built_model(
+                synthetic_model(), out_dir=m1_out, repo_root=fixture_root)
+            self.assertEqual(m1_report["version"], "9.9.9")
+            self.assertEqual(Path(m1_report["path"]).name, "f-earth_9.9.9.zip")
+
+    def test_cli_profile_separation_defaults_and_help(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            data_dir = root / "data"
+            data_dir.mkdir()
+            out_dir = root / "dist"
+            with mock.patch.object(package_mod, "generate_model") as generated, \
+                    mock.patch.object(package_mod, "build_m2_package") as m2:
+                for extra in (
+                    ["--ranking", "exact"],
+                    ["--profile", "m1", "--ranking", "exact"],
+                    ["--base-terms", "14000"],
+                    ["--residual-terms", "2000"],
+                    ["--profile", "m1", "--base-terms", "14000"],
+                ):
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        with self.assertRaises(SystemExit) as caught:
+                            package_mod.main(
+                                ["--data", str(data_dir),
+                                 "--out-dir", str(out_dir)] + extra)
+                    self.assertNotEqual(caught.exception.code, 0)
+                generated.assert_not_called()
+                m2.assert_not_called()
+
+            report = {"profile": "m2", "sentinel": True}
+            stdout = io.StringIO()
+            with mock.patch.object(package_mod, "build_m2_package",
+                                   return_value=report) as m2, \
+                    contextlib.redirect_stdout(stdout):
+                status = package_mod.main([
+                    "--data", str(data_dir), "--out-dir", str(out_dir),
+                    "--profile", "m2",
+                ])
+            self.assertEqual(status, 0)
+            m2.assert_called_once_with(
+                data_dir, out_dir=out_dir, fetch=False,
+                base_terms=14000, residual_terms=2000, ranking="exact")
+            self.assertEqual(json.loads(stdout.getvalue()), report)
+
+            stdout = io.StringIO()
+            with mock.patch.object(package_mod, "build_m2_package",
+                                   return_value=report) as m2, \
+                    contextlib.redirect_stdout(stdout):
+                status = package_mod.main([
+                    "--data", str(data_dir), "--out-dir", str(out_dir),
+                    "--profile", "m2", "--ranking", "mlp",
+                    "--base-terms", "15000", "--residual-terms", "500",
+                    "--fetch",
+                ])
+            self.assertEqual(status, 0)
+            m2.assert_called_once_with(
+                data_dir, out_dir=out_dir, fetch=True,
+                base_terms=15000, residual_terms=500, ranking="mlp")
+
+            help_output = io.StringIO()
+            with contextlib.redirect_stdout(help_output):
+                with self.assertRaises(SystemExit) as caught:
+                    package_mod.main(["--help"])
+            self.assertEqual(caught.exception.code, 0)
+            text = help_output.getvalue()
+            for needle in ("--profile", "m2", "14000", "2000", "exact",
+                           "fresh maps", "--ranking", "--base-terms",
+                           "--residual-terms", "16384"):
+                self.assertIn(needle, text)
+
+    def test_m2_budget_validation_happens_before_expensive_work(self):
+        data_dir = Path("/tmp/unused-f-earth-data")
+        out_dir = Path("/tmp/unused-f-earth-out")
+        with mock.patch.object(
+                package_mod.earth_source, "build_raw_mask") as build_raw, \
+                mock.patch.object(package_mod.generalize,
+                                  "generalize") as generalize_mock, \
+                mock.patch.object(package_mod.hybrid,
+                                  "fit_hybrid") as fit:
+            for kwargs in (
+                {"base_terms": 543, "residual_terms": 0},
+                {"base_terms": 14000, "residual_terms": -1},
+                {"base_terms": 19456, "residual_terms": 0},
+                {"base_terms": 15000, "residual_terms": 5000},
+                {"base_terms": 14000, "residual_terms": 2000,
+                 "ranking": "invalid"},
+                {"base_terms": 1.5, "residual_terms": 0},
+                {"base_terms": True, "residual_terms": 0},
+            ):
+                with self.assertRaises(ValueError):
+                    package_mod.build_m2_package(
+                        data_dir, out_dir=out_dir, **kwargs)
+            build_raw.assert_not_called()
+            generalize_mock.assert_not_called()
+            fit.assert_not_called()
+
+        validated = package_mod._validate_profile_options(
+            "m2", "exact", 19455, 0)
+        self.assertEqual(validated, ("m2", 19455, 0, "exact"))
+        with self.assertRaises(ValueError):
+            package_mod._validate_profile_options(
+                "m2", "exact", 19456, 0)
+
+        with mock.patch.object(package_mod, "generate_model") as generated, \
+                mock.patch.object(package_mod, "build_m2_package") as m2:
+            with self.assertRaises(ValueError):
+                package_mod.build_package(
+                    data_dir, out_dir=out_dir, profile="m1",
+                    ranking="exact")
+            with self.assertRaises(ValueError):
+                package_mod.build_package(
+                    data_dir, out_dir=out_dir, profile="m2",
+                    base_terms=543, residual_terms=0)
+            generated.assert_not_called()
+            m2.assert_not_called()
+        sentinel = {"ok": True}
+        with mock.patch.object(package_mod, "build_m2_package",
+                               return_value=sentinel) as m2:
+            result = package_mod.build_package(
+                data_dir, out_dir=out_dir, fetch=True, profile="m2",
+                base_terms=15000, residual_terms=1000, ranking="linear",
+                repo_root=Path("/tmp/repo"))
+            self.assertIs(result, sentinel)
+            m2.assert_called_once_with(
+                data_dir, out_dir=out_dir, fetch=True, base_terms=15000,
+                residual_terms=1000, ranking="linear",
+                repo_root=Path("/tmp/repo"))
 
 if __name__ == "__main__":
     unittest.main()
