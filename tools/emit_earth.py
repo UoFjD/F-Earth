@@ -210,8 +210,81 @@ def _emit_part(name, part):
     return "\n".join(lines)
 
 
+def _validate_vector_inputs(width, height, count, coarse_terms,
+                            vector_edges):
+    if isinstance(width, bool) or isinstance(height, bool):
+        raise ValueError("width and height must be positive integers")
+    if not isinstance(width, numbers.Integral) or not isinstance(
+            height, numbers.Integral):
+        raise ValueError("width and height must be positive integers")
+    width_int = int(width)
+    height_int = int(height)
+    if width_int <= 0 or height_int <= 0:
+        raise ValueError("width and height must be positive integers")
+    if isinstance(count, bool) or not isinstance(count, numbers.Integral):
+        raise ValueError("count must be an integer")
+    count_int = int(count)
+    if count_int < 0:
+        raise ValueError("count must be a non-negative integer")
+    try:
+        edge_list = list(vector_edges)
+    except TypeError as exc:
+        raise ValueError("vector_edges must be an iterable") from exc
+    if count_int != len(edge_list):
+        raise ValueError("count must equal the number of vector edges")
+    try:
+        coarse_list = list(coarse_terms)
+    except TypeError as exc:
+        raise ValueError("coarse_terms must be an iterable") from exc
+    if len(edge_list) + len(coarse_list) >= 20000:
+        raise ValueError(
+            "vector edge plus coarse term count must be below 20000")
+    return width_int, height_int, count_int, coarse_list, edge_list
+
+
+def emit_vector_lua(width, height, count, digest, coarse_terms,
+                    vector_edges):
+    width_int, height_int, count_int, coarse_list, edge_list = \
+        _validate_vector_inputs(width, height, count, coarse_terms,
+                                vector_edges)
+    import vector_coast
+    fine = {
+        "expression": "2 * (vector_winding > 0) - 1",
+        "local_expressions": {
+            "vector_winding": vector_coast.winding_expression(edge_list),
+        },
+    }
+    coarse = build_expression(width_int, coarse_list, "fe_u0", "fe_v0")
+    lines = [
+        "return {",
+        f"  width = {width_int},",
+        f"  height = {height_int},",
+        f"  count = {count_int},",
+        f"  digest = {_lua_string(digest)},",
+        _emit_part("fine", fine),
+        _emit_part("coarse", coarse),
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def write_vector_lua(path, width, height, count, digest, coarse_terms,
+                     vector_edges):
+    text = emit_vector_lua(
+        width, height, count, digest, coarse_terms, vector_edges)
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+    return text
+
+
 def emit_lua(width, height, count, digest, fine_terms, coarse_terms,
-             *, ellipses=None):
+             *, ellipses=None, vector_edges=None):
+    if vector_edges is not None:
+        if ellipses is not None:
+            raise ValueError("cannot combine vector_edges and ellipses")
+        return emit_vector_lua(
+            width, height, count, digest, coarse_terms, vector_edges)
     fine = build_expression(width, fine_terms, "fe_u", "fe_v")
     if ellipses is not None:
         fine = _hybrid_fine_expression(
@@ -232,9 +305,9 @@ def emit_lua(width, height, count, digest, fine_terms, coarse_terms,
 
 
 def write_lua(path, width, height, count, digest, fine_terms, coarse_terms,
-              *, ellipses=None):
+              *, ellipses=None, vector_edges=None):
     text = emit_lua(width, height, count, digest, fine_terms, coarse_terms,
-                    ellipses=ellipses)
+                    ellipses=ellipses, vector_edges=vector_edges)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
     return text

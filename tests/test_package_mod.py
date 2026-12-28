@@ -69,6 +69,38 @@ def synthetic_m2_model(width=32, height=16):
     return model
 
 
+def synthetic_vector_model(width=32, height=16):
+    edges = [
+        (0.0, 0.0, 2.0, 1.0),
+        (-1.0, -2.0, 3.0, 1.0),
+    ]
+    coarse_terms = [
+        (4, 0, 0, 1.0),
+        (4, 1, 0, -0.5),
+    ]
+    ys, xs = np.mgrid[0:height, 0:width]
+    field = (np.sin(xs / width * 2.0 * np.pi)
+             + np.cos(ys / height * np.pi) - 0.2).astype(np.float32)
+    return {
+        "width": width,
+        "height": height,
+        "count": len(edges),
+        "vector_edges": edges,
+        "coarse_terms": coarse_terms,
+        "digest": hashlib.sha256(b"vector-synthetic-digest").hexdigest(),
+        "sign_error": 0.125,
+        "field": field,
+        "detail": {
+            "removed_islands": 1,
+            "added_lakes": 2,
+            "eligible_pairs": 3,
+            "accepted_pairs": 2,
+            "added_edges": 4,
+            "rejections": {"budget": 1},
+        },
+    }
+
+
 def make_fake_repo(root):
     root = Path(root)
     module = root / "f-earth"
@@ -115,6 +147,8 @@ def make_fake_repo(root):
     cache_dir = root / "data-src" / "cache"
     cache_dir.mkdir(parents=True)
     (cache_dir / "ne_10m_land.zip").write_bytes(b"cached data")
+    (root / "data-src" / "NOTICE-50m.md").write_text(
+        "FIXTURE 50M NOTICE\n", encoding="utf-8")
     return root, files["info.json"], stale_generated
 
 
@@ -664,6 +698,226 @@ class PackageModTests(unittest.TestCase):
                 data_dir, out_dir=out_dir, fetch=True, base_terms=15000,
                 residual_terms=1000, ranking="linear",
                 repo_root=Path("/tmp/repo"))
+
+    def test_vector_package_full_synthetic_contents_and_repeatability(self):
+        model = synthetic_vector_model()
+        with tempfile.TemporaryDirectory() as work:
+            fixture_root, info_text, stale_generated = make_fake_repo(
+                Path(work) / "repo")
+            source_info = (fixture_root / "f-earth" / "info.json").read_bytes()
+            source_config = (fixture_root / "f-earth" / "prototypes"
+                             / "config.lua").read_bytes()
+            stale_before = stale_generated.read_bytes()
+            out_dir = fixture_root / "dist"
+            data_dir = Path(work) / "data"
+            data_dir.mkdir()
+            with mock.patch.object(
+                    package_mod.vector_model, "build_playable_model",
+                    return_value=model) as build:
+                report = package_mod.build_vector_package(
+                    data_dir, out_dir=out_dir, repo_root=fixture_root)
+                second_report = package_mod.build_vector_package(
+                    data_dir, out_dir=out_dir, repo_root=fixture_root)
+            self.assertEqual(build.call_count, 2)
+            build.assert_any_call(data_dir, fetch=False)
+            zip_path = out_dir / "f-earth_0.2.1.zip"
+            self.assertEqual(Path(report["path"]), zip_path)
+            self.assertEqual(report, second_report)
+            self.assertEqual(
+                report["sha256"],
+                hashlib.sha256(zip_path.read_bytes()).hexdigest())
+            for key in ("profile", "version", "path", "terms",
+                        "coarse_terms", "detail", "agreement", "digest",
+                        "sha256"):
+                self.assertIn(key, report)
+            self.assertEqual(report["profile"], "vector")
+            self.assertEqual(report["version"], "0.2.1")
+            self.assertEqual(report["terms"], model["count"])
+            self.assertEqual(report["coarse_terms"],
+                             len(model["coarse_terms"]))
+            self.assertEqual(report["detail"], model["detail"])
+            self.assertAlmostEqual(report["agreement"], 0.875)
+            self.assertEqual(report["digest"], model["digest"])
+            self.assertIn("4096", report["agreement_note"])
+            self.assertIn("50m", report["agreement_note"])
+            self.assertIn("not", report["agreement_note"])
+            json.dumps(report, sort_keys=True)
+            self.assertEqual(
+                sorted(path.name for path in out_dir.iterdir()),
+                ["f-earth_0.2.1.zip"])
+            root_name = "f-earth_0.2.1"
+            expected_relative = {
+                "info.json", "settings.lua", "data.lua", "control.lua",
+                "prototypes/bounds.lua", "prototypes/config.lua",
+                "prototypes/terrain.lua", "locale/en/f-earth.cfg",
+                "locale/zh-CN/f-earth.cfg", "prototypes/generated/earth.lua",
+                "LICENSE", "NOTICE.md", "thumbnail.png",
+            }
+            expected_names = sorted(root_name + "/" + path
+                                    for path in expected_relative)
+            with ZipFile(zip_path) as archive:
+                names = archive.namelist()
+                self.assertEqual(names, sorted(names))
+                self.assertEqual(names, expected_names)
+                info = json.loads(archive.read(
+                    root_name + "/info.json").decode("utf-8"))
+                self.assertEqual(info["version"], "0.2.1")
+                self.assertEqual(info["name"], "f-earth")
+                config = archive.read(
+                    root_name + "/prototypes/config.lua").decode("utf-8")
+                self.assertIn('config.version = "0.2.1"', config)
+                self.assertNotIn("9.9.9", config)
+                self.assertEqual(
+                    archive.read(root_name + "/NOTICE.md").decode("utf-8"),
+                    "FIXTURE 50M NOTICE\n")
+                generated = archive.read(
+                    root_name + "/prototypes/generated/earth.lua").decode("utf-8")
+                expected_lua = package_mod.emit_earth.emit_vector_lua(
+                    model["width"], model["height"], model["count"],
+                    model["digest"], model["coarse_terms"],
+                    model["vector_edges"])
+                self.assertEqual(generated, expected_lua)
+                self.assertIn("2 * (vector_winding > 0) - 1", generated)
+                self.assertIn("vector_winding", generated)
+                self.assertIn("fe_lon", generated)
+                self.assertIn("fe_lat", generated)
+                fine_part, coarse_part = generated.split(
+                    "  coarse = {", 1)
+                self.assertIn("vector_winding", fine_part)
+                self.assertNotIn("fe_u", fine_part)
+                self.assertNotIn("fe_v", fine_part)
+                self.assertNotIn("vector_winding", coarse_part)
+                self.assertIn("fe_u0", coarse_part)
+                self.assertIn("fe_v0", coarse_part)
+                self.assertNotIn("STALE", generated)
+                self.assertNotIn("e0_dx", generated)
+                image = Image.open(io.BytesIO(archive.read(
+                    root_name + "/thumbnail.png")))
+                self.assertEqual(image.size, (144, 144))
+            self.assertEqual(
+                (fixture_root / "f-earth" / "info.json").read_bytes(),
+                source_info)
+            self.assertEqual(
+                (fixture_root / "f-earth" / "prototypes"
+                 / "config.lua").read_bytes(), source_config)
+            self.assertEqual(stale_generated.read_bytes(), stale_before)
+
+    def test_vector_cli_fetch_wrong_args_and_capabilities(self):
+        report = {"profile": "vector", "sentinel": True}
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            data_dir = root / "data"
+            data_dir.mkdir()
+            out_dir = root / "dist"
+            with mock.patch.object(
+                    package_mod, "build_vector_package",
+                    return_value=report) as build_vector, \
+                    mock.patch.object(package_mod, "build_m2_package") as m2, \
+                    mock.patch.object(package_mod, "generate_model") as m1:
+                stdout = io.StringIO()
+                with contextlib.redirect_stdout(stdout):
+                    status = package_mod.main([
+                        "--data", str(data_dir), "--out-dir", str(out_dir),
+                        "--profile", "vector",
+                    ])
+                self.assertEqual(status, 0)
+                build_vector.assert_called_once_with(
+                    data_dir, out_dir=out_dir, fetch=False)
+                self.assertEqual(json.loads(stdout.getvalue()), report)
+                build_vector.reset_mock()
+                stdout = io.StringIO()
+                with contextlib.redirect_stdout(stdout):
+                    status = package_mod.main([
+                        "--data", str(data_dir), "--out-dir", str(out_dir),
+                        "--profile", "vector", "--fetch",
+                    ])
+                self.assertEqual(status, 0)
+                build_vector.assert_called_once_with(
+                    data_dir, out_dir=out_dir, fetch=True)
+                for extra in (
+                    ["--ranking", "exact"],
+                    ["--base-terms", "14000"],
+                    ["--residual-terms", "2000"],
+                ):
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        with self.assertRaises(SystemExit) as caught:
+                            package_mod.main(
+                                ["--data", str(data_dir),
+                                 "--out-dir", str(out_dir),
+                                 "--profile", "vector"] + extra)
+                    self.assertNotEqual(caught.exception.code, 0)
+                build_vector.reset_mock()
+                for extra in (
+                    {"ranking": "exact"},
+                    {"base_terms": 14000},
+                    {"residual_terms": 2000},
+                ):
+                    with self.assertRaises(ValueError):
+                        package_mod.build_package(
+                            data_dir, out_dir=out_dir, profile="vector",
+                            **extra)
+                build_vector.assert_not_called()
+                m2.assert_not_called()
+                m1.assert_not_called()
+            with mock.patch.object(
+                    package_mod, "build_vector_package",
+                    return_value=report) as build_vector:
+                result = package_mod.build_package(
+                    data_dir, out_dir=out_dir, fetch=True,
+                    profile="vector", repo_root=root)
+                self.assertIs(result, report)
+                build_vector.assert_called_once_with(
+                    data_dir, out_dir=out_dir, fetch=True, repo_root=root)
+                with self.assertRaises(ValueError):
+                    package_mod.build_package(
+                        data_dir, out_dir=out_dir, profile="vector",
+                        width=2048)
+            help_output = io.StringIO()
+            with contextlib.redirect_stdout(help_output):
+                with self.assertRaises(SystemExit) as caught:
+                    package_mod.main(["--help"])
+            self.assertEqual(caught.exception.code, 0)
+            text = help_output.getvalue()
+            for needle in ("vector", "0.2.1", "1:50m", "1:10m"):
+                self.assertIn(needle, text)
+
+    def test_vector_invalid_inputs_preserve_previous_archive(self):
+        model = synthetic_vector_model()
+        with tempfile.TemporaryDirectory() as work:
+            fixture_root, _, _ = make_fake_repo(Path(work) / "repo")
+            out_dir = Path(work) / "dist"
+            report = package_mod.package_vector_model(
+                model, out_dir=out_dir, repo_root=fixture_root)
+            zip_path = Path(report["path"])
+            before = zip_path.read_bytes()
+            bad_count = dict(model)
+            bad_count["count"] = model["count"] + 1
+            with self.assertRaises(ValueError):
+                package_mod.package_vector_model(
+                    bad_count, out_dir=out_dir, repo_root=fixture_root)
+            self.assertEqual(zip_path.read_bytes(), before)
+            overbudget = dict(model)
+            overbudget["vector_edges"] = [(0.0, 0.0, 0.0, 1.0)] * 19999
+            overbudget["count"] = 19999
+            with self.assertRaises(ValueError):
+                package_mod.package_vector_model(
+                    overbudget, out_dir=out_dir, repo_root=fixture_root)
+            self.assertEqual(zip_path.read_bytes(), before)
+            with mock.patch.object(
+                    package_mod, "render_thumbnail",
+                    side_effect=RuntimeError("staging failure")):
+                with self.assertRaises(RuntimeError):
+                    package_mod.package_vector_model(
+                        model, out_dir=out_dir, repo_root=fixture_root)
+            self.assertEqual(zip_path.read_bytes(), before)
+            with self.assertRaises(ValueError):
+                package_mod.emit_earth.emit_vector_lua(
+                    model["width"], model["height"], 3, model["digest"],
+                    model["coarse_terms"], model["vector_edges"])
+            with self.assertRaises(ValueError):
+                package_mod.emit_earth.emit_vector_lua(
+                    model["width"], model["height"], -1, model["digest"],
+                    model["coarse_terms"], [])
 
 if __name__ == "__main__":
     unittest.main()

@@ -31,6 +31,7 @@ import emit_earth
 import fit_earth
 import generalize
 import hybrid
+import vector_model
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WIDTH = 4096
@@ -47,6 +48,8 @@ M2_BASE_TERMS = 14000
 M2_RESIDUAL_TERMS = 2000
 M2_COARSE_TERMS = 544
 M2_RANKINGS = ("exact", "area", "linear", "mlp")
+VECTOR_PROFILE = "vector"
+VECTOR_VERSION = "0.2.1"
 
 
 def sha256_file(path):
@@ -190,7 +193,8 @@ def write_deterministic_zip(entries, path):
 
 
 def _stage_and_write_archive(root, module_dir, model, out_dir, *,
-                             version=None, rewrite_version=False):
+                             version=None, rewrite_version=False,
+                             notice_path=None):
     source_info = json.loads(
         (module_dir / "info.json").read_text(encoding="utf-8"))
     name = str(source_info["name"])
@@ -199,7 +203,8 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
     root_name = f"{name}_{version}"
     module_files = collect_module_files(module_dir)
     license_path = root / "LICENSE"
-    notice_path = root / "NOTICE.md"
+    notice_path = (root / "NOTICE.md" if notice_path is None
+                   else Path(notice_path))
     for required in (license_path, notice_path):
         if not required.is_file():
             raise FileNotFoundError(f"missing required package input {required}")
@@ -286,6 +291,12 @@ def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
                   residual_terms=None):
     profile, base, residual, rank = _validate_profile_options(
         profile, ranking, base_terms, residual_terms)
+    if profile == VECTOR_PROFILE:
+        if (width != WIDTH or terms != TERMS
+                or iterations != ITERATIONS):
+            raise ValueError("vector uses fixed vector model settings")
+        return build_vector_package(
+            data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root)
     if profile == M2_PROFILE:
         if (width != WIDTH or terms != TERMS
                 or iterations != ITERATIONS):
@@ -300,16 +311,16 @@ def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
 
 
 def _validate_profile_options(profile, ranking, base_terms, residual_terms):
-    if profile == "m1":
+    if profile in ("m1", VECTOR_PROFILE):
         overrides = [name for name, value in (
             ("--ranking", ranking), ("--base-terms", base_terms),
             ("--residual-terms", residual_terms)) if value is not None]
         if overrides:
             raise ValueError(
                 ", ".join(overrides) + " may only be used with --profile m2")
-        return "m1", None, None, None
+        return profile, None, None, None
     if profile != M2_PROFILE:
-        raise ValueError("profile must be 'm1' or 'm2'")
+        raise ValueError("profile must be 'm1', 'm2' or 'vector'")
     base = M2_BASE_TERMS if base_terms is None else base_terms
     residual = M2_RESIDUAL_TERMS if residual_terms is None else residual_terms
     rank = "exact" if ranking is None else ranking
@@ -367,7 +378,11 @@ def _mask_agreement(field, mask):
 
 def _emit_model_lua(generated, model):
     generated.parent.mkdir(parents=True, exist_ok=True)
-    if "ellipses" in model:
+    if "vector_edges" in model:
+        emit_earth.write_vector_lua(
+            generated, model["width"], model["height"], model["count"],
+            model["digest"], model["coarse_terms"], model["vector_edges"])
+    elif "ellipses" in model:
         emit_earth.write_lua(
             generated, model["width"], model["height"], model["count"],
             model["digest"], model["fine_terms"], model["coarse_terms"],
@@ -426,6 +441,75 @@ def package_m2_model(model, out_dir="dist", repo_root=None, *,
     }
 
 
+def _validate_vector_model(model):
+    if not isinstance(model, dict):
+        raise ValueError("vector model must be a dictionary")
+    for key in ("width", "height", "count", "digest", "coarse_terms",
+                "vector_edges", "sign_error", "field", "detail"):
+        if key not in model:
+            raise ValueError(f"vector model is missing {key}")
+    count = model["count"]
+    if isinstance(count, (bool, np.bool_)) or not isinstance(
+            count, (int, np.integer)) or int(count) < 0:
+        raise ValueError("vector model count must be a non-negative integer")
+    edges = model["vector_edges"]
+    if not isinstance(edges, (list, tuple)):
+        raise ValueError("vector model vector_edges must be a sequence")
+    coarse = model["coarse_terms"]
+    if not isinstance(coarse, (list, tuple)):
+        raise ValueError("vector model coarse_terms must be a sequence")
+    if int(count) != len(edges):
+        raise ValueError("vector model count must equal vector edge count")
+    if len(edges) + len(coarse) >= 20000:
+        raise ValueError(
+            "vector nonhorizontal edges plus coarse terms must be below 20000")
+    if not isinstance(model["detail"], dict):
+        raise ValueError("vector model detail must be a dictionary")
+    try:
+        json.dumps(model["detail"], sort_keys=True)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("vector model detail must be JSON-safe") from exc
+    agreement = 1.0 - float(model["sign_error"])
+    if not np.isfinite(agreement):
+        raise ValueError("vector model sign_error must be finite")
+    return int(count), int(len(coarse)), agreement
+
+
+def package_vector_model(model, out_dir="dist", repo_root=None):
+    """Assemble the experimental vector archive with staged 0.2.1 metadata."""
+    terms, coarse_count, agreement = _validate_vector_model(model)
+    detail = json.loads(json.dumps(model["detail"], sort_keys=True))
+    digest = model["digest"]
+    root = Path(repo_root).resolve() if repo_root is not None else REPO_ROOT
+    module_dir = root / "f-earth"
+    notice_path = root / "data-src" / "NOTICE-50m.md"
+    version, zip_path = _stage_and_write_archive(
+        root, module_dir, model, out_dir, version=VECTOR_VERSION,
+        rewrite_version=True, notice_path=notice_path)
+    archive_digest = sha256_file(zip_path)
+    return {
+        "profile": VECTOR_PROFILE,
+        "version": version,
+        "path": str(zip_path),
+        "terms": terms,
+        "coarse_terms": coarse_count,
+        "detail": detail,
+        "agreement": agreement,
+        "digest": digest,
+        "sha256": archive_digest,
+        "agreement_note": (
+            "Agreement is 4096-vs-50m (4096x2048 simplified vs original "
+            "Natural Earth 1:50m raster), not the independent high-res "
+            "score."),
+    }
+
+
+def build_vector_package(data_dir, out_dir="dist", fetch=False,
+                         repo_root=None):
+    model = vector_model.build_playable_model(data_dir, fetch=fetch)
+    return package_vector_model(model, out_dir=out_dir, repo_root=repo_root)
+
+
 def build_m2_package(data_dir, out_dir="dist", fetch=False,
                      base_terms=M2_BASE_TERMS,
                      residual_terms=M2_RESIDUAL_TERMS,
@@ -453,15 +537,20 @@ def _parse_args(argv=None):
         description="Build the deterministic F-Earth mod package "
                     "(default profile m1; experimental m2 hybrid profile "
                     "defaults to 16384 source, 14000 base + 2000 residual "
-                    "ellipses, exact ranking; use M2 with fresh maps)")
+                    "ellipses, exact ranking; use M2 with fresh maps; "
+                    "experimental vector profile 0.2.1 uses Natural Earth "
+                    "1:50m and 1:10m vector shorelines)")
     parser.add_argument("--data", required=True, type=Path,
                         help="directory with approved Natural Earth zip archives")
     parser.add_argument("--out-dir", type=Path, default=Path("dist"))
     parser.add_argument("--fetch", action="store_true",
                         help="download missing approved layers with sha256 verification")
-    parser.add_argument("--profile", choices=("m1", "m2"), default="m1",
-                        help="package profile: m1 (default, stable 0.1.0) or "
-                             "m2 (experimental 0.2.0; use only with fresh maps)")
+    parser.add_argument("--profile", choices=("m1", "m2", "vector"),
+                        default="m1",
+                        help="package profile: m1 (default, stable 0.1.0), "
+                             "m2 (experimental 0.2.0; use only with fresh "
+                             "maps), or vector (experimental 0.2.1 vector "
+                             "shoreline profile using 1:50m + 1:10m inputs)")
     parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
                         help="M2 only: candidate ranking mode "
                              "(default: exact); rejected with --profile m1")
@@ -484,6 +573,9 @@ def main(argv=None):
         if profile == "m1":
             report = build_package(args.data, out_dir=args.out_dir,
                                    fetch=args.fetch)
+        elif profile == VECTOR_PROFILE:
+            report = build_vector_package(
+                args.data, out_dir=args.out_dir, fetch=args.fetch)
         else:
             report = build_m2_package(
                 args.data, out_dir=args.out_dir, fetch=args.fetch,
