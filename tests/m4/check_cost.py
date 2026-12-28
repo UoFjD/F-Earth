@@ -46,7 +46,7 @@ BOUNDARIES = {
     "fords": {"allowed": frozenset(), "required": frozenset()},
     "climate": {
         "allowed": frozenset({"Tile", "Entity"}),
-        "required": frozenset(), "any": frozenset({"Tile", "Entity"})},
+        "required": frozenset({"Tile", "Entity"})},
     "mountains": {
         "allowed": frozenset({"Cliff"}), "required": frozenset({"Cliff"})},
     "resources": {
@@ -138,7 +138,7 @@ def _verify_markers(markers, name, version, flags):
         scale = float(markers.get("scale", "nan"))
     except ValueError as exc:
         raise RuntimeError(f"{name}: non-numeric observed scale") from exc
-    if abs(scale - SCALE) > 1e-9:
+    if scale != SCALE:
         raise RuntimeError(f"{name}: wrong observed scale {scale}")
     for key, value in flags.items():
         if markers.get("flag_" + key) != value:
@@ -150,16 +150,13 @@ def _verify_markers(markers, name, version, flags):
 def _programs_valid(value, label):
     if not isinstance(value, dict) or set(value) != set(PROGRAM_NAMES):
         raise ValueError(f"{label}: expected Cliff, Entity and Tile programs")
-    fields = set(value[PROGRAM_NAMES[0]])
-    if not fields:
-        raise ValueError(f"{label}: empty compiler program fields")
+    fields = {"processed", "unique", "operations", "registers", "estimated_complexity"}
     for name in PROGRAM_NAMES:
         entry = value[name]
         if not isinstance(entry, dict) or set(entry) != fields:
             raise ValueError(f"{label}: inconsistent {name} compiler fields")
         for field, number in entry.items():
-            if (isinstance(number, bool)
-                    or not isinstance(number, (int, float))):
+            if type(number) is not int or number < 0:
                 raise ValueError(f"{label}: non-numeric {name}.{field}")
     return value
 
@@ -180,7 +177,7 @@ def _package_identity(path, version):
     if info.get("name") != "f-earth" or info.get("version") != version:
         raise ValueError(
             f"{path.name}: expected f-earth {version}, got {info.get('version')}")
-    return {"path": str(path), "sha256": digest, "version": version}
+    return {"path": path.name, "sha256": digest, "version": version}
 
 
 def _run_scenario(root, spec, game, packages, identities):
@@ -293,10 +290,6 @@ def validate_report(report):
         missing = sorted(rules["required"] - affected)
         if missing:
             errors.append(f"{name}: zero delta for active roles {missing}")
-        any_required = rules.get("any")
-        if any_required and not (affected & any_required):
-            errors.append(
-                f"{name}: zero delta in active roles {sorted(any_required)}")
     if "rivers" in valid and "rivers-with-fords" in valid:
         difference = _changed(valid["rivers-with-fords"], valid["rivers"])
         leakage = sorted(difference - {"Tile"})

@@ -221,6 +221,7 @@ class AtlasCostTests(unittest.TestCase):
             (marker_log("rivers", "0.3.0", flags, base="1.1.0"), "base"),
             (marker_log("rivers", "0.3.0", flags, seed=7), "seed"),
             (marker_log("rivers", "0.3.0", flags, scale="270"), "scale"),
+            (marker_log("rivers", "0.3.0", flags, scale="nan"), "scale"),
             (marker_log("rivers", "0.3.0", {**flags,
                                             "fe_rivers_on": "0"}), "flag"),
         )
@@ -299,11 +300,11 @@ class AtlasCostTests(unittest.TestCase):
             self.assertEqual(atlas_zip.read_bytes(), atlas_bytes)
             self.assertEqual(coast_zip.read_bytes(), coast_bytes)
             self.assertEqual(report["inputs"]["atlas"]["path"],
-                             str(atlas_zip.resolve()))
+                             atlas_zip.name)
             self.assertEqual(report["inputs"]["atlas"]["sha256"], atlas_sha)
             self.assertEqual(report["inputs"]["atlas"]["version"], "0.3.0")
             self.assertEqual(report["inputs"]["coast"]["path"],
-                             str(coast_zip.resolve()))
+                             coast_zip.name)
             self.assertEqual(report["inputs"]["coast"]["sha256"], coast_sha)
             self.assertEqual(report["inputs"]["coast"]["version"], "0.2.3")
             self.assertEqual(report["seed"], 42)
