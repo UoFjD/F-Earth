@@ -220,7 +220,7 @@ def validate_markers(name, markers, expected):
     }
 
 
-def prepare_case(root, name, game, zip_path, overrides):
+def prepare_case(root, name, game, zip_path, overrides, probe_script=PROBE_LUA):
     case = root / name
     mods = case / "mods"
     mods.mkdir(parents=True)
@@ -239,7 +239,7 @@ def prepare_case(root, name, game, zip_path, overrides):
         "factorio_version": "2.1",
         "dependencies": ["base >= 2.1.24", "f-earth >= 0.1.0"],
     }, indent=2), encoding="utf-8")
-    shutil.copyfile(PROBE_LUA, probe / "control.lua")
+    shutil.copyfile(probe_script, probe / "control.lua")
     (mods / "mod-list.json").write_text(json.dumps({"mods": [
         {"name": "base", "enabled": True},
         {"name": "f-earth", "enabled": True},
