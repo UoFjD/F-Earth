@@ -233,8 +233,13 @@ def _local_window(shape, cx, cy, rx, ry, margin):
     return row0, row1, rows, dy, columns, dx, full_width
 
 
-def locally_safe(target, fitted, ellipse):
+def locally_safe(target, fitted, ellipse, *, margin=4):
     """Reject ellipse flips that leave unsupported local fitted fragments."""
+    if isinstance(margin, bool) or not isinstance(margin, (int, np.integer)):
+        raise ValueError("margin must be a positive integer")
+    margin = int(margin)
+    if margin < 1:
+        raise ValueError("margin must be a positive integer")
     target_array = np.asarray(target)
     fitted_array = np.asarray(fitted)
     if target_array.ndim != 2 or fitted_array.ndim != 2:
@@ -250,7 +255,7 @@ def locally_safe(target, fitted, ellipse):
     cx = cx % width
     rx = math.sqrt(c / det)
     ry = math.sqrt(a / det)
-    window = _local_window((height, width), cx, cy, rx, ry, 4)
+    window = _local_window((height, width), cx, cy, rx, ry, margin)
     if window is None:
         return True
     row0, row1, rows, dy, columns, dx, full_width = window
