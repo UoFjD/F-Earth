@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import numbers
 
 
 def _number(value):
@@ -84,6 +85,116 @@ def build_expression(width, terms, u_input, v_input):
     }
 
 
+
+def _balanced_operator(items, name):
+    reduced = list(items)
+    if not reduced:
+        raise ValueError("balanced reduction needs at least one item")
+    while len(reduced) > 1:
+        combined = []
+        for index in range(0, len(reduced), 2):
+            if index + 1 < len(reduced):
+                combined.append(f"{name}({reduced[index]}, {reduced[index + 1]})")
+            else:
+                combined.append(reduced[index])
+        reduced = combined
+    return reduced[0]
+
+
+def _operand(value):
+    return f"({_number(value)})"
+
+
+def _validate_ellipse_for_lua(ellipse, width, height):
+    try:
+        land, cx, cy, a, b, c = ellipse
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "ellipse must be (land, cx, cy, a, b, c)") from exc
+    if not isinstance(land, bool):
+        raise ValueError("ellipse land flag must be boolean")
+    values = []
+    for name, value in (("cx", cx), ("cy", cy), ("a", a), ("b", b),
+                        ("c", c)):
+        if isinstance(value, bool) or not isinstance(
+                value, (int, float, numbers.Real)):
+            raise ValueError(f"ellipse {name} must be finite numeric")
+        value = float(value)
+        if not math.isfinite(value):
+            raise ValueError(f"ellipse {name} must be finite numeric")
+        values.append(value)
+    cx, cy, a, b, c = values
+    if not (0.0 <= cx < width and 0.0 <= cy < height):
+        raise ValueError("ellipse center must be inside the image bounds")
+    if a <= 0.0 or c <= 0.0:
+        raise ValueError("ellipse quadratic must be positive definite")
+    det = a * c - 0.25 * b * b
+    if not math.isfinite(det) or det <= 0.0:
+        raise ValueError("ellipse quadratic must be positive definite")
+    return land, cx, cy, a, b, c, det
+
+
+def _hybrid_fine_expression(width, height, base_fine, fine_terms,
+                            count, ellipses):
+    if isinstance(count, bool) or not isinstance(count, numbers.Integral):
+        raise ValueError("count must be an integer")
+    if isinstance(width, bool) or isinstance(height, bool):
+        raise ValueError("width and height must be positive integers")
+    width_int = int(width)
+    height_int = int(height)
+    if width_int <= 0 or height_int <= 0:
+        raise ValueError("width and height must be positive integers")
+    if width_int != width or height_int != height:
+        raise ValueError("width and height must be integers")
+    try:
+        ellipse_list = list(ellipses)
+    except TypeError as exc:
+        raise ValueError("ellipses must be an iterable") from exc
+    total = len(fine_terms) + len(ellipse_list)
+    if int(count) != total:
+        raise ValueError("count must equal fine terms plus ellipses")
+    if total >= 20000:
+        raise ValueError("term plus ellipse count must be below 20000")
+
+    local_expressions = dict(base_fine["local_expressions"])
+    land_terms = []
+    water_terms = []
+    for index, ellipse in enumerate(ellipse_list):
+        land, cx, cy, a, b, c, det = _validate_ellipse_for_lua(
+            ellipse, width_int, height_int)
+        dx_key = f"e{index}_dx"
+        dy_key = f"e{index}_dy"
+        dy_expr = f"(fe_v - {_operand(cy)})"
+        dx_raw = f"(fe_u - {_operand(cx)})"
+        radius_x = math.sqrt(2.0 * c / det)
+        touches_seam = (cx - radius_x <= 0.0
+                        or cx + radius_x >= width_int)
+        if touches_seam:
+            width_text = str(width_int)
+            dx_expr = (f"({dx_raw} - {width_text} * floor("
+                       f"{dx_raw} / {width_text} + 0.5))")
+        else:
+            dx_expr = dx_raw
+        local_expressions[dx_key] = dx_expr
+        local_expressions[dy_key] = dy_expr
+        q_expr = (f"{dx_key} * ({_operand(a)} * {dx_key} + "
+                  f"{_operand(b)} * {dy_key}) + "
+                  f"{_operand(c)} * {dy_key} * {dy_key}")
+        if land:
+            land_terms.append(f"(1 - ({q_expr}))")
+        else:
+            water_terms.append(f"({q_expr} - 1)")
+
+    expression = f"clamp({base_fine['expression']}, -1, 1)"
+    if land_terms:
+        land_reduction = _balanced_operator(land_terms, "max")
+        expression = f"max({expression}, {land_reduction})"
+    if water_terms:
+        water_reduction = _balanced_operator(water_terms, "min")
+        expression = f"min({expression}, {water_reduction})"
+    return {"expression": expression, "local_expressions": local_expressions}
+
+
 def _emit_part(name, part):
     lines = [
         f"  {name} = {{",
@@ -99,8 +210,12 @@ def _emit_part(name, part):
     return "\n".join(lines)
 
 
-def emit_lua(width, height, count, digest, fine_terms, coarse_terms):
+def emit_lua(width, height, count, digest, fine_terms, coarse_terms,
+             *, ellipses=None):
     fine = build_expression(width, fine_terms, "fe_u", "fe_v")
+    if ellipses is not None:
+        fine = _hybrid_fine_expression(
+            width, height, fine, fine_terms, count, ellipses)
     coarse = build_expression(width, coarse_terms, "fe_u0", "fe_v0")
     lines = [
         "return {",
@@ -116,8 +231,10 @@ def emit_lua(width, height, count, digest, fine_terms, coarse_terms):
     return "\n".join(lines)
 
 
-def write_lua(path, width, height, count, digest, fine_terms, coarse_terms):
-    text = emit_lua(width, height, count, digest, fine_terms, coarse_terms)
+def write_lua(path, width, height, count, digest, fine_terms, coarse_terms,
+              *, ellipses=None):
+    text = emit_lua(width, height, count, digest, fine_terms, coarse_terms,
+                    ellipses=ellipses)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
     return text
