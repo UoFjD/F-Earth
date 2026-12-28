@@ -6,3 +6,9 @@ factorio/
 # Reference mod archives
 terra-nauvis*.zip
 
+# Build output, source downloads and Python bytecode
+/dist/
+/data-src/cache/
+__pycache__/
+*.py[cod]
+
