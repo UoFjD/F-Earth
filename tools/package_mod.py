@@ -60,6 +60,8 @@ COAST_REFERENCE_VERSION = "0.2.2"
 COAST_WARP_NOISE_CALLS = 8
 ATLAS_PROFILE = "atlas"
 ATLAS_VERSION = "0.4.3"
+ATLAS_VERTICES_PROFILE = "atlas-vertices"
+ATLAS_VERTICES_VERSION = "0.4.4"
 ATLAS_OPTIONAL_DEPENDENCY = "? alien-biomes >= 0.8.1"
 
 
@@ -275,8 +277,9 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
             config_path.write_text(replaced, encoding="utf-8", newline="\n")
         generated_path = (
             build_root / "prototypes" / "generated" / "earth.lua")
+        vertices = atlas is not None and bool(atlas.get("vertices", False))
         _emit_model_lua(generated_path, model, bent=bent, optimized=optimized,
-                        rebase=atlas is not None)
+                        rebase=atlas is not None, vertices=vertices)
         shutil.copyfile(license_path, build_root / "LICENSE")
         shutil.copyfile(notice_path, build_root / "NOTICE.md")
         (build_root / "thumbnail.png").write_bytes(
@@ -336,7 +339,7 @@ def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
     profile, base, residual, rank = _validate_profile_options(
         profile, ranking, base_terms, residual_terms)
     if profile in (VECTOR_PROFILE, COAST_PROFILE, COAST_REFERENCE_PROFILE,
-                   ATLAS_PROFILE):
+                   ATLAS_PROFILE, ATLAS_VERTICES_PROFILE):
         if (width != WIDTH or terms != TERMS
                 or iterations != ITERATIONS):
             raise ValueError(
@@ -347,6 +350,10 @@ def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
         if profile == ATLAS_PROFILE:
             return build_atlas_package(
                 data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root)
+        if profile == ATLAS_VERTICES_PROFILE:
+            return build_atlas_package(
+                data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root,
+                vertices=True)
         return build_coast_package(
             data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root,
             reference=profile == COAST_REFERENCE_PROFILE)
@@ -365,7 +372,8 @@ def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
 
 def _validate_profile_options(profile, ranking, base_terms, residual_terms):
     if profile in ("m1", VECTOR_PROFILE, COAST_PROFILE,
-                   COAST_REFERENCE_PROFILE, ATLAS_PROFILE):
+                   COAST_REFERENCE_PROFILE, ATLAS_PROFILE,
+                   ATLAS_VERTICES_PROFILE):
         overrides = [name for name, value in (
             ("--ranking", ranking), ("--base-terms", base_terms),
             ("--residual-terms", residual_terms)) if value is not None]
@@ -375,7 +383,8 @@ def _validate_profile_options(profile, ranking, base_terms, residual_terms):
         return profile, None, None, None
     if profile != M2_PROFILE:
         raise ValueError(
-            "profile must be 'm1', 'm2', 'vector', 'coast', 'coast-022' or 'atlas'")
+            "profile must be 'm1', 'm2', 'vector', 'coast', 'coast-022', "
+            "'atlas' or 'atlas-vertices'")
     base = M2_BASE_TERMS if base_terms is None else base_terms
     residual = M2_RESIDUAL_TERMS if residual_terms is None else residual_terms
     rank = "exact" if ranking is None else ranking
@@ -431,13 +440,14 @@ def _mask_agreement(field, mask):
     return float(matches) / float(height * width)
 
 
-def _emit_model_lua(generated, model, *, bent=False, optimized=False, rebase=False):
+def _emit_model_lua(generated, model, *, bent=False, optimized=False, rebase=False,
+                    vertices=False):
     generated.parent.mkdir(parents=True, exist_ok=True)
     if "vector_edges" in model:
         emit_earth.write_vector_lua(
             generated, model["width"], model["height"], model["count"],
             model["digest"], model["coarse_terms"], model["vector_edges"],
-            bent=bent, optimized=optimized, rebase=rebase)
+            bent=bent, optimized=optimized, rebase=rebase, vertices=vertices)
     elif "ellipses" in model:
         emit_earth.write_lua(
             generated, model["width"], model["height"], model["count"],
@@ -646,7 +656,8 @@ def _atlas_layers(data_dir, model, land, *, fetch=False):
     }
 
 
-def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root=None):
+def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root=None,
+                        *, vertices=False):
     """Count the full geographic budget before staging a new-world Atlas ZIP."""
     import atlas_water
 
@@ -683,23 +694,29 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
     total = terms + coarse_count + COAST_WARP_NOISE_CALLS + atlas_terms + sites + len(windows)
     if total >= 20000:
         raise ValueError("Atlas combined terms must be below 20000")
+    profile = ATLAS_VERTICES_PROFILE if vertices else ATLAS_PROFILE
+    version = ATLAS_VERTICES_VERSION if vertices else ATLAS_VERSION
     report = _package_vector_model(
-        model, out_dir, repo_root, profile=ATLAS_PROFILE, version=ATLAS_VERSION,
+        model, out_dir, repo_root, profile=profile, version=version,
         bent=True, warp_noise_calls=COAST_WARP_NOISE_CALLS, optimized=True,
-        atlas={"generated": generated, "catalog": catalog})
+        atlas={"generated": generated, "catalog": catalog, "vertices": vertices})
     report.update(atlas=details, atlas_terms=atlas_terms, hook_noise_calls=hook_calls,
                   start_sites=sites, land_windows=len(windows), combined_terms=total)
     return report
 
 
-def build_atlas_package(data_dir, out_dir="dist", fetch=False, repo_root=None):
+def build_atlas_package(data_dir, out_dir="dist", fetch=False, repo_root=None,
+                        *, vertices=False):
     model = vector_model.build_playable_model(
         data_dir, fetch=fetch, refine_triangles=True, include_geometries=True)
     coasts = model.pop("coast_references")
     rivers, stats = build_waterways.build_network(data_dir, coasts, fetch=fetch)
     canals = atlas_canals.load_canals(data_dir, model["vector_edges"], fetch=fetch)
     layers = _atlas_layers(data_dir, model, coasts[1], fetch=fetch)
-    report = package_atlas_model(model, rivers, canals, layers, out_dir=out_dir, repo_root=repo_root)
+    kwargs = {"vertices": True} if vertices else {}
+    report = package_atlas_model(
+        model, rivers, canals, layers, out_dir=out_dir, repo_root=repo_root,
+        **kwargs)
     report["atlas"]["water"].update(stats)
     return report
 
@@ -743,7 +760,7 @@ def _parse_args(argv=None):
                         help="download missing approved layers with sha256 verification")
     parser.add_argument("--profile",
                         choices=("m1", "m2", "vector", "coast",
-                                 "coast-022", "atlas"),
+                                 "coast-022", "atlas", "atlas-vertices"),
                         default=ATLAS_PROFILE,
                         help="package profile: m1 (prototype 0.1.0), "
                              "m2 (experimental 0.2.0; use only with fresh "
@@ -751,7 +768,8 @@ def _parse_args(argv=None):
                              "shoreline profile using 1:50m + 1:10m inputs), "
                              "coast (optional 0.2.3 native optimized shore "
                              "preview), coast-022 (0.2.2 reference), or "
-                             f"atlas (default {ATLAS_VERSION} map menu, rivers, canals, fords, climate, ridges, volcanoes and deposits)")
+                             f"atlas (default {ATLAS_VERSION} map menu, rivers, canals, fords, climate, ridges, volcanoes and deposits), "
+                             f"or atlas-vertices (experimental {ATLAS_VERTICES_VERSION} vertex winding)")
     parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
                         help="M2 only: candidate ranking mode "
                              "(default: exact); rejected with --profile m1")
@@ -784,6 +802,10 @@ def main(argv=None):
         elif profile == ATLAS_PROFILE:
             report = build_atlas_package(
                 args.data, out_dir=args.out_dir, fetch=args.fetch)
+        elif profile == ATLAS_VERTICES_PROFILE:
+            report = build_atlas_package(
+                args.data, out_dir=args.out_dir, fetch=args.fetch,
+                vertices=True)
         else:
             report = build_m2_package(
                 args.data, out_dir=args.out_dir, fetch=args.fetch,

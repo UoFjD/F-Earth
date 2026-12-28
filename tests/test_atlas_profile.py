@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+import types
 import unittest
 from unittest import mock
 from zipfile import ZipFile
@@ -299,8 +300,108 @@ class AtlasProfileTests(unittest.TestCase):
                     package_mod.main(["--help"])
             self.assertEqual(caught.exception.code, 0)
             text = help_output.getvalue()
-            for needle in ("atlas", "0.4.3", "rivers", "canals", "fords"):
+            for needle in ("atlas", "0.4.3", "atlas-vertices", "0.4.4",
+                           "rivers", "canals", "fords"):
                 self.assertIn(needle, text)
+
+    def test_atlas_vertices_cli_routing_and_m2_rejection(self):
+        report = {"profile": "atlas-vertices", "sentinel": True}
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            data_dir = root / "data"
+            data_dir.mkdir()
+            out_dir = root / "dist"
+            with mock.patch.object(
+                    package_mod, "build_atlas_package",
+                    return_value=report) as atlas, \
+                    mock.patch.object(
+                        package_mod, "build_m2_package") as m2:
+                stdout = io.StringIO()
+                with contextlib.redirect_stdout(stdout):
+                    status = package_mod.main([
+                        "--data", str(data_dir), "--out-dir", str(out_dir),
+                        "--profile", "atlas-vertices", "--fetch"])
+                self.assertEqual(status, 0)
+                atlas.assert_called_once_with(
+                    data_dir, out_dir=out_dir, fetch=True, vertices=True)
+                self.assertEqual(json.loads(stdout.getvalue()), report)
+                atlas.reset_mock()
+                for extra in (
+                        ["--ranking", "exact"],
+                        ["--base-terms", "14000"],
+                        ["--residual-terms", "2000"]):
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        with self.assertRaises(SystemExit) as caught:
+                            package_mod.main([
+                                "--data", str(data_dir),
+                                "--out-dir", str(out_dir),
+                                "--profile", "atlas-vertices"] + extra)
+                    self.assertNotEqual(caught.exception.code, 0)
+                atlas.assert_not_called()
+                m2.assert_not_called()
+            with mock.patch.object(
+                    package_mod, "build_atlas_package",
+                    return_value=report) as atlas:
+                result = package_mod.build_package(
+                    data_dir, out_dir=out_dir, fetch=True,
+                    profile="atlas-vertices", repo_root=root)
+                self.assertIs(result, report)
+                atlas.assert_called_once_with(
+                    data_dir, out_dir=out_dir, fetch=True, repo_root=root,
+                    vertices=True)
+                for kwargs in (
+                        {"ranking": "exact"}, {"base_terms": 14000},
+                        {"residual_terms": 2000}, {"width": 2048}):
+                    with self.assertRaises(ValueError):
+                        package_mod.build_package(
+                            data_dir, out_dir=out_dir,
+                            profile="atlas-vertices", **kwargs)
+
+    def test_atlas_vertices_profile_archive_and_winding(self):
+        model = synthetic_model()
+        rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
+        stub = types.ModuleType("vertex_winding")
+        stub.winding_expression = mock.Mock(return_value="VERTEX_WINDING")
+        with tempfile.TemporaryDirectory() as work:
+            root = make_fake_repo(Path(work) / "repo")
+            source_info = (root / "f-earth" / "info.json").read_bytes()
+            out_dir = Path(work) / "dist"
+            with mock.patch.dict(sys.modules, {"vertex_winding": stub}), \
+                    mock.patch.object(package_mod, "render_thumbnail",
+                                      return_value=b"THUMB"):
+                report = package_mod.package_atlas_model(
+                    model, rivers, canals, layers, out_dir, root,
+                    vertices=True)
+            path = out_dir / "f-earth_0.4.4.zip"
+            self.assertTrue(path.is_file())
+            self.assertEqual(report["profile"], "atlas-vertices")
+            self.assertEqual(report["version"], "0.4.4")
+            self.assertEqual(report["warp"], "atlas-vertices:0.4.4")
+            stub.winding_expression.assert_called_once_with(
+                model["vector_edges"])
+            with ZipFile(path) as archive:
+                meta = json.loads(archive.read("f-earth_0.4.4/info.json"))
+                self.assertEqual(meta["version"], "0.4.4")
+                self.assertEqual(meta["dependencies"], [
+                    "base >= 2.1.24", "? alien-biomes >= 0.8.1"])
+                earth = archive.read(
+                    "f-earth_0.4.4/prototypes/generated/earth.lua").decode()
+                self.assertIn('vector_winding = "VERTEX_WINDING",', earth)
+            self.assertEqual(
+                (root / "f-earth" / "info.json").read_bytes(), source_info)
+        stub.winding_expression.reset_mock()
+        with mock.patch.dict(sys.modules, {"vertex_winding": stub}):
+            legacy = emit_earth.emit_vector_lua(
+                model["width"], model["height"], model["count"], model["digest"],
+                model["coarse_terms"], model["vector_edges"],
+                bent=True, optimized=True, rebase=True)
+        self.assertIn("fe_lat0", legacy)
+        stub.winding_expression.assert_not_called()
+        with self.assertRaisesRegex(ValueError, "vertices winding"):
+            emit_earth.emit_vector_lua(
+                model["width"], model["height"], model["count"], model["digest"],
+                model["coarse_terms"], model["vector_edges"],
+                bent=True, optimized=True, rebase=False, vertices=True)
 
     def test_atlas_budget_and_nonempty_layers_before_staging(self):
         model = synthetic_model()

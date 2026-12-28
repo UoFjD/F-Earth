@@ -287,7 +287,11 @@ def _emit_noise_prototype(name, expression, local_expressions=None, local_functi
 
 
 def emit_vector_lua(width, height, count, digest, coarse_terms,
-                    vector_edges, *, bent=False, optimized=False, rebase=False):
+                    vector_edges, *, bent=False, optimized=False, rebase=False,
+                    vertices=False):
+    if vertices and not (rebase and optimized and bent):
+        raise ValueError(
+            "vertices winding requires rebase=True, optimized=True and bent=True")
     if rebase and not optimized:
         raise ValueError("shared latitude origins require the optimized winding compiler")
     if optimized and not bent:
@@ -306,8 +310,12 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
         "vector_lon_raw": "fe_lon0 + vector_x / fe_scale",
     }
     if optimized:
-        import fast_winding
-        winding = fast_winding.winding_expression(edge_list, rebase=rebase)
+        if vertices:
+            import vertex_winding
+            winding = vertex_winding.winding_expression(edge_list)
+        else:
+            import fast_winding
+            winding = fast_winding.winding_expression(edge_list, rebase=rebase)
     else:
         import vector_coast
         winding = vector_coast.winding_expression(edge_list)
@@ -369,10 +377,11 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
 
 
 def write_vector_lua(path, width, height, count, digest, coarse_terms,
-                     vector_edges, *, bent=False, optimized=False, rebase=False):
+                     vector_edges, *, bent=False, optimized=False, rebase=False,
+                     vertices=False):
     text = emit_vector_lua(
         width, height, count, digest, coarse_terms, vector_edges,
-        bent=bent, optimized=optimized, rebase=rebase)
+        bent=bent, optimized=optimized, rebase=rebase, vertices=vertices)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
     return text
