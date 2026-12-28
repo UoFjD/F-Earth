@@ -1,0 +1,27 @@
+{
+  "baseline": "3cbaa0ae7cea74ac1c6d8f53d1a61367482f0010e62f63b5cf52ae06ba071cbc",
+  "candidate": "f072f1c73bb8985444fef783dc19d999cef1bf33b30362257737e56c7967b02f",
+  "cases": [
+    {
+      "scale": 5419.609375,
+      "seed": 42,
+      "ab": false,
+      "windows": {
+        "corner0": {
+          "tiles": 16384,
+          "changed": 1,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "d0d104f37b19df40aaa166f0477ffa8a887dbd7c307e96c0105ba2f4a66944f0",
+          "after_sha256": "95c1ea147ef80cd65be52f1dd66336c045f0103726f627a061a36ea42faa100f",
+          "position": [
+            -151025,
+            -373608
+          ],
+          "before_water": true,
+          "after_water": false
+        }
+      }
+    }
+  ]
+}

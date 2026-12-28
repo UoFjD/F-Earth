@@ -1,0 +1,2516 @@
+{
+  "models": {
+    "general": {
+      "edges": 8437,
+      "polygons": 966,
+      "cells": 57407,
+      "patches": 4791,
+      "delta_deg2": 471.3971722813813
+    },
+    "outer": {
+      "edges": 11094,
+      "polygons": 966,
+      "cells": 42103,
+      "patches": 2113,
+      "delta_deg2": 312.8689208387001
+    }
+  },
+  "order": [
+    "full-mixed",
+    "vertices-mixed",
+    "general_fix-mixed",
+    "outer_fix-mixed",
+    "full-shore",
+    "vertices-shore",
+    "general_fix-shore",
+    "outer_fix-shore"
+  ],
+  "reverse_second": true,
+  "results": {
+    "full-mixed": {
+      "sha256": "3cbaa0ae7cea74ac1c6d8f53d1a61367482f0010e62f63b5cf52ae06ba071cbc",
+      "version": "0.4.3",
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 230142,
+          "unique": 157465,
+          "operations": 156930,
+          "registers": 510,
+          "estimated_complexity": 285030
+        }
+      },
+      "runs": [
+        {
+          "batch_s": [
+            0.384,
+            0.382,
+            0.391,
+            0.4,
+            0.416,
+            0.424,
+            0.428,
+            0.443
+          ],
+          "chunks": 1853,
+          "chunks_s": 567.013
+        },
+        {
+          "batch_s": [
+            0.381,
+            0.402,
+            0.379,
+            0.4,
+            0.461,
+            0.375,
+            0.406,
+            0.429
+          ],
+          "chunks": 1853,
+          "chunks_s": 573.152
+        },
+        {
+          "batch_s": [
+            0.405,
+            0.458,
+            0.456,
+            0.449,
+            0.469,
+            0.429,
+            0.429,
+            0.44
+          ],
+          "chunks": 1853,
+          "chunks_s": 524.187
+        },
+        {
+          "batch_s": [
+            0.425,
+            0.438,
+            0.431,
+            0.439,
+            0.467,
+            0.422,
+            0.467,
+            0.445
+          ],
+          "chunks": 1853,
+          "chunks_s": 524.335
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.3",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "changes": {
+        "chunks": 0,
+        "visits": 0,
+        "candidates": 0,
+        "land": 0,
+        "sea": 0,
+        "write": 0,
+        "wet_check": 0
+      },
+      "median_chunks_s": 545.67
+    },
+    "vertices-mixed": {
+      "sha256": "f072f1c73bb8985444fef783dc19d999cef1bf33b30362257737e56c7967b02f",
+      "version": "0.4.4",
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 214700,
+          "unique": 144308,
+          "operations": 143773,
+          "registers": 510,
+          "estimated_complexity": 264152
+        }
+      },
+      "runs": [
+        {
+          "batch_s": [
+            0.35,
+            0.356,
+            0.356,
+            0.359,
+            0.398,
+            0.386,
+            0.365,
+            0.378
+          ],
+          "chunks": 1853,
+          "chunks_s": 628.562
+        },
+        {
+          "batch_s": [
+            0.362,
+            0.366,
+            0.361,
+            0.379,
+            0.394,
+            0.408,
+            0.394,
+            0.375
+          ],
+          "chunks": 1853,
+          "chunks_s": 609.74
+        },
+        {
+          "batch_s": [
+            0.36,
+            0.366,
+            0.376,
+            0.379,
+            0.421,
+            0.379,
+            0.38,
+            0.383
+          ],
+          "chunks": 1853,
+          "chunks_s": 608.739
+        },
+        {
+          "batch_s": [
+            0.373,
+            0.385,
+            0.362,
+            0.371,
+            0.406,
+            0.374,
+            0.38,
+            0.383
+          ],
+          "chunks": 1853,
+          "chunks_s": 610.745
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.4",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "changes": {
+        "chunks": 0,
+        "visits": 0,
+        "candidates": 0,
+        "land": 0,
+        "sea": 0,
+        "write": 0,
+        "wet_check": 0
+      },
+      "median_chunks_s": 610.24,
+      "map_difference": {
+        "summary": {
+          "tiles": 663552,
+          "wet": 0,
+          "dry_to_wet": 0,
+          "wet_to_dry": 0,
+          "off": 0,
+          "topo": 0,
+          "terrain": 0,
+          "extra": 0,
+          "lost": 0
+        },
+        "items": [
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          }
+        ]
+      }
+    },
+    "general-mixed": {
+      "sha256": "eb056840ae2b02beb5a962cacdd08ee1c1758e15a48074fc86b242fd3608008b",
+      "version": "0.4.3",
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 169704,
+          "unique": 114547,
+          "operations": 114013,
+          "registers": 511,
+          "estimated_complexity": 213154
+        }
+      },
+      "runs": [],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.3",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "changes": {
+        "chunks": 0,
+        "visits": 0,
+        "candidates": 0,
+        "land": 0,
+        "sea": 0,
+        "write": 0,
+        "wet_check": 0
+      },
+      "map_difference": {
+        "summary": {
+          "tiles": 663552,
+          "wet": 55760,
+          "dry_to_wet": 44409,
+          "wet_to_dry": 11351,
+          "off": 52544,
+          "topo": 0,
+          "terrain": 58383,
+          "extra": 2581,
+          "lost": 5037,
+          "extra_tree": 2427,
+          "extra_simple-entity": 75,
+          "extra_unit-spawner": 58,
+          "lost_tree": 3223,
+          "lost_simple-entity": 175,
+          "lost_unit-spawner": 182,
+          "extra_resource": 21,
+          "lost_resource": 1457
+        },
+        "items": [
+          {
+            "tiles": 82944,
+            "wet": 664,
+            "dry_to_wet": 651,
+            "wet_to_dry": 13,
+            "off": 437,
+            "topo": 0,
+            "terrain": 891,
+            "extra": 120,
+            "lost": 187,
+            "extra_tree": 98,
+            "extra_simple-entity": 17,
+            "extra_unit-spawner": 5,
+            "lost_tree": 162,
+            "lost_simple-entity": 18,
+            "lost_unit-spawner": 7,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 2653,
+            "dry_to_wet": 1344,
+            "wet_to_dry": 1309,
+            "off": 2318,
+            "topo": 0,
+            "terrain": 2938,
+            "extra": 545,
+            "lost": 475,
+            "extra_tree": 520,
+            "extra_unit-spawner": 21,
+            "extra_simple-entity": 4,
+            "lost_tree": 453,
+            "lost_simple-entity": 5,
+            "lost_unit-spawner": 17,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 13024,
+            "dry_to_wet": 13024,
+            "wet_to_dry": 0,
+            "off": 12630,
+            "topo": 0,
+            "terrain": 13418,
+            "extra": 118,
+            "lost": 1587,
+            "extra_tree": 94,
+            "extra_unit-spawner": 12,
+            "extra_simple-entity": 11,
+            "extra_resource": 1,
+            "lost_tree": 189,
+            "lost_resource": 1304,
+            "lost_simple-entity": 37,
+            "lost_unit-spawner": 57,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 17891,
+            "dry_to_wet": 11934,
+            "wet_to_dry": 5957,
+            "off": 17192,
+            "topo": 0,
+            "terrain": 18346,
+            "extra": 1150,
+            "lost": 788,
+            "extra_tree": 1129,
+            "extra_unit-spawner": 7,
+            "extra_simple-entity": 14,
+            "lost_resource": 132,
+            "lost_tree": 569,
+            "lost_unit-spawner": 39,
+            "lost_simple-entity": 48,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 833,
+            "dry_to_wet": 394,
+            "wet_to_dry": 439,
+            "off": 644,
+            "topo": 0,
+            "terrain": 1009,
+            "extra": 120,
+            "lost": 113,
+            "extra_tree": 88,
+            "extra_resource": 20,
+            "extra_unit-spawner": 7,
+            "extra_simple-entity": 5,
+            "lost_tree": 86,
+            "lost_resource": 21,
+            "lost_unit-spawner": 3,
+            "lost_simple-entity": 3,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 20695,
+            "dry_to_wet": 17062,
+            "wet_to_dry": 3633,
+            "off": 19323,
+            "topo": 0,
+            "terrain": 21781,
+            "extra": 528,
+            "lost": 1887,
+            "extra_tree": 498,
+            "extra_simple-entity": 24,
+            "extra_unit-spawner": 6,
+            "lost_tree": 1764,
+            "lost_unit-spawner": 59,
+            "lost_simple-entity": 64,
+            "routes": []
+          }
+        ]
+      }
+    },
+    "general_fix-mixed": {
+      "sha256": "eb056840ae2b02beb5a962cacdd08ee1c1758e15a48074fc86b242fd3608008b",
+      "version": "0.4.3",
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 169704,
+          "unique": 114547,
+          "operations": 114013,
+          "registers": 511,
+          "estimated_complexity": 213154
+        }
+      },
+      "runs": [
+        {
+          "batch_s": [
+            0.533,
+            0.421,
+            0.639,
+            0.626,
+            0.381,
+            0.34,
+            0.399,
+            0.819
+          ],
+          "chunks": 1854,
+          "chunks_s": 445.887
+        },
+        {
+          "batch_s": [
+            0.5,
+            0.432,
+            0.656,
+            0.644,
+            0.383,
+            0.34,
+            0.398,
+            0.837
+          ],
+          "chunks": 1854,
+          "chunks_s": 442.482
+        },
+        {
+          "batch_s": [
+            0.499,
+            0.416,
+            0.658,
+            0.633,
+            0.388,
+            0.339,
+            0.401,
+            0.834
+          ],
+          "chunks": 1854,
+          "chunks_s": 444.818
+        },
+        {
+          "batch_s": [
+            0.503,
+            0.414,
+            0.642,
+            0.633,
+            0.419,
+            0.34,
+            0.399,
+            0.824
+          ],
+          "chunks": 1854,
+          "chunks_s": 444.178
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.3",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "changes": {
+        "chunks": 648,
+        "visits": 289,
+        "candidates": 243593,
+        "land": 44431,
+        "sea": 10902,
+        "write": 127,
+        "wet_check": 44431
+      },
+      "median_chunks_s": 444.5,
+      "map_difference": {
+        "summary": {
+          "tiles": 663552,
+          "wet": 2849,
+          "dry_to_wet": 1189,
+          "wet_to_dry": 1660,
+          "off": 1114,
+          "topo": 1,
+          "terrain": 29721,
+          "extra": 1620,
+          "lost": 5037,
+          "extra_tree": 1511,
+          "extra_simple-entity": 63,
+          "extra_unit-spawner": 45,
+          "lost_tree": 3223,
+          "lost_simple-entity": 175,
+          "lost_unit-spawner": 182,
+          "extra_resource": 1,
+          "lost_resource": 1457
+        },
+        "items": [
+          {
+            "tiles": 82944,
+            "wet": 189,
+            "dry_to_wet": 98,
+            "wet_to_dry": 91,
+            "off": 44,
+            "topo": 1,
+            "terrain": 428,
+            "extra": 120,
+            "lost": 187,
+            "extra_tree": 98,
+            "extra_simple-entity": 17,
+            "extra_unit-spawner": 5,
+            "lost_tree": 162,
+            "lost_simple-entity": 18,
+            "lost_unit-spawner": 7,
+            "routes": [
+              "islands"
+            ]
+          },
+          {
+            "tiles": 82944,
+            "wet": 166,
+            "dry_to_wet": 45,
+            "wet_to_dry": 121,
+            "off": 38,
+            "topo": 0,
+            "terrain": 1631,
+            "extra": 440,
+            "lost": 475,
+            "extra_tree": 427,
+            "extra_unit-spawner": 10,
+            "extra_simple-entity": 3,
+            "lost_tree": 453,
+            "lost_simple-entity": 5,
+            "lost_unit-spawner": 17,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 474,
+            "dry_to_wet": 232,
+            "wet_to_dry": 242,
+            "off": 232,
+            "topo": 0,
+            "terrain": 9584,
+            "extra": 118,
+            "lost": 1587,
+            "extra_tree": 94,
+            "extra_unit-spawner": 12,
+            "extra_simple-entity": 11,
+            "extra_resource": 1,
+            "lost_tree": 189,
+            "lost_resource": 1304,
+            "lost_simple-entity": 37,
+            "lost_unit-spawner": 57,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 599,
+            "dry_to_wet": 268,
+            "wet_to_dry": 331,
+            "off": 269,
+            "topo": 0,
+            "terrain": 6487,
+            "extra": 363,
+            "lost": 788,
+            "extra_tree": 345,
+            "extra_unit-spawner": 7,
+            "extra_simple-entity": 11,
+            "lost_resource": 132,
+            "lost_tree": 569,
+            "lost_unit-spawner": 39,
+            "lost_simple-entity": 48,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 146,
+            "dry_to_wet": 34,
+            "wet_to_dry": 112,
+            "off": 32,
+            "topo": 0,
+            "terrain": 380,
+            "extra": 95,
+            "lost": 113,
+            "extra_tree": 87,
+            "extra_unit-spawner": 5,
+            "extra_simple-entity": 3,
+            "lost_tree": 86,
+            "lost_resource": 21,
+            "lost_unit-spawner": 3,
+            "lost_simple-entity": 3,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 1275,
+            "dry_to_wet": 512,
+            "wet_to_dry": 763,
+            "off": 499,
+            "topo": 0,
+            "terrain": 11211,
+            "extra": 484,
+            "lost": 1887,
+            "extra_tree": 460,
+            "extra_simple-entity": 18,
+            "extra_unit-spawner": 6,
+            "lost_tree": 1764,
+            "lost_unit-spawner": 59,
+            "lost_simple-entity": 64,
+            "routes": []
+          }
+        ]
+      }
+    },
+    "outer-mixed": {
+      "sha256": "2744af5c4f01510393f9b445c665259cb4738b8ab1731c974e055516d64cac95",
+      "version": "0.4.3",
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 195593,
+          "unique": 132900,
+          "operations": 132366,
+          "registers": 512,
+          "estimated_complexity": 243854
+        }
+      },
+      "runs": [],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.3",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "changes": {
+        "chunks": 0,
+        "visits": 0,
+        "candidates": 0,
+        "land": 0,
+        "sea": 0,
+        "write": 0,
+        "wet_check": 0
+      },
+      "map_difference": {
+        "summary": {
+          "tiles": 663552,
+          "wet": 27776,
+          "dry_to_wet": 1,
+          "wet_to_dry": 27775,
+          "off": 25726,
+          "topo": 0,
+          "terrain": 29107,
+          "extra": 3918,
+          "lost": 1729,
+          "extra_tree": 3446,
+          "extra_unit-spawner": 177,
+          "extra_simple-entity": 87,
+          "lost_tree": 1607,
+          "lost_simple-entity": 48,
+          "lost_unit-spawner": 74,
+          "extra_resource": 208
+        },
+        "items": [
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 4094,
+            "dry_to_wet": 0,
+            "wet_to_dry": 4094,
+            "off": 3754,
+            "topo": 0,
+            "terrain": 4310,
+            "extra": 647,
+            "lost": 372,
+            "extra_tree": 581,
+            "extra_unit-spawner": 61,
+            "extra_simple-entity": 5,
+            "lost_tree": 357,
+            "lost_simple-entity": 4,
+            "lost_unit-spawner": 11,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 6659,
+            "dry_to_wet": 1,
+            "wet_to_dry": 6658,
+            "off": 6308,
+            "topo": 0,
+            "terrain": 6951,
+            "extra": 458,
+            "lost": 97,
+            "extra_tree": 373,
+            "extra_simple-entity": 21,
+            "extra_unit-spawner": 64,
+            "lost_tree": 51,
+            "lost_unit-spawner": 40,
+            "lost_simple-entity": 6,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 6249,
+            "dry_to_wet": 0,
+            "wet_to_dry": 6249,
+            "off": 5906,
+            "topo": 0,
+            "terrain": 6323,
+            "extra": 1164,
+            "lost": 311,
+            "extra_tree": 1153,
+            "extra_simple-entity": 11,
+            "lost_tree": 303,
+            "lost_simple-entity": 8,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 1099,
+            "dry_to_wet": 0,
+            "wet_to_dry": 1099,
+            "off": 955,
+            "topo": 0,
+            "terrain": 1217,
+            "extra": 333,
+            "lost": 91,
+            "extra_resource": 208,
+            "extra_tree": 105,
+            "extra_simple-entity": 11,
+            "extra_unit-spawner": 9,
+            "lost_tree": 85,
+            "lost_unit-spawner": 3,
+            "lost_simple-entity": 3,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 9675,
+            "dry_to_wet": 0,
+            "wet_to_dry": 9675,
+            "off": 8803,
+            "topo": 0,
+            "terrain": 10306,
+            "extra": 1316,
+            "lost": 858,
+            "extra_tree": 1234,
+            "extra_unit-spawner": 43,
+            "extra_simple-entity": 39,
+            "lost_tree": 811,
+            "lost_unit-spawner": 20,
+            "lost_simple-entity": 27,
+            "routes": []
+          }
+        ]
+      }
+    },
+    "outer_fix-mixed": {
+      "sha256": "2744af5c4f01510393f9b445c665259cb4738b8ab1731c974e055516d64cac95",
+      "version": "0.4.3",
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 195593,
+          "unique": 132900,
+          "operations": 132366,
+          "registers": 512,
+          "estimated_complexity": 243854
+        }
+      },
+      "runs": [
+        {
+          "batch_s": [
+            0.351,
+            0.389,
+            0.408,
+            0.377,
+            0.375,
+            0.34,
+            0.367,
+            0.451
+          ],
+          "chunks": 1860,
+          "chunks_s": 608.241
+        },
+        {
+          "batch_s": [
+            0.362,
+            0.416,
+            0.413,
+            0.378,
+            0.38,
+            0.34,
+            0.367,
+            0.457
+          ],
+          "chunks": 1860,
+          "chunks_s": 597.494
+        },
+        {
+          "batch_s": [
+            0.352,
+            0.395,
+            0.414,
+            0.373,
+            0.381,
+            0.342,
+            0.368,
+            0.45
+          ],
+          "chunks": 1860,
+          "chunks_s": 604.878
+        },
+        {
+          "batch_s": [
+            0.352,
+            0.389,
+            0.413,
+            0.375,
+            0.394,
+            0.371,
+            0.372,
+            0.47
+          ],
+          "chunks": 1860,
+          "chunks_s": 593.112
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.3",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "changes": {
+        "chunks": 648,
+        "visits": 163,
+        "candidates": 131594,
+        "land": 0,
+        "sea": 26843,
+        "write": 78,
+        "wet_check": 0
+      },
+      "median_chunks_s": 601.19,
+      "map_difference": {
+        "summary": {
+          "tiles": 663552,
+          "wet": 933,
+          "dry_to_wet": 1,
+          "wet_to_dry": 932,
+          "off": 0,
+          "topo": 0,
+          "terrain": 3381,
+          "extra": 1780,
+          "lost": 1729,
+          "extra_unit-spawner": 81,
+          "extra_tree": 1656,
+          "lost_tree": 1607,
+          "lost_simple-entity": 48,
+          "lost_unit-spawner": 74,
+          "extra_simple-entity": 43
+        },
+        "items": [
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 122,
+            "dry_to_wet": 0,
+            "wet_to_dry": 122,
+            "off": 0,
+            "topo": 0,
+            "terrain": 556,
+            "extra": 328,
+            "lost": 372,
+            "extra_unit-spawner": 15,
+            "extra_tree": 313,
+            "lost_tree": 357,
+            "lost_simple-entity": 4,
+            "lost_unit-spawner": 11,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 231,
+            "dry_to_wet": 1,
+            "wet_to_dry": 230,
+            "off": 0,
+            "topo": 0,
+            "terrain": 643,
+            "extra": 109,
+            "lost": 97,
+            "extra_simple-entity": 8,
+            "extra_tree": 61,
+            "extra_unit-spawner": 40,
+            "lost_tree": 51,
+            "lost_unit-spawner": 40,
+            "lost_simple-entity": 6,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 78,
+            "dry_to_wet": 0,
+            "wet_to_dry": 78,
+            "off": 0,
+            "topo": 0,
+            "terrain": 417,
+            "extra": 333,
+            "lost": 311,
+            "extra_tree": 324,
+            "extra_simple-entity": 9,
+            "lost_tree": 303,
+            "lost_simple-entity": 8,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 94,
+            "dry_to_wet": 0,
+            "wet_to_dry": 94,
+            "off": 0,
+            "topo": 0,
+            "terrain": 262,
+            "extra": 104,
+            "lost": 91,
+            "extra_tree": 98,
+            "extra_unit-spawner": 4,
+            "extra_simple-entity": 2,
+            "lost_tree": 85,
+            "lost_unit-spawner": 3,
+            "lost_simple-entity": 3,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 408,
+            "dry_to_wet": 0,
+            "wet_to_dry": 408,
+            "off": 0,
+            "topo": 0,
+            "terrain": 1503,
+            "extra": 906,
+            "lost": 858,
+            "extra_tree": 860,
+            "extra_simple-entity": 24,
+            "extra_unit-spawner": 22,
+            "lost_tree": 811,
+            "lost_unit-spawner": 20,
+            "lost_simple-entity": 27,
+            "routes": []
+          }
+        ]
+      }
+    },
+    "full-shore": {
+      "sha256": "3cbaa0ae7cea74ac1c6d8f53d1a61367482f0010e62f63b5cf52ae06ba071cbc",
+      "version": "0.4.3",
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 230142,
+          "unique": 157465,
+          "operations": 156930,
+          "registers": 510,
+          "estimated_complexity": 285030
+        }
+      },
+      "runs": [
+        {
+          "batch_s": [
+            0.403,
+            0.402,
+            0.41,
+            0.459,
+            0.457,
+            0.406,
+            0.413,
+            0.409
+          ],
+          "chunks": 1836,
+          "chunks_s": 546.591
+        },
+        {
+          "batch_s": [
+            0.432,
+            0.43,
+            0.46,
+            0.459,
+            0.46,
+            0.414,
+            0.429,
+            0.422
+          ],
+          "chunks": 1836,
+          "chunks_s": 523.674
+        },
+        {
+          "batch_s": [
+            0.423,
+            0.447,
+            0.434,
+            0.475,
+            0.456,
+            0.449,
+            0.434,
+            0.466
+          ],
+          "chunks": 1836,
+          "chunks_s": 512.277
+        },
+        {
+          "batch_s": [
+            0.416,
+            0.439,
+            0.433,
+            0.51,
+            0.431,
+            0.438,
+            0.431,
+            0.428
+          ],
+          "chunks": 1836,
+          "chunks_s": 520.703
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.3",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "changes": {
+        "chunks": 0,
+        "visits": 0,
+        "candidates": 0,
+        "land": 0,
+        "sea": 0,
+        "write": 0,
+        "wet_check": 0
+      },
+      "median_chunks_s": 522.19
+    },
+    "vertices-shore": {
+      "sha256": "f072f1c73bb8985444fef783dc19d999cef1bf33b30362257737e56c7967b02f",
+      "version": "0.4.4",
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 214700,
+          "unique": 144308,
+          "operations": 143773,
+          "registers": 510,
+          "estimated_complexity": 264152
+        }
+      },
+      "runs": [
+        {
+          "batch_s": [
+            0.37,
+            0.376,
+            0.379,
+            0.433,
+            0.367,
+            0.365,
+            0.37,
+            0.365
+          ],
+          "chunks": 1836,
+          "chunks_s": 606.942
+        },
+        {
+          "batch_s": [
+            0.386,
+            0.362,
+            0.374,
+            0.418,
+            0.379,
+            0.384,
+            0.362,
+            0.371
+          ],
+          "chunks": 1836,
+          "chunks_s": 604.743
+        },
+        {
+          "batch_s": [
+            0.364,
+            0.378,
+            0.362,
+            0.425,
+            0.368,
+            0.371,
+            0.36,
+            0.366
+          ],
+          "chunks": 1836,
+          "chunks_s": 613.226
+        },
+        {
+          "batch_s": [
+            0.371,
+            0.367,
+            0.376,
+            0.42,
+            0.378,
+            0.37,
+            0.364,
+            0.376
+          ],
+          "chunks": 1836,
+          "chunks_s": 607.545
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.4",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "changes": {
+        "chunks": 0,
+        "visits": 0,
+        "candidates": 0,
+        "land": 0,
+        "sea": 0,
+        "write": 0,
+        "wet_check": 0
+      },
+      "median_chunks_s": 607.24,
+      "map_difference": {
+        "summary": {
+          "tiles": 663552,
+          "wet": 0,
+          "dry_to_wet": 0,
+          "wet_to_dry": 0,
+          "off": 0,
+          "topo": 0,
+          "terrain": 0,
+          "extra": 0,
+          "lost": 0
+        },
+        "items": [
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          }
+        ]
+      }
+    },
+    "general-shore": {
+      "sha256": "eb056840ae2b02beb5a962cacdd08ee1c1758e15a48074fc86b242fd3608008b",
+      "version": "0.4.3",
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 169704,
+          "unique": 114547,
+          "operations": 114013,
+          "registers": 511,
+          "estimated_complexity": 213154
+        }
+      },
+      "runs": [],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.3",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "changes": {
+        "chunks": 0,
+        "visits": 0,
+        "candidates": 0,
+        "land": 0,
+        "sea": 0,
+        "write": 0,
+        "wet_check": 0
+      },
+      "map_difference": {
+        "summary": {
+          "tiles": 663552,
+          "wet": 54348,
+          "dry_to_wet": 32499,
+          "wet_to_dry": 21849,
+          "off": 50863,
+          "topo": 0,
+          "terrain": 57494,
+          "extra": 3115,
+          "lost": 4815,
+          "extra_tree": 2807,
+          "extra_simple-entity": 128,
+          "extra_unit-spawner": 116,
+          "lost_resource": 1245,
+          "lost_tree": 3332,
+          "lost_simple-entity": 133,
+          "lost_unit-spawner": 105,
+          "extra_resource": 64
+        },
+        "items": [
+          {
+            "tiles": 82944,
+            "wet": 5221,
+            "dry_to_wet": 4556,
+            "wet_to_dry": 665,
+            "off": 4491,
+            "topo": 0,
+            "terrain": 5961,
+            "extra": 365,
+            "lost": 870,
+            "extra_tree": 346,
+            "extra_simple-entity": 8,
+            "extra_unit-spawner": 11,
+            "lost_resource": 258,
+            "lost_tree": 557,
+            "lost_simple-entity": 22,
+            "lost_unit-spawner": 33,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 5679,
+            "dry_to_wet": 2919,
+            "wet_to_dry": 2760,
+            "off": 5109,
+            "topo": 0,
+            "terrain": 5992,
+            "extra": 1124,
+            "lost": 883,
+            "extra_resource": 64,
+            "extra_tree": 1023,
+            "extra_simple-entity": 32,
+            "extra_unit-spawner": 5,
+            "lost_tree": 841,
+            "lost_simple-entity": 34,
+            "lost_unit-spawner": 8,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 85,
+            "dry_to_wet": 7,
+            "wet_to_dry": 78,
+            "off": 0,
+            "topo": 0,
+            "terrain": 171,
+            "extra": 29,
+            "lost": 29,
+            "extra_unit-spawner": 19,
+            "extra_tree": 6,
+            "extra_simple-entity": 4,
+            "lost_simple-entity": 3,
+            "lost_unit-spawner": 19,
+            "lost_tree": 7,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 14680,
+            "dry_to_wet": 14668,
+            "wet_to_dry": 12,
+            "off": 14462,
+            "topo": 0,
+            "terrain": 14926,
+            "extra": 38,
+            "lost": 1045,
+            "extra_tree": 38,
+            "lost_resource": 987,
+            "lost_tree": 56,
+            "lost_simple-entity": 2,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 10525,
+            "dry_to_wet": 0,
+            "wet_to_dry": 10525,
+            "off": 10172,
+            "topo": 0,
+            "terrain": 10837,
+            "extra": 191,
+            "lost": 93,
+            "extra_tree": 128,
+            "extra_unit-spawner": 31,
+            "extra_simple-entity": 32,
+            "lost_tree": 71,
+            "lost_simple-entity": 14,
+            "lost_unit-spawner": 8,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 4569,
+            "dry_to_wet": 4566,
+            "wet_to_dry": 3,
+            "off": 4259,
+            "topo": 0,
+            "terrain": 4880,
+            "extra": 847,
+            "lost": 1323,
+            "extra_tree": 828,
+            "extra_simple-entity": 17,
+            "extra_unit-spawner": 2,
+            "lost_tree": 1288,
+            "lost_simple-entity": 33,
+            "lost_unit-spawner": 2,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 11376,
+            "dry_to_wet": 3572,
+            "wet_to_dry": 7804,
+            "off": 10331,
+            "topo": 0,
+            "terrain": 12333,
+            "extra": 372,
+            "lost": 217,
+            "extra_unit-spawner": 45,
+            "extra_tree": 293,
+            "extra_simple-entity": 34,
+            "lost_tree": 164,
+            "lost_unit-spawner": 34,
+            "lost_simple-entity": 19,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 2213,
+            "dry_to_wet": 2211,
+            "wet_to_dry": 2,
+            "off": 2039,
+            "topo": 0,
+            "terrain": 2394,
+            "extra": 149,
+            "lost": 355,
+            "extra_tree": 145,
+            "extra_unit-spawner": 3,
+            "extra_simple-entity": 1,
+            "lost_tree": 348,
+            "lost_simple-entity": 6,
+            "lost_unit-spawner": 1,
+            "routes": []
+          }
+        ]
+      }
+    },
+    "general_fix-shore": {
+      "sha256": "eb056840ae2b02beb5a962cacdd08ee1c1758e15a48074fc86b242fd3608008b",
+      "version": "0.4.3",
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 169704,
+          "unique": 114547,
+          "operations": 114013,
+          "registers": 511,
+          "estimated_complexity": 213154
+        }
+      },
+      "runs": [
+        {
+          "batch_s": [
+            0.542,
+            0.517,
+            0.364,
+            0.668,
+            0.423,
+            0.546,
+            0.508,
+            0.409
+          ],
+          "chunks": 1832,
+          "chunks_s": 460.649
+        },
+        {
+          "batch_s": [
+            0.552,
+            0.515,
+            0.37,
+            0.687,
+            0.424,
+            0.6,
+            0.509,
+            0.415
+          ],
+          "chunks": 1832,
+          "chunks_s": 449.902
+        },
+        {
+          "batch_s": [
+            0.547,
+            0.519,
+            0.363,
+            0.673,
+            0.421,
+            0.546,
+            0.508,
+            0.407
+          ],
+          "chunks": 1832,
+          "chunks_s": 459.839
+        },
+        {
+          "batch_s": [
+            0.552,
+            0.524,
+            0.362,
+            0.681,
+            0.427,
+            0.544,
+            0.51,
+            0.407
+          ],
+          "chunks": 1832,
+          "chunks_s": 457.2
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.3",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "changes": {
+        "chunks": 648,
+        "visits": 317,
+        "candidates": 259744,
+        "land": 32503,
+        "sea": 21015,
+        "write": 150,
+        "wet_check": 32503
+      },
+      "median_chunks_s": 458.52,
+      "map_difference": {
+        "summary": {
+          "tiles": 663552,
+          "wet": 2702,
+          "dry_to_wet": 932,
+          "wet_to_dry": 1770,
+          "off": 865,
+          "topo": 2,
+          "terrain": 24159,
+          "extra": 2496,
+          "lost": 4815,
+          "extra_tree": 2336,
+          "extra_simple-entity": 83,
+          "extra_unit-spawner": 77,
+          "lost_resource": 1245,
+          "lost_tree": 3332,
+          "lost_simple-entity": 133,
+          "lost_unit-spawner": 105
+        },
+        "items": [
+          {
+            "tiles": 82944,
+            "wet": 494,
+            "dry_to_wet": 192,
+            "wet_to_dry": 302,
+            "off": 149,
+            "topo": 1,
+            "terrain": 4192,
+            "extra": 358,
+            "lost": 870,
+            "extra_tree": 339,
+            "extra_simple-entity": 8,
+            "extra_unit-spawner": 11,
+            "lost_resource": 258,
+            "lost_tree": 557,
+            "lost_simple-entity": 22,
+            "lost_unit-spawner": 33,
+            "routes": [
+              "islands"
+            ]
+          },
+          {
+            "tiles": 82944,
+            "wet": 294,
+            "dry_to_wet": 148,
+            "wet_to_dry": 146,
+            "off": 144,
+            "topo": 1,
+            "terrain": 1092,
+            "extra": 823,
+            "lost": 883,
+            "extra_tree": 793,
+            "extra_simple-entity": 25,
+            "extra_unit-spawner": 5,
+            "lost_tree": 841,
+            "lost_simple-entity": 34,
+            "lost_unit-spawner": 8,
+            "routes": [
+              "islands"
+            ]
+          },
+          {
+            "tiles": 82944,
+            "wet": 47,
+            "dry_to_wet": 7,
+            "wet_to_dry": 40,
+            "off": 0,
+            "topo": 0,
+            "terrain": 171,
+            "extra": 28,
+            "lost": 29,
+            "extra_unit-spawner": 19,
+            "extra_tree": 6,
+            "extra_simple-entity": 3,
+            "lost_simple-entity": 3,
+            "lost_unit-spawner": 19,
+            "lost_tree": 7,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 220,
+            "dry_to_wet": 156,
+            "wet_to_dry": 64,
+            "off": 157,
+            "topo": 0,
+            "terrain": 10537,
+            "extra": 38,
+            "lost": 1045,
+            "extra_tree": 38,
+            "lost_resource": 987,
+            "lost_tree": 56,
+            "lost_simple-entity": 2,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 262,
+            "dry_to_wet": 0,
+            "wet_to_dry": 262,
+            "off": 1,
+            "topo": 0,
+            "terrain": 666,
+            "extra": 95,
+            "lost": 93,
+            "extra_tree": 71,
+            "extra_unit-spawner": 8,
+            "extra_simple-entity": 16,
+            "lost_tree": 71,
+            "lost_simple-entity": 14,
+            "lost_unit-spawner": 8,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 521,
+            "dry_to_wet": 275,
+            "wet_to_dry": 246,
+            "off": 267,
+            "topo": 0,
+            "terrain": 1948,
+            "extra": 847,
+            "lost": 1323,
+            "extra_tree": 828,
+            "extra_simple-entity": 17,
+            "extra_unit-spawner": 2,
+            "lost_tree": 1288,
+            "lost_simple-entity": 33,
+            "lost_unit-spawner": 2,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 779,
+            "dry_to_wet": 103,
+            "wet_to_dry": 676,
+            "off": 95,
+            "topo": 0,
+            "terrain": 4730,
+            "extra": 158,
+            "lost": 217,
+            "extra_tree": 116,
+            "extra_unit-spawner": 29,
+            "extra_simple-entity": 13,
+            "lost_tree": 164,
+            "lost_unit-spawner": 34,
+            "lost_simple-entity": 19,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 85,
+            "dry_to_wet": 51,
+            "wet_to_dry": 34,
+            "off": 52,
+            "topo": 0,
+            "terrain": 823,
+            "extra": 149,
+            "lost": 355,
+            "extra_tree": 145,
+            "extra_unit-spawner": 3,
+            "extra_simple-entity": 1,
+            "lost_tree": 348,
+            "lost_simple-entity": 6,
+            "lost_unit-spawner": 1,
+            "routes": []
+          }
+        ]
+      }
+    },
+    "outer-shore": {
+      "sha256": "2744af5c4f01510393f9b445c665259cb4738b8ab1731c974e055516d64cac95",
+      "version": "0.4.3",
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 195593,
+          "unique": 132900,
+          "operations": 132366,
+          "registers": 512,
+          "estimated_complexity": 243854
+        }
+      },
+      "runs": [],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.3",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "changes": {
+        "chunks": 0,
+        "visits": 0,
+        "candidates": 0,
+        "land": 0,
+        "sea": 0,
+        "write": 0,
+        "wet_check": 0
+      },
+      "map_difference": {
+        "summary": {
+          "tiles": 663552,
+          "wet": 27825,
+          "dry_to_wet": 10,
+          "wet_to_dry": 27815,
+          "off": 26167,
+          "topo": 0,
+          "terrain": 29365,
+          "extra": 2835,
+          "lost": 752,
+          "extra_resource": 999,
+          "extra_tree": 1612,
+          "extra_unit-spawner": 124,
+          "extra_simple-entity": 100,
+          "lost_tree": 643,
+          "lost_simple-entity": 40,
+          "lost_unit-spawner": 69
+        },
+        "items": [
+          {
+            "tiles": 82944,
+            "wet": 4359,
+            "dry_to_wet": 0,
+            "wet_to_dry": 4359,
+            "off": 4090,
+            "topo": 0,
+            "terrain": 4615,
+            "extra": 1531,
+            "lost": 315,
+            "extra_resource": 729,
+            "extra_tree": 750,
+            "extra_unit-spawner": 32,
+            "extra_simple-entity": 20,
+            "lost_tree": 294,
+            "lost_simple-entity": 5,
+            "lost_unit-spawner": 16,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 1754,
+            "dry_to_wet": 0,
+            "wet_to_dry": 1754,
+            "off": 1583,
+            "topo": 0,
+            "terrain": 1884,
+            "extra": 584,
+            "lost": 191,
+            "extra_resource": 270,
+            "extra_simple-entity": 21,
+            "extra_tree": 284,
+            "extra_unit-spawner": 9,
+            "lost_tree": 178,
+            "lost_simple-entity": 13,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 85,
+            "dry_to_wet": 7,
+            "wet_to_dry": 78,
+            "off": 0,
+            "topo": 0,
+            "terrain": 171,
+            "extra": 29,
+            "lost": 29,
+            "extra_unit-spawner": 19,
+            "extra_tree": 6,
+            "extra_simple-entity": 4,
+            "lost_simple-entity": 3,
+            "lost_unit-spawner": 19,
+            "lost_tree": 7,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 6988,
+            "dry_to_wet": 0,
+            "wet_to_dry": 6988,
+            "off": 6913,
+            "topo": 0,
+            "terrain": 7334,
+            "extra": 3,
+            "lost": 0,
+            "extra_tree": 2,
+            "extra_unit-spawner": 1,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 14639,
+            "dry_to_wet": 3,
+            "wet_to_dry": 14636,
+            "off": 13581,
+            "topo": 0,
+            "terrain": 15361,
+            "extra": 688,
+            "lost": 217,
+            "extra_unit-spawner": 63,
+            "extra_tree": 570,
+            "extra_simple-entity": 55,
+            "lost_tree": 164,
+            "lost_unit-spawner": 34,
+            "lost_simple-entity": 19,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          }
+        ]
+      }
+    },
+    "outer_fix-shore": {
+      "sha256": "2744af5c4f01510393f9b445c665259cb4738b8ab1731c974e055516d64cac95",
+      "version": "0.4.3",
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 195593,
+          "unique": 132900,
+          "operations": 132366,
+          "registers": 512,
+          "estimated_complexity": 243854
+        }
+      },
+      "runs": [
+        {
+          "batch_s": [
+            0.396,
+            0.375,
+            0.358,
+            0.451,
+            0.346,
+            0.351,
+            0.437,
+            0.343
+          ],
+          "chunks": 1836,
+          "chunks_s": 600.589
+        },
+        {
+          "batch_s": [
+            0.39,
+            0.377,
+            0.395,
+            0.425,
+            0.346,
+            0.355,
+            0.445,
+            0.349
+          ],
+          "chunks": 1836,
+          "chunks_s": 595.717
+        },
+        {
+          "batch_s": [
+            0.393,
+            0.375,
+            0.368,
+            0.425,
+            0.358,
+            0.347,
+            0.459,
+            0.344
+          ],
+          "chunks": 1836,
+          "chunks_s": 598.24
+        },
+        {
+          "batch_s": [
+            0.392,
+            0.384,
+            0.385,
+            0.432,
+            0.347,
+            0.347,
+            0.442,
+            0.356
+          ],
+          "chunks": 1836,
+          "chunks_s": 595.138
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.3",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "changes": {
+        "chunks": 648,
+        "visits": 146,
+        "candidates": 120229,
+        "land": 0,
+        "sea": 26904,
+        "write": 70,
+        "wet_check": 0
+      },
+      "median_chunks_s": 596.98,
+      "map_difference": {
+        "summary": {
+          "tiles": 663552,
+          "wet": 921,
+          "dry_to_wet": 10,
+          "wet_to_dry": 911,
+          "off": 11,
+          "topo": 0,
+          "terrain": 3214,
+          "extra": 849,
+          "lost": 752,
+          "extra_tree": 705,
+          "extra_simple-entity": 43,
+          "extra_unit-spawner": 74,
+          "extra_resource": 27,
+          "lost_tree": 643,
+          "lost_simple-entity": 40,
+          "lost_unit-spawner": 69
+        },
+        "items": [
+          {
+            "tiles": 82944,
+            "wet": 108,
+            "dry_to_wet": 0,
+            "wet_to_dry": 108,
+            "off": 0,
+            "topo": 0,
+            "terrain": 526,
+            "extra": 354,
+            "lost": 315,
+            "extra_tree": 309,
+            "extra_simple-entity": 4,
+            "extra_unit-spawner": 14,
+            "extra_resource": 27,
+            "lost_tree": 294,
+            "lost_simple-entity": 5,
+            "lost_unit-spawner": 16,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 48,
+            "dry_to_wet": 0,
+            "wet_to_dry": 48,
+            "off": 0,
+            "topo": 0,
+            "terrain": 301,
+            "extra": 231,
+            "lost": 191,
+            "extra_tree": 216,
+            "extra_simple-entity": 15,
+            "lost_tree": 178,
+            "lost_simple-entity": 13,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 47,
+            "dry_to_wet": 7,
+            "wet_to_dry": 40,
+            "off": 0,
+            "topo": 0,
+            "terrain": 171,
+            "extra": 28,
+            "lost": 29,
+            "extra_unit-spawner": 19,
+            "extra_tree": 6,
+            "extra_simple-entity": 3,
+            "lost_simple-entity": 3,
+            "lost_unit-spawner": 19,
+            "lost_tree": 7,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 37,
+            "dry_to_wet": 0,
+            "wet_to_dry": 37,
+            "off": 7,
+            "topo": 0,
+            "terrain": 430,
+            "extra": 1,
+            "lost": 0,
+            "extra_tree": 1,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 681,
+            "dry_to_wet": 3,
+            "wet_to_dry": 678,
+            "off": 4,
+            "topo": 0,
+            "terrain": 1786,
+            "extra": 235,
+            "lost": 217,
+            "extra_tree": 173,
+            "extra_simple-entity": 21,
+            "extra_unit-spawner": 41,
+            "lost_tree": 164,
+            "lost_unit-spawner": 34,
+            "lost_simple-entity": 19,
+            "routes": []
+          },
+          {
+            "tiles": 82944,
+            "wet": 0,
+            "dry_to_wet": 0,
+            "wet_to_dry": 0,
+            "off": 0,
+            "topo": 0,
+            "terrain": 0,
+            "extra": 0,
+            "lost": 0,
+            "routes": []
+          }
+        ]
+      }
+    }
+  }
+}

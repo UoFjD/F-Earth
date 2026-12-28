@@ -1,0 +1,57 @@
+{
+  "baseline": "3cbaa0ae7cea74ac1c6d8f53d1a61367482f0010e62f63b5cf52ae06ba071cbc",
+  "candidate": "f072f1c73bb8985444fef783dc19d999cef1bf33b30362257737e56c7967b02f",
+  "vertices": 14420,
+  "radius": 1.52587890625e-05,
+  "cases": {
+    "tasmania_pacific_30": {
+      "seed": 42,
+      "scale": 30,
+      "pad": 4,
+      "queries": 1081926,
+      "inside": 0,
+      "fine_changed": 0,
+      "positions": [],
+      "elevation_sign_changed": 0,
+      "coarse_changed": 0
+    },
+    "tasmania_pacific_270": {
+      "seed": 42,
+      "scale": 270,
+      "pad": 13,
+      "queries": 9737253,
+      "inside": 1,
+      "fine_changed": 0,
+      "positions": [],
+      "elevation_sign_changed": 0,
+      "coarse_changed": 0
+    },
+    "tasmania_pacific_450": {
+      "seed": 42,
+      "scale": 450,
+      "pad": 19,
+      "queries": 20315997,
+      "inside": 2,
+      "fine_changed": 0,
+      "positions": [],
+      "elevation_sign_changed": 0,
+      "coarse_changed": 0
+    },
+    "tasmania_pacific_5500": {
+      "seed": 42,
+      "scale": 5419.609375,
+      "pad": 35,
+      "queries": 67332637,
+      "inside": 499,
+      "fine_changed": 1,
+      "positions": [
+        [
+          -151025,
+          -373608
+        ]
+      ],
+      "elevation_sign_changed": 1,
+      "coarse_changed": 0
+    }
+  }
+}

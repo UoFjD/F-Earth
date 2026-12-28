@@ -1,0 +1,294 @@
+{
+  "errors": [],
+  "full": {
+    "Cliff": {
+      "estimated_complexity": 1231,
+      "operations": 7828,
+      "processed": 14870,
+      "registers": 399,
+      "unique": 7998
+    },
+    "Entity": {
+      "estimated_complexity": 61386,
+      "operations": 12874,
+      "processed": 23836,
+      "registers": 344,
+      "unique": 13384
+    },
+    "Tile": {
+      "estimated_complexity": 264154,
+      "operations": 143775,
+      "processed": 214711,
+      "registers": 510,
+      "unique": 144316
+    }
+  },
+  "operations_delta": {
+    "canals": {
+      "Cliff": 0,
+      "Entity": 0,
+      "Tile": 780
+    },
+    "climate": {
+      "Cliff": 0,
+      "Entity": 4807,
+      "Tile": 6
+    },
+    "coast": {
+      "Cliff": 0,
+      "Entity": 0,
+      "Tile": 94253
+    },
+    "fords": {
+      "Cliff": 0,
+      "Entity": 0,
+      "Tile": 33
+    },
+    "mountains": {
+      "Cliff": 7694,
+      "Entity": 0,
+      "Tile": 0
+    },
+    "resources": {
+      "Cliff": 0,
+      "Entity": 4911,
+      "Tile": 0
+    },
+    "rivers": {
+      "Cliff": 0,
+      "Entity": 0,
+      "Tile": 34218
+    },
+    "snow": {
+      "Cliff": 0,
+      "Entity": 0,
+      "Tile": 5816
+    },
+    "volcanoes": {
+      "Cliff": 0,
+      "Entity": 0,
+      "Tile": 670
+    }
+  },
+  "parameters": {
+    "alien-biomes": "0.8.1",
+    "alien-biomes-graphics": "0.8.0",
+    "base": "2.1.24",
+    "booleans": "",
+    "done": "1",
+    "scale": "450",
+    "seed": "42",
+    "settings": "",
+    "version": "0.4.4"
+  },
+  "sha256": "f072f1c73bb8985444fef783dc19d999cef1bf33b30362257737e56c7967b02f",
+  "without": {
+    "canals": {
+      "Cliff": {
+        "estimated_complexity": 1231,
+        "operations": 7828,
+        "processed": 14870,
+        "registers": 399,
+        "unique": 7998
+      },
+      "Entity": {
+        "estimated_complexity": 61386,
+        "operations": 12874,
+        "processed": 23836,
+        "registers": 344,
+        "unique": 13384
+      },
+      "Tile": {
+        "estimated_complexity": 262820,
+        "operations": 142995,
+        "processed": 213531,
+        "registers": 508,
+        "unique": 143536
+      }
+    },
+    "climate": {
+      "Cliff": {
+        "estimated_complexity": 1231,
+        "operations": 7828,
+        "processed": 14870,
+        "registers": 399,
+        "unique": 7998
+      },
+      "Entity": {
+        "estimated_complexity": 53780,
+        "operations": 8067,
+        "processed": 16936,
+        "registers": 328,
+        "unique": 8548
+      },
+      "Tile": {
+        "estimated_complexity": 264609,
+        "operations": 143769,
+        "processed": 214648,
+        "registers": 507,
+        "unique": 144274
+      }
+    },
+    "coast": {
+      "Cliff": {
+        "estimated_complexity": 1231,
+        "operations": 7828,
+        "processed": 14870,
+        "registers": 399,
+        "unique": 7998
+      },
+      "Entity": {
+        "estimated_complexity": 61386,
+        "operations": 12874,
+        "processed": 23836,
+        "registers": 344,
+        "unique": 13384
+      },
+      "Tile": {
+        "estimated_complexity": 104942,
+        "operations": 49522,
+        "processed": 80184,
+        "registers": 500,
+        "unique": 50025
+      }
+    },
+    "fords": {
+      "Cliff": {
+        "estimated_complexity": 1231,
+        "operations": 7828,
+        "processed": 14870,
+        "registers": 399,
+        "unique": 7998
+      },
+      "Entity": {
+        "estimated_complexity": 61386,
+        "operations": 12874,
+        "processed": 23836,
+        "registers": 344,
+        "unique": 13384
+      },
+      "Tile": {
+        "estimated_complexity": 264063,
+        "operations": 143742,
+        "processed": 214647,
+        "registers": 502,
+        "unique": 144281
+      }
+    },
+    "mountains": {
+      "Cliff": {
+        "estimated_complexity": 287,
+        "operations": 134,
+        "processed": 377,
+        "registers": 17,
+        "unique": 220
+      },
+      "Entity": {
+        "estimated_complexity": 61386,
+        "operations": 12874,
+        "processed": 23836,
+        "registers": 344,
+        "unique": 13384
+      },
+      "Tile": {
+        "estimated_complexity": 264154,
+        "operations": 143775,
+        "processed": 214711,
+        "registers": 510,
+        "unique": 144316
+      }
+    },
+    "resources": {
+      "Cliff": {
+        "estimated_complexity": 1231,
+        "operations": 7828,
+        "processed": 14870,
+        "registers": 399,
+        "unique": 7998
+      },
+      "Entity": {
+        "estimated_complexity": 52046,
+        "operations": 7963,
+        "processed": 15698,
+        "registers": 339,
+        "unique": 8417
+      },
+      "Tile": {
+        "estimated_complexity": 264154,
+        "operations": 143775,
+        "processed": 214711,
+        "registers": 510,
+        "unique": 144316
+      }
+    },
+    "rivers": {
+      "Cliff": {
+        "estimated_complexity": 1231,
+        "operations": 7828,
+        "processed": 14870,
+        "registers": 399,
+        "unique": 7998
+      },
+      "Entity": {
+        "estimated_complexity": 61386,
+        "operations": 12874,
+        "processed": 23836,
+        "registers": 344,
+        "unique": 13384
+      },
+      "Tile": {
+        "estimated_complexity": 204660,
+        "operations": 109557,
+        "processed": 161031,
+        "registers": 495,
+        "unique": 110085
+      }
+    },
+    "snow": {
+      "Cliff": {
+        "estimated_complexity": 1231,
+        "operations": 7828,
+        "processed": 14870,
+        "registers": 399,
+        "unique": 7998
+      },
+      "Entity": {
+        "estimated_complexity": 61386,
+        "operations": 12874,
+        "processed": 23836,
+        "registers": 344,
+        "unique": 13384
+      },
+      "Tile": {
+        "estimated_complexity": 252730,
+        "operations": 137959,
+        "processed": 203893,
+        "registers": 310,
+        "unique": 138490
+      }
+    },
+    "volcanoes": {
+      "Cliff": {
+        "estimated_complexity": 1231,
+        "operations": 7828,
+        "processed": 14870,
+        "registers": 399,
+        "unique": 7998
+      },
+      "Entity": {
+        "estimated_complexity": 61386,
+        "operations": 12874,
+        "processed": 23836,
+        "registers": 344,
+        "unique": 13384
+      },
+      "Tile": {
+        "estimated_complexity": 262292,
+        "operations": 143105,
+        "processed": 213604,
+        "registers": 507,
+        "unique": 143644
+      }
+    }
+  }
+}

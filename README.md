@@ -37,6 +37,8 @@ python -m pip install -r tools/requirements.txt
 python tools/package_mod.py --data data-src/cache --out-dir dist/atlas --fetch
 ```
 
+独立的[海岸计算试验包 0.4.4](docs/research/shore-study.md)使用 `--profile atlas-vertices --out-dir dist/atlas-vertices` 构建。它保留地理数据和海岸扰动，极端尺度可能改变个别岸边格子。默认构建仍为 0.4.3。
+
 默认构建完整地球。开发用的 `--profile` 可复现[矢量海岸](docs/research/optimized.md)、[混合模型](docs/research/m2.md)和 [M1 原型](docs/research/m1-verification.md)。分层成本测量在独立的临时测试模组内执行。
 
 ## English quick start

@@ -1,0 +1,148 @@
+{
+  "baseline": "3cbaa0ae7cea74ac1c6d8f53d1a61367482f0010e62f63b5cf52ae06ba071cbc",
+  "candidate": "f072f1c73bb8985444fef783dc19d999cef1bf33b30362257737e56c7967b02f",
+  "cases": [
+    {
+      "scale": 270,
+      "seed": 42,
+      "ab": false,
+      "windows": {
+        "jp": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "5089bf1b51cd45716b7355a10a161d198397f2963cb70e36f688516bd8c2d776",
+          "after_sha256": "5089bf1b51cd45716b7355a10a161d198397f2963cb70e36f688516bd8c2d776"
+        },
+        "bc": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "c62ab4b380ed97cb4e1513760585efc6f7f355b21db04737ff5018a282d40e3f",
+          "after_sha256": "c62ab4b380ed97cb4e1513760585efc6f7f355b21db04737ff5018a282d40e3f"
+        },
+        "it": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "4ecad338ac613e511da549cd1a94babe3c674bd2d9d033a5eb26e35a4eea6ee0",
+          "after_sha256": "4ecad338ac613e511da549cd1a94babe3c674bd2d9d033a5eb26e35a4eea6ee0"
+        },
+        "gl": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "38575053a4af1c838e7efa81a09d92035de6e5a391001a897776a921c54c56eb",
+          "after_sha256": "38575053a4af1c838e7efa81a09d92035de6e5a391001a897776a921c54c56eb"
+        },
+        "bass": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "b23f1273dd5b2dfde18a07e74323cbe145843dd0d31274328351e4a37b0f34e4",
+          "after_sha256": "b23f1273dd5b2dfde18a07e74323cbe145843dd0d31274328351e4a37b0f34e4"
+        },
+        "id": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "741ecdfd13f22b0108a4ad777324b204cab9d654fc1a4a079d0489a9f98227e8",
+          "after_sha256": "741ecdfd13f22b0108a4ad777324b204cab9d654fc1a4a079d0489a9f98227e8"
+        },
+        "cook": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "1a510975f5ba6594fa3e578742e5a3e6cb1797c5964c393a95daaac754a5c99a",
+          "after_sha256": "1a510975f5ba6594fa3e578742e5a3e6cb1797c5964c393a95daaac754a5c99a"
+        },
+        "carib": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "f739819d3e47ff55f7a4d9d6ec9e800849b3a448efe14045b717bc35d8de7cd2",
+          "after_sha256": "f739819d3e47ff55f7a4d9d6ec9e800849b3a448efe14045b717bc35d8de7cd2"
+        }
+      }
+    },
+    {
+      "scale": 450,
+      "seed": 963,
+      "ab": true,
+      "windows": {
+        "jp": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "3e2c227106a5b31e5646caceb9b5e0658e4a7395f0274a1dff83ded073a232a2",
+          "after_sha256": "3e2c227106a5b31e5646caceb9b5e0658e4a7395f0274a1dff83ded073a232a2"
+        },
+        "bc": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "f7806b167b2ad879790c4192f6cad72f84413b4158640b6bca1b573e3bd7c071",
+          "after_sha256": "f7806b167b2ad879790c4192f6cad72f84413b4158640b6bca1b573e3bd7c071"
+        },
+        "it": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "6644e0af0fd7aa675d07b563743e700e1fd22888dda34af43ef8154ce04d2c18",
+          "after_sha256": "6644e0af0fd7aa675d07b563743e700e1fd22888dda34af43ef8154ce04d2c18"
+        },
+        "gl": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "e9e953316751c8b2149695e52caf0514b33fdfd2bc6c67e392ef3bd4a767fbd3",
+          "after_sha256": "e9e953316751c8b2149695e52caf0514b33fdfd2bc6c67e392ef3bd4a767fbd3"
+        },
+        "bass": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "f8da6f4143fc87241f67c02daaf9a450b925011f9690c9cc5b86fbeeb8a9183e",
+          "after_sha256": "f8da6f4143fc87241f67c02daaf9a450b925011f9690c9cc5b86fbeeb8a9183e"
+        },
+        "id": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "c6f02daa2965fae5ec9497d6e23806b31b771a583e50a18222221275620d680a",
+          "after_sha256": "c6f02daa2965fae5ec9497d6e23806b31b771a583e50a18222221275620d680a"
+        },
+        "cook": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "9a7cae27f41fd242b96a3c883f0342ea3daf66a32ee6e70e7abf69745322f5c9",
+          "after_sha256": "9a7cae27f41fd242b96a3c883f0342ea3daf66a32ee6e70e7abf69745322f5c9"
+        },
+        "carib": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "connectivity": [],
+          "before_sha256": "4e58add96c2f50533517113320ca342b90a854452a26bc3f074cc2792f3946ce",
+          "after_sha256": "4e58add96c2f50533517113320ca342b90a854452a26bc3f074cc2792f3946ce"
+        }
+      }
+    }
+  ]
+}

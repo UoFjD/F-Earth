@@ -1,0 +1,22 @@
+{
+  "baseline_sha256": "3cbaa0ae7cea74ac1c6d8f53d1a61367482f0010e62f63b5cf52ae06ba071cbc",
+  "candidate_sha256": "f072f1c73bb8985444fef783dc19d999cef1bf33b30362257737e56c7967b02f",
+  "edge_mismatches": 0,
+  "edge_samples": 129663,
+  "edges": 14407,
+  "first": {
+    "counts": [
+      1.0,
+      0.0
+    ],
+    "xy": [
+      -178.93907165527344,
+      66.03276062011719
+    ]
+  },
+  "land_mismatches": 2133,
+  "max_vertex_offset_deg": 2.1362304693184342e-05,
+  "mismatches": 2950,
+  "vertex_mismatches": 2950,
+  "vertex_samples": 129780
+}
