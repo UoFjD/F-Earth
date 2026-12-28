@@ -4,150 +4,83 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import re
-import subprocess
 import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[1] / "tools")]
-from run_headless_tests import prepare_case, run_factorio  # noqa: E402
+from run_headless_tests import (  # noqa: E402
+    parse_markers, prepare_case, run_factorio)
 
 BOUNDS_PROBE_LUA = HERE / "bounds.lua"
 BOUNDARY_MODES = ("out-of-map", "deepwater")
 ALLOWED_SETTING_KEYS = frozenset({
-    "f-earth-cut-mode",
-    "f-earth-custom-cut-lon",
-    "f-earth-spawn-preset",
-    "f-earth-spawn-lat",
-    "f-earth-spawn-lon",
-    "f-earth-scale",
-    "f-earth-lat-north",
-    "f-earth-lat-south",
-    "f-earth-boundary-tile",
+    "f-earth-cut-mode", "f-earth-custom-cut-lon", "f-earth-spawn-preset",
+    "f-earth-spawn-lat", "f-earth-spawn-lon", "f-earth-scale",
+    "f-earth-lat-north", "f-earth-lat-south", "f-earth-boundary-tile",
     "f-earth-spawn-assist",
 })
 
+# name, preset, scale, cut mode, extra overrides, expected fixture tuple
+_CASE_TABLE = (
+    ("tas450", "tasmania", 450.0, "pacific", {},
+     (147.33, -42.88, 450.0, 450.0, -79799.0, 82202.0, -57546.0, 7704.0)),
+    ("tas5400", "tasmania", 5400.0, "pacific", {},
+     (147.33, -42.88, 5400.0, 5400.0, -957582.0, 986418.0, -690552.0, 92448.0)),
+    ("lon450", "london", 450.0, "atlantic", {},
+     (-0.45, 51.5, 450.0, 450.0, -80798.0, 81203.0, -15075.0, 50175.0)),
+    ("pearl1000", "pearl-river", 1000.0, "auto-symmetric", {},
+     (113.26, 23.13, 1000.0, 1000.0, -180000.0, 180000.0, -61870.0, 83130.0)),
+    ("newyork", "new-york", 450.0, "custom",
+     {"custom-cut-lon": 60.0, "lat-south": -90.0},
+     (-74.15, 40.75, 450.0, 450.0, -101633.0, 60368.0, -19913.0, 58838.0)),
+    ("clamp", "london", 5500.0, "pacific", {},
+     (-0.45, 51.5, 990000.0 / 330.45, 5500.0,
+      -88530.0, 990000.0, -100364.0, 334045.0)),
+    ("sym5500", "tasmania", 5500.0, "auto-symmetric", {},
+     (147.33, -42.88, 5500.0, 5500.0, -990000.0, 990000.0, -703340.0, 94160.0)),
+)
+_EXPECTED_FIELDS = (
+    "lon0", "lat0", "scale", "requested_scale",
+    "xmin", "xmax", "ymin", "ymax",
+)
+
 
 def _make_cases():
-    definitions = (
-        ("tas450", {
-            "f-earth-spawn-preset": "tasmania",
-            "f-earth-scale": 450.0,
-            "f-earth-cut-mode": "pacific",
-        }, {
-            "lon0": 147.33, "lat0": -42.88, "scale": 450.0,
-            "requested_scale": 450.0,
-            "xmin": -79799.0, "xmax": 82202.0,
-            "ymin": -57546.0, "ymax": 7704.0,
-        }),
-        ("tas5400", {
-            "f-earth-spawn-preset": "tasmania",
-            "f-earth-scale": 5400.0,
-            "f-earth-cut-mode": "pacific",
-        }, {
-            "lon0": 147.33, "lat0": -42.88, "scale": 5400.0,
-            "requested_scale": 5400.0,
-            "xmin": -957582.0, "xmax": 986418.0,
-            "ymin": -690552.0, "ymax": 92448.0,
-        }),
-        ("lon450", {
-            "f-earth-spawn-preset": "london",
-            "f-earth-scale": 450.0,
-            "f-earth-cut-mode": "atlantic",
-        }, {
-            "lon0": -0.45, "lat0": 51.5, "scale": 450.0,
-            "requested_scale": 450.0,
-            "xmin": -80798.0, "xmax": 81203.0,
-            "ymin": -15075.0, "ymax": 50175.0,
-        }),
-        ("pearl1000", {
-            "f-earth-spawn-preset": "pearl-river",
-            "f-earth-scale": 1000.0,
-            "f-earth-cut-mode": "auto-symmetric",
-        }, {
-            "lon0": 113.26, "lat0": 23.13, "scale": 1000.0,
-            "requested_scale": 1000.0,
-            "xmin": -180000.0, "xmax": 180000.0,
-            "ymin": -61870.0, "ymax": 83130.0,
-        }),
-        ("newyork", {
-            "f-earth-spawn-preset": "new-york",
-            "f-earth-scale": 450.0,
-            "f-earth-cut-mode": "custom",
-            "f-earth-custom-cut-lon": 60.0,
-            "f-earth-lat-south": -90.0,
-        }, {
-            "lon0": -74.15, "lat0": 40.75, "scale": 450.0,
-            "requested_scale": 450.0,
-            "xmin": -101633.0, "xmax": 60368.0,
-            "ymin": -19913.0, "ymax": 58838.0,
-        }),
-        ("clamp", {
-            "f-earth-spawn-preset": "london",
-            "f-earth-scale": 5500.0,
-            "f-earth-cut-mode": "pacific",
-        }, {
-            "lon0": -0.45, "lat0": 51.5,
-            "scale": 990000.0 / 330.45,
-            "requested_scale": 5500.0,
-            "xmin": -88530.0, "xmax": 990000.0,
-            "ymin": -100364.0, "ymax": 334045.0,
-        }),
-        ("sym5500", {
-            "f-earth-spawn-preset": "tasmania",
-            "f-earth-scale": 5500.0,
-            "f-earth-cut-mode": "auto-symmetric",
-        }, {
-            "lon0": 147.33, "lat0": -42.88, "scale": 5500.0,
-            "requested_scale": 5500.0,
-            "xmin": -990000.0, "xmax": 990000.0,
-            "ymin": -703340.0, "ymax": 94160.0,
-        }),
-    )
     cases = []
-    for name, overrides, expected in definitions:
+    for name, preset, scale, cut, extra, values in _CASE_TABLE:
+        base = {
+            "f-earth-spawn-preset": preset,
+            "f-earth-scale": scale,
+            "f-earth-cut-mode": cut,
+        }
+        for key, value in extra.items():
+            base["f-earth-" + key] = value
+        expected = dict(zip(_EXPECTED_FIELDS, values))
         for mode in BOUNDARY_MODES:
-            use_oom = 1.0 if mode == "out-of-map" else 0.0
-            full_overrides = dict(overrides)
-            full_overrides["f-earth-boundary-tile"] = mode
-            full_expected = dict(expected)
-            full_expected["use_oom"] = use_oom
-            full_expected["oom_enabled"] = use_oom
+            overrides = dict(base)
+            overrides["f-earth-boundary-tile"] = mode
+            full = dict(expected)
+            flag = 1.0 if mode == "out-of-map" else 0.0
+            full["use_oom"] = full["oom_enabled"] = flag
             cases.append({
-                "case": name,
-                "mode": mode,
-                "name": f"{name}_{mode.replace('-', '_')}",
-                "overrides": full_overrides,
-                "expected": full_expected,
+                "case": name, "mode": mode, "name": f"{name}_{mode.replace('-', '_')}",
+                "overrides": overrides, "expected": full,
             })
     return cases
 
 
 CASES = _make_cases()
 _PROP_MARKERS = (
-    ("fe_lon0", "lon0"),
-    ("fe_lat0", "lat0"),
-    ("fe_scale", "scale"),
-    ("fe_requested_scale", "requested_scale"),
-    ("fe_xmin", "xmin"),
-    ("fe_xmax", "xmax"),
-    ("fe_ymin", "ymin"),
-    ("fe_ymax", "ymax"),
-    ("fe_use_oom", "use_oom"),
-    ("fe_oom_enabled", "oom_enabled"),
+    ("fe_lon0", "lon0"), ("fe_lat0", "lat0"), ("fe_scale", "scale"),
+    ("fe_requested_scale", "requested_scale"), ("fe_xmin", "xmin"),
+    ("fe_xmax", "xmax"), ("fe_ymin", "ymin"), ("fe_ymax", "ymax"),
+    ("fe_use_oom", "use_oom"), ("fe_oom_enabled", "oom_enabled"),
 )
-_REQUIRED_MARKERS = tuple(key for key, _ in _PROP_MARKERS) + (
+_REQUIRED = tuple(key for key, _ in _PROP_MARKERS) + (
     "sample_xmin", "sample_xmax", "sample_ymin", "sample_ymax",
-    "endpoint_count", "points", "inside_points", "outside_points",
-    "inside_errors", "outside_errors", "property_errors",
-    "entity_errors", "unexpected_outside_entities", "chunk_errors",
-    "bounds_errors", "missing_props", "errors", "done",
-)
-_ERROR_MARKERS = (
-    "inside_errors", "outside_errors", "property_errors",
-    "entity_errors", "unexpected_outside_entities", "chunk_errors",
-    "bounds_errors", "missing_props", "errors",
+    "points", "inside", "outside", "errors", "error_context",
+    "engine_version", "fearth_version", "space_age", "done",
 )
 
 
@@ -156,63 +89,53 @@ def _close(actual, expected):
 
 
 def parse_probe_output(output, label="probe"):
-    markers = {}
-    for line in output.splitlines():
-        index = line.find("FE_BOUNDS ")
-        if index < 0:
-            continue
-        item = line[index + len("FE_BOUNDS "):].strip()
-        if "=" in item:
-            key, value = item.split("=", 1)
-            markers[key.strip()] = value.strip()
-    return markers
+    return parse_markers(output, label)
 
 
-def _marker_float(markers, key, label):
+def _number(markers, key, label):
     try:
         return float(markers[key])
     except (KeyError, ValueError, TypeError) as exc:
-        raise RuntimeError(
-            f"{label}: non-numeric or missing marker {key}") from exc
+        raise RuntimeError(f"{label}: bad/missing marker {key}") from exc
 
 
-def _marker_int(markers, key, label):
+def _integer(markers, key, label):
     try:
-        value = int(markers[key])
+        return int(markers[key])
     except (KeyError, ValueError, TypeError) as exc:
-        raise RuntimeError(
-            f"{label}: non-integer or missing marker {key}") from exc
-    return value
+        raise RuntimeError(f"{label}: bad/missing integer marker {key}") from exc
 
 
-def validate_case(case, markers):
+def validate_case(case, markers, *, space_age=False):
     if not isinstance(markers, dict):
         raise RuntimeError("probe markers must be a dictionary")
-    label = f"{case.get('case', '?')}:{case.get('mode', '?')}"
-    missing = [key for key in _REQUIRED_MARKERS if key not in markers]
+    label = f"{case['case']}:{case['mode']}"
+    missing = [key for key in _REQUIRED if key not in markers]
     if missing:
         raise RuntimeError(f"{label}: missing probe evidence {missing}")
     if markers.get("done") != "1":
-        raise RuntimeError(f"{label}: incomplete probe (missing done=1)")
-    for key in _ERROR_MARKERS:
-        value = _marker_int(markers, key, label)
-        if value != 0:
-            detail = markers.get("first_error", "")
-            suffix = f" ({detail})" if detail else ""
-            raise RuntimeError(
-                f"{label}: probe reported {key}={value}{suffix}")
-    points = _marker_int(markers, "points", label)
-    if points != 200:
-        raise RuntimeError(f"{label}: expected 200 points, got {points}")
-    inside_points = _marker_int(markers, "inside_points", label)
-    outside_points = _marker_int(markers, "outside_points", label)
-    if inside_points + outside_points != points:
+        raise RuntimeError(f"{label}: incomplete probe")
+    errors = _integer(markers, "errors", label)
+    if errors:
         raise RuntimeError(
-            f"{label}: incomplete point classification "
-            f"{inside_points}+{outside_points}!={points}")
-    if _marker_int(markers, "endpoint_count", label) != 8:
-        raise RuntimeError(f"{label}: expected 8 boundary endpoints")
-
+            f"{label}: probe errors={errors} ({markers.get('error_context', '')})")
+    points = _integer(markers, "points", label)
+    inside = _integer(markers, "inside", label)
+    outside = _integer(markers, "outside", label)
+    if points != 200 or inside != 96 or outside != 104:
+        raise RuntimeError(
+            f"{label}: expected exact 96 inside + 104 outside = 200 points, "
+            f"got {inside} inside + {outside} outside = {points} points")
+    if not markers["engine_version"]:
+        raise RuntimeError(f"{label}: missing engine version")
+    if markers["fearth_version"] != "0.2.1":
+        raise RuntimeError(
+            f"{label}: f-earth version {markers['fearth_version']!r} != '0.2.1'")
+    observed_space_age = _integer(markers, "space_age", label)
+    wanted_space_age = 1 if space_age else 0
+    if observed_space_age != wanted_space_age:
+        raise RuntimeError(
+            f"{label}: space-age marker {observed_space_age} != {wanted_space_age}")
     expected = case["expected"]
     expected_bounds = {
         "sample_xmin": int(round(expected["xmin"])),
@@ -220,70 +143,67 @@ def validate_case(case, markers):
         "sample_ymin": int(round(expected["ymin"])),
         "sample_ymax": int(round(expected["ymax"])),
     }
+    observed_bounds = {}
     for key, want in expected_bounds.items():
-        got = _marker_int(markers, key, label)
+        got = _integer(markers, key, label)
         if got != want:
-            raise RuntimeError(
-                f"{label}: wrong bounds {key}: expected {want}, got {got}")
-    observed = {}
+            raise RuntimeError(f"{label}: wrong bounds {key}: {got} != {want}")
+        observed_bounds[key] = got
+    properties = {}
     for marker, field in _PROP_MARKERS:
-        got = _marker_float(markers, marker, label)
+        got = _number(markers, marker, label)
         want = float(expected[field])
         if not _close(got, want):
             raise RuntimeError(
-                f"{label}: saved property {marker}: expected {want}, got {got}")
-        observed[marker] = got
-    use_oom = observed["fe_use_oom"]
-    oom_enabled = observed["fe_oom_enabled"]
-    want_oom = 1.0 if case["mode"] == "out-of-map" else 0.0
-    if not (_close(use_oom, want_oom) and _close(oom_enabled, want_oom)):
-        raise RuntimeError(
-            f"{label}: boundary mode mismatch: fe_use_oom={use_oom}, "
-            f"fe_oom_enabled={oom_enabled}, expected {want_oom}")
-    observed_bounds = {
-        key: _marker_int(markers, key, label)
-        for key in ("sample_xmin", "sample_xmax",
-                    "sample_ymin", "sample_ymax")
-    }
-    observed_counts = {
-        key: _marker_int(markers, key, label)
-        for key in ("points", "inside_points", "outside_points",
-                    "inside_errors", "outside_errors", "property_errors",
-                    "entity_errors", "unexpected_outside_entities",
-                    "chunk_errors", "bounds_errors", "missing_props",
-                    "errors")
-    }
+                f"{label}: saved property {marker}: {got} != {want}")
+        properties[marker] = got
     return {
         "case": case["case"],
         "mode": case["mode"],
-        "overrides": dict(case["overrides"]),
+        "settings": dict(case["overrides"]),
         "observed": {
-            "properties": observed,
+            "properties": properties,
             "bounds": observed_bounds,
-            "counts": observed_counts,
-            "entity_examples": markers.get("entity_examples", ""),
+            "counts": {"points": points, "inside": inside, "outside": outside},
+            "engine_version": markers["engine_version"],
+            "fearth_version": markers["fearth_version"],
+            "space_age": bool(observed_space_age),
         },
     }
 
 
-def _run_boundary_case(root, case, game, zip_path):
+def enable_space_age(mods):
+    path = Path(mods) / "mod-list.json"
+    document = json.loads(path.read_text(encoding="utf-8"))
+    entries = document.setdefault("mods", [])
+    existing = {entry["name"]: entry for entry in entries}
+    for name in ("quality", "elevated-rails", "space-age"):
+        if name in existing:
+            existing[name]["enabled"] = True
+        else:
+            entries.append({"name": name, "enabled": True})
+    path.write_text(json.dumps(document, indent=2), encoding="utf-8")
+
+
+def _run_case(root, case, game, zip_path, space_age):
     directory, config, mods = prepare_case(
-        root, case["name"], game, zip_path, case["overrides"],
-        BOUNDS_PROBE_LUA)
+        root, case["name"], game, zip_path, case["overrides"], BOUNDS_PROBE_LUA)
+    if space_age:
+        enable_space_age(mods)
     save = directory / "world.zip"
     run_factorio(game, config, mods, [
         "--create", str(save), "--map-gen-seed", "42",
     ], f"{case['name']}:create")
     if not save.is_file() or save.stat().st_size == 0:
-        raise RuntimeError(f"{case['name']}: --create did not write {save}")
+        raise RuntimeError(f"{case['name']}: create wrote no save")
     output = run_factorio(game, config, mods, [
         "--benchmark", str(save), "--benchmark-ticks", "15",
     ], f"{case['name']}:benchmark")
-    markers = parse_probe_output(output, case["name"])
-    return validate_case(case, markers)
+    return validate_case(
+        case, parse_probe_output(output, case["name"]), space_age=space_age)
 
 
-def _sha256_file(path):
+def _sha256(path):
     digest = hashlib.sha256()
     with Path(path).open("rb") as handle:
         for block in iter(lambda: handle.read(1024 * 1024), b""):
@@ -291,57 +211,41 @@ def _sha256_file(path):
     return digest.hexdigest()
 
 
-def _engine_version(game):
-    binary = Path(game) / "bin/x64/factorio"
-    try:
-        completed = subprocess.run(
-            [str(binary), "--version"], stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, text=True, errors="replace",
-            timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    match = re.search(r"Factorio\s+(\d+\.\d+\.\d+)", completed.stdout)
-    return match.group(1) if match else None
-
-
-def run_suite(game, zip_path, cases=None):
-    game = Path(game).resolve()
-    zip_path = Path(zip_path).resolve()
-    binary = game / "bin/x64/factorio"
-    if not binary.is_file():
-        raise FileNotFoundError(f"Factorio binary not found: {binary}")
+def run_suite(game, zip_path, cases=None, *, space_age=False):
+    game, zip_path = Path(game).resolve(), Path(zip_path).resolve()
+    if not (game / "bin/x64/factorio").is_file():
+        raise FileNotFoundError("Factorio binary not found")
     if not zip_path.is_file():
         raise FileNotFoundError(f"mod zip not found: {zip_path}")
     case_list = list(CASES if cases is None else cases)
-    results = {}
+    results, engine_version = {}, None
     with tempfile.TemporaryDirectory(prefix="f-earth-bounds-") as work:
-        root = Path(work)
         for case in case_list:
-            evidence = _run_boundary_case(
-                root, case, game, zip_path)
+            evidence = _run_case(Path(work), case, game, zip_path, space_age)
             results[f"{case['case']}:{case['mode']}"] = evidence
+            engine_version = evidence["observed"]["engine_version"]
     return {
         "zip": str(zip_path),
-        "sha256": _sha256_file(zip_path),
-        "engine_version": _engine_version(game),
+        "sha256": _sha256(zip_path),
+        "engine_version": engine_version,
+        "space_age": bool(space_age),
         "cases": results,
     }
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--game", required=True, type=Path, metavar="DIR",
-                        help="Factorio installation directory")
-    parser.add_argument("--zip", required=True, type=Path, metavar="FILE",
-                        help="f-earth_0.2.1.zip vector package to test")
-    parser.add_argument("--output", required=True, type=Path, metavar="JSON",
-                        help="write JSON boundary report to this path")
+    parser.add_argument("--game", required=True, type=Path, metavar="DIR")
+    parser.add_argument("--zip", required=True, type=Path, metavar="FILE")
+    parser.add_argument("--output", required=True, type=Path, metavar="JSON")
+    parser.add_argument(
+        "--space-age", action="store_true", dest="space_age",
+        help="enable quality, elevated-rails, and space-age in temporary mod-list")
     args = parser.parse_args(argv)
     try:
-        report = run_suite(args.game, args.zip)
+        report = run_suite(args.game, args.zip, space_age=args.space_age)
         args.output.write_text(
-            json.dumps(report, indent=2, sort_keys=True) + "\n",
-            encoding="utf-8")
+            json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
