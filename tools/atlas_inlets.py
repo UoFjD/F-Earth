@@ -1,13 +1,13 @@
 """Route stranded river inlets narrowly through original water around bends."""
 from collections import deque
 import math
+
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 import shapely as sh
 
 STEP = 1.0 / 350.0
 HALF_EXTENT = 0.72
-HALF_CELLS = int(round(HALF_EXTENT / STEP))
 CLEARANCE = 0.008
 SOURCE_LIMIT = 0.008
 MAX_LENGTH = 1.4
@@ -70,32 +70,46 @@ def route_inlet(point, reference, coast):
             reference.boundary) > SOURCE_LIMIT + EPS:
         return []
 
-    offsets = np.arange(-HALF_CELLS, HALF_CELLS + 1) * STEP
+    if start_point.distance(coast.boundary) > HALF_EXTENT * math.sqrt(2):
+        return []
+    # Narrow channels sometimes fall between samples. Recheck only misses at
+    # double resolution. Both passes certify the resulting vector paths.
+    for step in (STEP, STEP/2):
+        route = _search(start, reference, coast, in_reference, step)
+        if route:
+            return route
+    return []
+
+
+def _search(start, reference, coast, in_reference, step):
+    x, y = start
+    half = int(round(HALF_EXTENT / step))
+    offsets = np.arange(-half, half + 1) * step
     xs, ys = x + offsets, y + offsets
     grid_x, grid_y = np.meshgrid(xs, ys)
     ref_wet = ~sh.intersects_xy(reference, grid_x, grid_y)
     coast_wet = ~sh.intersects_xy(coast, grid_x, grid_y)
     shared = ref_wet & coast_wet
     depth = distance_transform_edt(
-        np.pad(shared, 1, constant_values=False))[1:-1, 1:-1] * STEP
+        np.pad(shared, 1, constant_values=False))[1:-1, 1:-1] * step
     targets = shared & (depth >= CLEARANCE)
-    guard = int(math.ceil(CLEARANCE / STEP)) + 1
+    guard = int(math.ceil(CLEARANCE / step)) + 1
     if targets.shape[0] <= 2 * guard:
         return []
     targets[:guard, :] = targets[-guard:, :] = False
     targets[:, :guard] = targets[:, -guard:] = False
 
-    n, center = len(xs), HALF_CELLS
-    sources, search = [], int(math.ceil(SOURCE_LIMIT / STEP))
+    n, center = len(xs), half
+    sources, search = [], int(math.ceil(SOURCE_LIMIT / step))
     for d_row in range(-search, search + 1):
         for d_col in range(-search, search + 1):
             row, col = center + d_row, center + d_col
             if (0 <= row < n and 0 <= col < n and ref_wet[row, col]
-                    and math.hypot(d_row * STEP, d_col * STEP)
+                    and math.hypot(d_row * step, d_col * step)
                     <= SOURCE_LIMIT + EPS
                     and _visible(start, (float(xs[col]), float(ys[row])),
                                  reference, in_reference)):
-                sources.append((math.hypot(d_row * STEP, d_col * STEP),
+                sources.append((math.hypot(d_row * step, d_col * step),
                                 row, col))
     if not sources:
         return []
@@ -111,7 +125,7 @@ def route_inlet(point, reference, coast):
             distance_map[index], parent[index] = 0, -2
             queue.append(index)
     best, best_index = None, -1
-    max_layers = int(MAX_LENGTH / STEP) + 2
+    max_layers = int(MAX_LENGTH / step) + 2
     while queue:
         index = queue.popleft()
         layer = int(distance_map[index])

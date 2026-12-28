@@ -4,6 +4,8 @@ from collections import Counter
 import numpy as np
 import shapely as sh
 
+from atlas_inlets import route_inlet
+
 # Rivers and shores share a warp, so a short overlap is enough. A ray must
 # leave the original shore within .008 degrees and never re-enter it.
 STEP = .004
@@ -51,7 +53,7 @@ def reconnect(rivers, detailed, reference, coast):
     ends = Counter(r["points"][j] for r in detailed for j in (0, -1))
     sh.prepare(reference)
     sh.prepare(coast)
-    report = dict(added=0, unresolved=0)
+    report = dict(added=0, routed=0, routed_segments=0, unresolved=0)
     result = []
     for river, source in zip(rivers, detailed):
         points = list(river["points"])
@@ -66,10 +68,26 @@ def reconnect(rivers, detailed, reference, coast):
             outlet = _outlet(pt, reference, coast)
             if outlet is None:
                 continue
-            if not outlet:
-                report["unresolved"] += 1
-                continue
-            points.insert(0 if index == 0 else len(points), outlet)
+            if outlet:
+                points.insert(0 if index == 0 else len(points), outlet)
+            else:
+                # Clip only the independent reference used by the offline
+                # search. The extra margin keeps local edges out of reach.
+                x, y = pt
+                bounds = (x-1, y-1, x+1, y+1)
+                local = sh.clip_by_rect(reference, *bounds)
+                if not local.is_valid:
+                    local = reference.intersection(sh.box(*bounds))
+                route = route_inlet(pt, local, coast)
+                if not route:
+                    report["unresolved"] += 1
+                    continue
+                if index == 0:
+                    points[:0] = reversed(route)
+                else:
+                    points.extend(route)
+                report["routed"] += 1
+                report["routed_segments"] += len(route)
             report["added"] += 1
         result.append(dict(river, points=points))
     return result, report

@@ -47,10 +47,10 @@ def observations(raw, compact, rivers):
             points = [point_on(source, own), point, point_on(main, at-.055), point_on(main, at+.055)]
             targets[f"join-{pos}"] = points
         if point != rivers[i]["points"][j]:
-            dest = rivers[i]["points"][j]
+            path = rivers[i]["points"][::1 if j == 0 else -1]
             at = source.project(pts[pos])
             inland = at+.055 if j == 0 else at-.055
-            targets[f"mouth-{pos}"] = [point_on(source, inland), point, dest]
+            targets[f"mouth-{pos}"] = [point_on(source, inland), *path[:path.index(point)+1]]
     return targets
 
 
