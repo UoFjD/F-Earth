@@ -8,12 +8,9 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "m2"))
-from check_bounds import enable_space_age, vector_version
+from check_bounds import ATLAS_FLAGS as SWITCHES, ATLAS_VERSIONS, enable_space_age, vector_version
 from run_headless_tests import prepare_case, run_factorio
 
-SWITCHES = {"rivers": "fe_rivers_on", "canals": "fe_canals_on",
-            "river-fords": "fe_fords_on", "climate": "fe_climate_on",
-            "mountains": "fe_ridges_on", "resources": "fe_ores_on"}
 CLIMATE = {"amazon": (-60.0, -2.0), "sahara": (15.0, 22.0), "siberia": (100, 65),
            "borneo": (115, .5), "outback": (120, -24), "congo": (22, -1)}
 # A regression sample of compiled resource centres. Never an input to the build.
@@ -36,7 +33,7 @@ RIDGES = {"himalaya": (87.4167, 28), "alps": (8.9167, 46.3333),
 def probe(game, package, enabled, *, scale=270, seed=42, space_age=False, controls=None):
     settings = {"f-earth-scale": float(scale)}
     flags = []
-    if vector_version(package) == "0.3.0":
+    if vector_version(package) in ATLAS_VERSIONS:
         for key, flag in SWITCHES.items():
             settings["f-earth-"+key] = key in enabled
             flags.append(f"{flag}={int(key in enabled)}")
@@ -81,8 +78,8 @@ def check(condition, reason):
 
 
 def verify(game, package, coast, space_age=False):
-    check((vector_version(package), vector_version(coast)) == ("0.3.0", "0.2.3"),
-          "Expected Atlas 0.3.0 and coast 0.2.3")
+    check(vector_version(package) in ATLAS_VERSIONS and vector_version(coast) == "0.2.3",
+          "Expected Atlas and coast 0.2.3")
 
     def read(enabled, *, seed=42, controls=None, archive=package):
         return probe(game, archive, enabled, seed=seed, controls=controls, space_age=space_age)

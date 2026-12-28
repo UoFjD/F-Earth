@@ -14,6 +14,10 @@ from run_headless_tests import (  # noqa: E402
     parse_markers, prepare_case, run_factorio)
 
 BOUNDS_PROBE_LUA = HERE / "bounds.lua"
+ATLAS_VERSIONS = ("0.3.0", "0.3.1")
+ATLAS_FLAGS = {"rivers": "fe_rivers_on", "canals": "fe_canals_on",
+               "river-fords": "fe_fords_on", "climate": "fe_climate_on",
+               "mountains": "fe_ridges_on", "resources": "fe_ores_on"}
 BOUNDARY_MODES = ("out-of-map", "deepwater")
 ALLOWED_SETTING_KEYS = frozenset({
     "f-earth-cut-mode", "f-earth-custom-cut-lon", "f-earth-spawn-preset",
@@ -121,9 +125,9 @@ def vector_version(package):
     with ZipFile(package) as archive:
         meta = json.loads(archive.read(f"{package.stem}/info.json"))
     version = meta["version"]
-    if (meta["name"] != "f-earth" or version not in ("0.2.1", "0.2.2", "0.2.3", "0.3.0")
+    if (meta["name"] != "f-earth" or version not in ("0.2.1", "0.2.2", "0.2.3", *ATLAS_VERSIONS)
             or package.stem != f"f-earth_{version}"):
-        raise ValueError(f"Expected a 0.2.1, 0.2.2, 0.2.3 or 0.3.0 vector archive, got {package.name}")
+        raise ValueError(f"Expected a supported vector or Atlas archive, got {package.name}")
     return version
 
 

@@ -1,4 +1,4 @@
-"""QA-only native compiler cost matrix for coast 0.2.3 and Atlas 0.3.0."""
+"""QA-only native compiler cost matrix for coast 0.2.3 and Atlas."""
 from __future__ import annotations
 
 import argparse
@@ -13,11 +13,10 @@ from zipfile import ZipFile
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent / "m2")]
 from bench_models import programs  # noqa: E402
-from check_regions import SWITCHES  # noqa: E402
+from check_bounds import ATLAS_FLAGS as SWITCHES, ATLAS_VERSIONS  # noqa: E402
 from run_headless_tests import prepare_case, run_factorio  # noqa: E402
 
 PROGRAM_NAMES = ("Cliff", "Entity", "Tile")
-ATLAS_VERSION = "0.3.0"
 COAST_VERSION = "0.2.3"
 SEED = 42
 SCALE = 450
@@ -174,10 +173,11 @@ def _package_identity(path, version):
         if len(names) != 1:
             raise ValueError(f"ambiguous package metadata in {path}")
         info = json.loads(archive.read(names[0]).decode("utf-8"))
-    if info.get("name") != "f-earth" or info.get("version") != version:
+    versions = (version,) if isinstance(version, str) else version
+    if info.get("name") != "f-earth" or info.get("version") not in versions:
         raise ValueError(
             f"{path.name}: expected f-earth {version}, got {info.get('version')}")
-    return {"path": path.name, "sha256": digest, "version": version}
+    return {"path": path.name, "sha256": digest, "version": info["version"]}
 
 
 def _run_scenario(root, spec, game, packages, identities):
@@ -214,7 +214,7 @@ def collect(game, atlas_zip, coast_zip):
     atlas_zip = Path(atlas_zip).resolve()
     coast_zip = Path(coast_zip).resolve()
     identities = {
-        "atlas": _package_identity(atlas_zip, ATLAS_VERSION),
+        "atlas": _package_identity(atlas_zip, ATLAS_VERSIONS),
         "coast": _package_identity(coast_zip, COAST_VERSION),
     }
     packages = {"atlas": atlas_zip, "coast": coast_zip}
@@ -318,7 +318,7 @@ def verify(game, atlas_zip, coast_zip):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    for argument, metavar in (("game", "DIR"), ("zip", "ATLAS_0.3.0.zip"),
+    for argument, metavar in (("game", "DIR"), ("zip", "ATLAS.zip"),
                               ("coast", "COAST_0.2.3.zip"), ("output", "FILE")):
         parser.add_argument("--" + argument, type=Path, required=True,
                             metavar=metavar)

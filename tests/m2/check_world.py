@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from check_bounds import enable_space_age, vector_version
+from check_bounds import ATLAS_FLAGS, ATLAS_VERSIONS, enable_space_age, vector_version
 from run_headless_tests import (SCENARIOS, parse_markers, prepare_case,
                                 run_factorio, write_mod_settings)
 
@@ -21,16 +21,11 @@ CHANGED = {"spawn-preset": "london", "scale": 1200,
            "cut-mode": "atlantic", "boundary-tile": "deepwater"}
 
 
-ATLAS_FLAGS = {"rivers": "fe_rivers_on", "canals": "fe_canals_on",
-               "river-fords": "fe_fords_on", "climate": "fe_climate_on",
-               "mountains": "fe_ridges_on", "resources": "fe_ores_on"}
-
-
 def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def snapshot(game, cfg, mods, save, settings, version):
+def snapshot(game, cfg, mods, save, settings, version, *, layers_on=True):
     write_mod_settings(mods, {"f-earth-" + k: v for k, v in settings.items()})
     output = run_factorio(game, cfg, mods, [
         "--benchmark", save, "--benchmark-ticks", 15], "reload")
@@ -42,8 +37,8 @@ def snapshot(game, cfg, mods, save, settings, version):
             raise RuntimeError(f"Startup override not active: {key}")
     # Reuse only the numeric world parameters, never the M1 geography probe.
     wanted = dict(SCENARIOS["default_tasmania"]["expected"])
-    if version == "0.3.0":
-        wanted.update(dict.fromkeys(ATLAS_FLAGS.values(), 1), fe_atlas_on=1)
+    if version in ATLAS_VERSIONS:
+        wanted.update(dict.fromkeys(ATLAS_FLAGS.values(), int(layers_on)), fe_atlas_on=1)
     for name, want in wanted.items():
         if not abs(float(evidence[name]) - want) < 1e-7:
             raise RuntimeError(f"Incorrect saved {name}: {evidence[name]}")
@@ -85,7 +80,7 @@ def verify(root, game, package, space_age, upgrade_from=None):
     save = case / "default.zip"
     original = digest(save)
     control_settings, changed_settings = CONTROL.copy(), CHANGED.copy()
-    if expected == "0.3.0":
+    if expected in ATLAS_VERSIONS:
         control_settings.update(dict.fromkeys(ATLAS_FLAGS, True))
         changed_settings.update(dict.fromkeys(ATLAS_FLAGS, False))
     control = snapshot(game, cfg, mods, save, control_settings, expected)
@@ -97,6 +92,18 @@ def verify(root, game, package, space_age, upgrade_from=None):
                       if control.get(k) != changed.get(k))
         raise RuntimeError(f"Save or generated data changed: {diff}")
     result.update(control=control_settings, changed=changed_settings, identical=True, snapshot=control)
+    if expected in ATLAS_VERSIONS:
+        # Ensure false stays false, even when all startup defaults become true.
+        disabled = dict(CONTROL, **dict.fromkeys(ATLAS_FLAGS, False))
+        write_mod_settings(mods, {"f-earth-" + k: v for k, v in disabled.items()})
+        off_save = case / "all-off.zip"
+        run_factorio(game, cfg, mods, ["--create", off_save, "--map-gen-seed", 42], "disabled")
+        original = digest(off_save)
+        baseline = snapshot(game, cfg, mods, off_save, disabled, expected, layers_on=False)
+        after = snapshot(game, cfg, mods, off_save, control_settings, expected, layers_on=False)
+        if baseline != after or digest(off_save) != original:
+            raise RuntimeError("Re-enabling startup switches changed an all-off save")
+        result["disabled_save"] = dict(identical=True, snapshot=baseline)
     if upgrade_from is not None:
         previous = vector_version(upgrade_from)
         if previous == expected:
@@ -108,11 +115,11 @@ def verify(root, game, package, space_age, upgrade_from=None):
         save = case / "before.zip"
         run_factorio(game, cfg, mods, ["--create", save, "--map-gen-seed", 42], "old")
         original = digest(save)
-        old = snapshot(game, cfg, mods, save, CONTROL, previous)
+        old = snapshot(game, cfg, mods, save, control_settings, previous)
         # Replace only the temporary copy. Never mutate the input ZIP or save.
         (mods / upgrade_from.name).unlink()
         shutil.copyfile(package, mods / package.name)
-        new = snapshot(game, cfg, mods, save, CHANGED, expected)
+        new = snapshot(game, cfg, mods, save, changed_settings, expected)
         if digest(save) != original or old != new or old != control:
             raise RuntimeError("Old, upgraded and fresh snapshots differ")
         result["upgrade"] = dict(previous=previous, sha256=digest(upgrade_from),

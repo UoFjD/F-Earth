@@ -11,7 +11,7 @@ from scipy import ndimage as ndi
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent/"m2"))
-from check_bounds import enable_space_age
+from check_bounds import ATLAS_VERSIONS, enable_space_age, vector_version
 from run_headless_tests import prepare_case, run_factorio
 
 # Geographic windows are observations only. Never pass them into the compiler.
@@ -27,6 +27,9 @@ RIVERS = {"nile": (33.23, 17.02, 34.40, 18.25),
 
 def sample(game, package, scale, seed, sites, *, canals=True, rivers=True, fords=True,
            space_age=False, targets=None):
+    expected_version = vector_version(package)
+    if expected_version not in ATLAS_VERSIONS:
+        raise ValueError("Waterways require an Atlas package")
     switches = {"f-earth-scale": float(scale), "f-earth-canals": canals,
                 "f-earth-rivers": rivers, "f-earth-river-fords": fords}
     with tempfile.TemporaryDirectory(prefix="fe-atlas-check-") as tmp:
@@ -56,7 +59,7 @@ def sample(game, package, scale, seed, sites, *, canals=True, rivers=True, fords
         for name, (h, w) in sizes.items():
             path = folder/"script-output"/name
             meta = json.loads(path.with_suffix(".json").read_text())
-            if meta["version"] != "0.3.0" or (meta["expansion"] != "off") != space_age:
+            if meta["version"] != expected_version or (meta["expansion"] != "off") != space_age:
                 raise RuntimeError("Unexpected mod set")
             raw = np.frombuffer(path.with_suffix(".txt").read_bytes(), np.uint8) - 48
             if len(raw) != w*h or np.any(raw > 5) or w*h == 0:

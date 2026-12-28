@@ -62,7 +62,7 @@ script.on_init(function()
   local positions = {}
   for i,r in ipairs(input.regions) do positions[i]={r.x,r.y} end
   local fields = {"temperature","moisture","aux","cliff_elevation","cliffiness","elevation"}
-  if script.active_mods["f-earth"]=="0.3.0" then
+  if p.fe_atlas_on then
     fields[#fields+1]="fe_ridge_bank"
     fields[#fields+1]="fe_ore_reach"
     fields[#fields+1]="fe_climate_temperature"

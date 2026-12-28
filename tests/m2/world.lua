@@ -16,7 +16,7 @@ script.on_init(function()
   emit("engine", script.active_mods.base)
   emit("package", script.active_mods["f-earth"])
   emit("expansion", script.active_mods["space-age"] or "off")
-  local atlas = script.active_mods["f-earth"] == "0.3.0"
+  local atlas = settings.startup["f-earth-rivers"] ~= nil
   if atlas then
     local active = s.calculate_tile_properties({"fe_atlas_active"},{{0,0}})
     assert(active.fe_atlas_active[1] == (p.elevation and 0 or 1))
@@ -68,7 +68,7 @@ script.on_event(defines.events.on_tick, function(event)
   for _, key in ipairs({"spawn-preset", "scale", "cut-mode", "boundary-tile"}) do
     emit("startup_" .. key, settings.startup["f-earth-" .. key].value)
   end
-  if script.active_mods["f-earth"] == "0.3.0" then
+  if settings.startup["f-earth-rivers"] ~= nil then
     for _, key in ipairs({"rivers", "canals", "river-fords", "climate", "mountains", "resources"}) do
       emit("startup_" .. key, settings.startup["f-earth-" .. key].value)
     end
