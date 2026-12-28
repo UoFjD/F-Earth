@@ -5,14 +5,16 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 import sys
 import tempfile
+from zipfile import ZipFile
 
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
-from check_bounds import vector_version
+from check_bounds import native_cases
 from check_warp import positions as warp_positions  # noqa: E402
 from run_headless_tests import prepare_case, run_factorio  # noqa: E402
 
@@ -24,6 +26,32 @@ PARAM_KEYS = (
     "fe_use_oom", "fe_oom_enabled", "fe_spawn_assist",
 )
 MIN_SAMPLES, LON0, LAT0 = 8000, 147.33, -42.88
+LEGACY_VERSIONS = ("0.2.1", "0.2.2", "0.2.3", "0.3.1")
+NATIVE_VERSION = re.compile(r"0\.4\.\d+\Z")
+NATIVE_PARAM_KEYS = tuple(
+    key for key in PARAM_KEYS if key not in ("fe_use_oom", "fe_spawn_assist"))
+BOUND_KEYS = ("fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax")
+NATIVE_FIXTURES = {
+    row["expected"]["requested_scale"]: row["expected"]
+    for row in native_cases() if row["name"].startswith("tasmania-pacific-")
+}
+
+
+def package_version(package):
+    package = Path(package)
+    with ZipFile(package) as archive:
+        meta = json.loads(archive.read(f"{package.stem}/info.json"))
+    version = meta.get("version")
+    if (meta.get("name") != "f-earth" or not isinstance(version, str)
+            or package.stem != f"f-earth_{version}"
+            or (version not in LEGACY_VERSIONS
+                and NATIVE_VERSION.fullmatch(version) is None)):
+        raise ValueError(f"Expected a supported F-Earth archive, got {package.name}")
+    return version
+
+
+def is_native_atlas(version):
+    return NATIVE_VERSION.fullmatch(version) is not None
 
 
 def _params(seed, scale, xmin, xmax, ymin, ymax):
@@ -33,6 +61,40 @@ def _params(seed, scale, xmin, xmax, ymin, ymax):
         "fe_xmin": xmin, "fe_xmax": xmax, "fe_ymin": ymin, "fe_ymax": ymax,
         "fe_use_oom": 1.0, "fe_oom_enabled": 1.0,
         "fe_spawn_assist": 1.0,
+    }
+
+
+def _native_params(requested, scale, xmin, xmax, ymin, ymax):
+    return {
+        "seed": 42,
+        "fe_lon0": LON0, "fe_lat0": LAT0,
+        "fe_scale": float(scale), "fe_requested_scale": float(requested),
+        "fe_xmin": float(xmin), "fe_xmax": float(xmax),
+        "fe_ymin": float(ymin), "fe_ymax": float(ymax),
+        "fe_oom_enabled": 1.0,
+    }
+
+
+def _native_scenario(scale):
+    fixture = NATIVE_FIXTURES.get(float(scale))
+    if fixture is not None:
+        actual = float(fixture["scale"])
+        bounds = tuple(int(fixture[key])
+                       for key in ("xmin", "xmax", "ymin", "ymax"))
+    else:
+        actual, bounds = {
+            30: (30.0, (-5320, 5481, -3837, 514)),
+            270: (270.0, (-47880, 49321, -34528, 4623)),
+        }[scale]
+    return {
+        "seed": 42,
+        "options": {
+            "fe_01_layout": "fe_pacific",
+            "fe_02_scale": f"fe_scale_{scale}",
+            "fe_03_region": "fe_region_oceania",
+            "fe_04_oceania": "fe_start_tasmania",
+        },
+        "expected": _native_params(scale, actual, *bounds),
     }
 
 
@@ -67,6 +129,12 @@ SCENARIOS = {
                       "f-earth-lat-south": -90.0},
         "expected": _params(
             187452619, 450.0, -81000, 81000, -59796, 21204)},
+}
+
+
+NATIVE_SCENARIOS = {
+    f"tasmania_pacific_{scale}": _native_scenario(scale)
+    for scale in (30, 270, 450, 5500)
 }
 
 
@@ -121,46 +189,68 @@ def read_snapshot(folder, n_points):
     return meta, values
 
 
-def run_snapshot(game, root, name, label, package, seed, overrides, points):
+def run_snapshot(game, root, name, label, package, seed, overrides, points,
+                 options=None):
+    version = package_version(package)
     case, config, mods = prepare_case(
         root, f"{name}-{label}", game, package, overrides, PROBE_LUA)
     text = json.dumps(points.tolist(), separators=(",", ":"))
     (mods / "fe-probe_0.1.0" / "points.lua").write_text(
         "return " + text.replace("[", "{").replace("]", "}"), encoding="utf-8")
     save = case / "world.zip"
-    run_factorio(game, config, mods, ["--create", str(save),
-                                      "--map-gen-seed", str(seed)],
-                 f"{name}:{label}")
+    arguments = ["--create", str(save), "--map-gen-seed", str(seed)]
+    if options is not None:
+        settings = case / "map-gen-settings.json"
+        settings.write_text(json.dumps({"property_expression_names": options}))
+        arguments.extend(["--map-gen-settings", str(settings)])
+    run_factorio(game, config, mods, arguments, f"{name}:{label}")
     if not save.is_file() or save.stat().st_size == 0:
         raise RuntimeError(f"{name}:{label}: --create wrote no save")
     meta, values = read_snapshot(case, len(points))
-    if meta.get("fearth_version") != vector_version(package):
+    if meta.get("fearth_version") != version:
         raise ValueError(f"{name}: loaded package version differs from {package.name}")
     return meta, values
 
 
 def validate_snapshot(meta, values, expected, points, *,
-                      min_samples=MIN_SAMPLES, polar=False):
+                      min_samples=MIN_SAMPLES, polar=False, native=False,
+                      expected_version=None):
     if not isinstance(meta, dict):
         raise ValueError("probe metadata is missing")
     engine = meta.get("engine_version")
     if not isinstance(engine, str) or not engine:
         raise ValueError("missing observed engine version")
+    if (expected_version is not None
+            and meta.get("fearth_version") != expected_version):
+        raise ValueError(
+            f"loaded package version {meta.get('fearth_version')!r} "
+            f"!= {expected_version}")
+    if "native" in meta and bool(meta["native"]) != bool(native):
+        raise ValueError("observed probe mode differs from archive mode")
     if meta.get("seed") != expected["seed"]:
         raise ValueError(f"observed seed {meta.get('seed')!r} != "
                          f"{expected['seed']}")
     params = meta.get("params")
     if not isinstance(params, dict):
         raise ValueError("missing observed parameters")
-    for key in PARAM_KEYS:
+    param_keys = NATIVE_PARAM_KEYS if native else PARAM_KEYS
+    tolerance = {
+        "rel_tol": 2e-7 if native else 1e-9,
+        "abs_tol": 2e-5 if native else 1e-9,
+    }
+    for key in param_keys:
         if key not in params:
             raise ValueError(f"missing observed parameter {key}")
         try:
             actual = float(params[key])
         except (TypeError, ValueError) as exc:
             raise ValueError(f"non-numeric observed parameter {key}") from exc
-        if not math.isclose(actual, float(expected[key]),
-                            rel_tol=1e-9, abs_tol=1e-9):
+        want = float(expected[key])
+        if native and key in BOUND_KEYS:
+            close = actual == want
+        else:
+            close = math.isclose(actual, want, **tolerance)
+        if not close:
             raise ValueError(f"observed {key}={actual} != {expected[key]}")
     if list(meta.get("fields", [])) != list(FIELDS):
         raise ValueError(f"unexpected observed fields {meta.get('fields')!r}")
@@ -214,44 +304,61 @@ def run_suite(game, baseline_zip, candidate_zip):
     for path in (baseline, candidate):
         if not path.is_file():
             raise FileNotFoundError(f"mod zip not found: {path}")
+    bversion, cversion = package_version(baseline), package_version(candidate)
+    bnative, cnative = is_native_atlas(bversion), is_native_atlas(cversion)
+    if bnative != cnative:
+        raise ValueError(
+            "baseline and candidate must both be native Atlas 0.4.x or legacy")
+    scenarios = NATIVE_SCENARIOS if bnative else SCENARIOS
+    param_keys = NATIVE_PARAM_KEYS if bnative else PARAM_KEYS
     bsha = hashlib.sha256(baseline.read_bytes()).hexdigest()
     csha = hashlib.sha256(candidate.read_bytes()).hexdigest()
     cases, engine_version = {}, None
     with tempfile.TemporaryDirectory(prefix="fe-equivalence-") as tmp:
         root = Path(tmp)
-        for name, spec in SCENARIOS.items():
+        for name, spec in scenarios.items():
             expected, polar = spec["expected"], bool(spec.get("polar", False))
+            options = spec.get("options")
+            overrides = spec.get("overrides", {})
             points = sample_points(expected["fe_scale"], expected, polar=polar)
             bmeta, bvalues = run_snapshot(
                 game, root, name, "baseline", baseline, spec["seed"],
-                spec["overrides"], points)
+                overrides, points, options=options)
             cmeta, cvalues = run_snapshot(
                 game, root, name, "candidate", candidate, spec["seed"],
-                spec["overrides"], points)
+                overrides, points, options=options)
             bengine = validate_snapshot(
-                bmeta, bvalues, expected, points, polar=polar)
+                bmeta, bvalues, expected, points, polar=polar, native=bnative,
+                expected_version=bversion)
             cengine = validate_snapshot(
-                cmeta, cvalues, expected, points, polar=polar)
+                cmeta, cvalues, expected, points, polar=polar, native=bnative,
+                expected_version=cversion)
             if bengine != cengine or engine_version not in (None, bengine):
                 raise ValueError(f"{name}: engine versions differ: "
                                  f"{bengine} != {cengine}")
-            for key in PARAM_KEYS:
+            for key in param_keys:
                 if float(bmeta["params"][key]) != float(cmeta["params"][key]):
                     raise ValueError(f"{name}: observed {key} differs")
             result = compare_values(points, bvalues, cvalues)
             engine_version = bengine
-            cases[name] = {
-                "overrides": dict(spec["overrides"]),
+            case = {
+                "overrides": dict(overrides),
                 "seed": spec["seed"], "samples": len(points),
                 "params": {key: float(bmeta["params"][key])
-                           for key in PARAM_KEYS},
+                           for key in param_keys},
                 **result,
             }
-    return {
+            if options is not None:
+                case["options"] = dict(options)
+            cases[name] = case
+    report = {
         "baseline": baseline.name, "candidate": candidate.name,
         "baseline_sha256": bsha, "candidate_sha256": csha,
         "engine_version": engine_version, "cases": cases,
     }
+    if bnative:
+        report.update(baseline_version=bversion, candidate_version=cversion)
+    return report
 
 
 def main(argv=None):

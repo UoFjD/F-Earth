@@ -10,11 +10,29 @@ script.on_init(function()
   local surface = game.surfaces.nauvis
   local settings = surface.map_gen_settings
   local props = settings.property_expression_names or {}
+  local native = props.fe_atlas_active ~= nil
+      and tonumber(props.fe_scale) == nil
   local params = {}
-  for _, key in ipairs(PARAM_KEYS) do
-    local value = tonumber(props[key])
-    assert(value ~= nil, "missing observed property " .. key)
-    params[key] = value
+  if native then
+    local keys = {}
+    for _, key in ipairs(PARAM_KEYS) do
+      if key ~= "fe_use_oom" and key ~= "fe_spawn_assist" then
+        keys[#keys + 1] = key
+      end
+    end
+    local observed = surface.calculate_tile_properties(keys, {{0, 0}})
+    for _, key in ipairs(keys) do
+      local value = observed[key] and observed[key][1]
+      assert(type(value) == "number" and value == value,
+             "missing observed property " .. key)
+      params[key] = value
+    end
+  else
+    for _, key in ipairs(PARAM_KEYS) do
+      local value = tonumber(props[key])
+      assert(value ~= nil, "missing observed property " .. key)
+      params[key] = value
+    end
   end
   local engine = script.active_mods["base"]
   assert(engine ~= nil and engine ~= "", "missing engine version")
@@ -39,6 +57,7 @@ script.on_init(function()
   helpers.write_file("meta.json", helpers.table_to_json({
     engine_version = tostring(engine),
     fearth_version = tostring(script.active_mods["f-earth"] or ""),
+    native = native,
     seed = settings.seed,
     params = params,
     samples = #points,

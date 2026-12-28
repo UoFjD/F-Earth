@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from unittest import mock
+from zipfile import ZipFile
 
 import numpy as np
 
@@ -17,6 +18,15 @@ def meta_for(expected, samples=4):
         "engine_version": "2.1.24", "fearth_version": "0.2.2",
         "seed": expected["seed"],
         "params": {key: expected[key] for key in eq.PARAM_KEYS},
+        "samples": samples, "fields": list(eq.FIELDS),
+    }
+
+
+def native_meta_for(expected, version="0.4.1", samples=4):
+    return {
+        "engine_version": "2.1.24", "fearth_version": version,
+        "native": True, "seed": expected["seed"],
+        "params": {key: expected[key] for key in eq.NATIVE_PARAM_KEYS},
         "samples": samples, "fields": list(eq.FIELDS),
     }
 
@@ -78,6 +88,134 @@ class EquivalenceTests(unittest.TestCase):
                     self.assertTrue(np.any((lat >= -66.1) & (lat <= -65.9)))
                     band = (lat >= -85.1) & (lat <= -65.9)
                     self.assertGreater(np.unique(points[band, 0]).size, 100)
+
+    def test_native_scenarios_use_map_controls_and_real_bounds(self):
+        expected = {
+            30: (30.0, -5320, 5481, -3837, 514),
+            270: (270.0, -47880, 49321, -34528, 4623),
+            450: (450.0, -79799, 82202, -57546, 7704),
+            5500: (990000 / 182.67, -961060, 990000, -693060, 92784),
+        }
+        self.assertEqual(set(eq.NATIVE_SCENARIOS), {
+            f"tasmania_pacific_{scale}" for scale in expected})
+        for scale, (actual, xmin, xmax, ymin, ymax) in expected.items():
+            spec = eq.NATIVE_SCENARIOS[f"tasmania_pacific_{scale}"]
+            self.assertNotIn("overrides", spec)
+            self.assertEqual(spec["seed"], 42)
+            self.assertEqual(spec["options"], {
+                "fe_01_layout": "fe_pacific",
+                "fe_02_scale": f"fe_scale_{scale}",
+                "fe_03_region": "fe_region_oceania",
+                "fe_04_oceania": "fe_start_tasmania",
+            })
+            fields = spec["expected"]
+            self.assertEqual(fields["fe_scale"], actual)
+            self.assertEqual(fields["fe_requested_scale"], float(scale))
+            self.assertEqual(
+                [int(fields[key]) for key in
+                 ("fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax")],
+                [xmin, xmax, ymin, ymax])
+            self.assertEqual(set(fields), {"seed", *eq.NATIVE_PARAM_KEYS})
+            points = eq.sample_points(actual, fields)
+            self.assertGreaterEqual(len(points), eq.MIN_SAMPLES)
+            self.assertTrue(np.all((points[:, 0] >= xmin)
+                                   & (points[:, 0] < xmax)))
+            self.assertTrue(np.all((points[:, 1] >= ymin)
+                                   & (points[:, 1] < ymax)))
+
+    def test_native_version_tolerance_and_snapshot_validation(self):
+        with tempfile.TemporaryDirectory() as work:
+            for version, ok in (("0.4.1", True), ("0.4.2", True),
+                                ("0.2.3", True), ("0.4.0", True),
+                                ("0.3.1", True), ("0.4", False),
+                                ("0.5.0", False), ("0.4.x", False)):
+                path = Path(work) / f"f-earth_{version}.zip"
+                with ZipFile(path, "w") as archive:
+                    archive.writestr(f"{path.stem}/info.json", json.dumps(
+                        {"name": "f-earth", "version": version}))
+                if ok:
+                    self.assertEqual(eq.package_version(path), version)
+                    self.assertEqual(eq.is_native_atlas(version),
+                                     version.startswith("0.4."))
+                else:
+                    with self.assertRaises(ValueError):
+                        eq.package_version(path)
+            game = Path(work) / "game"
+            (game / "bin/x64").mkdir(parents=True)
+            (game / "bin/x64/factorio").write_text("")
+            legacy = Path(work) / "f-earth_0.2.3.zip"
+            native = Path(work) / "f-earth_0.4.2.zip"
+            with self.assertRaisesRegex(ValueError, "both be native Atlas"):
+                eq.run_suite(game, legacy, native)
+        spec = eq.NATIVE_SCENARIOS["tasmania_pacific_5500"]
+        expected = dict(spec["expected"],
+                        fe_lon0=147.33000183105, fe_scale=5419.609375)
+        points = points_for()
+        values = values_for()
+        meta = native_meta_for(expected, "0.4.2")
+        self.assertEqual(eq.validate_snapshot(
+            meta, values, expected, points, min_samples=1, native=True,
+            expected_version="0.4.2"), "2.1.24")
+        same = copy.deepcopy(meta)
+        same["fearth_version"] = "0.4.1"
+        with self.assertRaisesRegex(ValueError, "loaded package version"):
+            eq.validate_snapshot(
+                same, values, expected, points, min_samples=1, native=True,
+                expected_version="0.4.2")
+        wrong = copy.deepcopy(expected)
+        wrong["fe_xmin"] -= 1
+        with self.assertRaisesRegex(ValueError, "observed fe_xmin"):
+            eq.validate_snapshot(
+                meta, values, wrong, points, min_samples=1, native=True)
+        stale = copy.deepcopy(meta)
+        stale["params"]["fe_lon0"] = 0.0
+        with self.assertRaisesRegex(ValueError, "observed fe_lon0"):
+            eq.validate_snapshot(
+                stale, values, expected, points, min_samples=1, native=True)
+        mixed = copy.deepcopy(meta)
+        mixed["native"] = False
+        with self.assertRaisesRegex(ValueError, "probe mode"):
+            eq.validate_snapshot(
+                mixed, values, expected, points, min_samples=1, native=True)
+
+    def test_native_snapshot_uses_map_gen_settings(self):
+        spec = eq.NATIVE_SCENARIOS["tasmania_pacific_270"]
+        expected = spec["expected"]
+        meta = native_meta_for(expected)
+        points = points_for()
+        values = values_for()
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work) / "root"
+            case = Path(work) / "case"
+            mods = case / "mods"
+            probe = mods / "fe-probe_0.1.0"
+            probe.mkdir(parents=True)
+            package = Path(work) / "f-earth_0.4.1.zip"
+            with ZipFile(package, "w") as archive:
+                archive.writestr("f-earth_0.4.1/info.json", json.dumps(
+                    {"name": "f-earth", "version": "0.4.1"}))
+            created = []
+            def fake_create(*args):
+                created.append(args)
+                (case / "world.zip").write_bytes(b"save")
+            with mock.patch.object(eq, "prepare_case",
+                                   return_value=(case, Path("cfg.ini"), mods)) as prep, \
+                 mock.patch.object(eq, "run_factorio",
+                                   side_effect=fake_create), \
+                 mock.patch.object(eq, "read_snapshot",
+                                   return_value=(meta, values)):
+                observed_meta, observed_values = eq.run_snapshot(
+                    Path("game"), root, "case", "baseline", package, 42, {},
+                    points, options=spec["options"])
+            self.assertEqual(observed_meta, meta)
+            np.testing.assert_array_equal(observed_values, values)
+            self.assertEqual(prep.call_args.args[4], {})
+            args = created[0][3]
+            index = args.index("--map-gen-settings")
+            settings = json.loads(Path(args[index + 1]).read_text())
+            self.assertEqual(settings, {
+                "property_expression_names": spec["options"]})
+            self.assertFalse((mods / "mod-settings.dat").exists())
 
     def test_detector_rejects_empty_missing_or_ignored_settings(self):
         expected = eq.SCENARIOS["default_450"]["expected"]
