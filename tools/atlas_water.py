@@ -119,7 +119,8 @@ def emit_waterways(rivers, canals):
     if has_rivers:
         prototypes.extend([
             ("fe_river_var",
-             "1 + 0.12 * clamp(basis_noise(x / 32, y / 32, 7127, 3, 1, 1), "
+             "1 + 0.12 * clamp(basis_noise(fe_bend_fe_lon * fe_scale / 32, "
+             "fe_bend_fe_lat * fe_scale / 32, map_seed, 7127, 1, 1), "
              "-1, 1)"),
             ("fe_river_main_width",
              "clamp(4.5 * fe_water_scale * fe_river_var, 1.5, 24)"),

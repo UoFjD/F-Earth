@@ -1,0 +1,53 @@
+{
+  "dataset": "F-Earth independent global inputs",
+  "layers": {
+    "maritime": {
+      "version": "Eurostat SeaRoute 88a2e568 (5 km)",
+      "url": "https://raw.githubusercontent.com/eurostat/searoute/88a2e568a8e0144d1f5a81c3931a7bc2bcce6901/modules/core/src/main/resources/marnet/marnet_plus_5km.gpkg",
+      "filename": "marnet_plus_5km.gpkg",
+      "sha256": "75ca6cc130b3748f568196a9caf62889e9f096ec358f65223b4095ac070be0e7"
+    },
+    "temperature": {
+      "version": "NCEP/NCAR Reanalysis 1 1991–2020",
+      "url": "https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis.derived/surface_gauss/air.2m.mon.ltm.1991-2020.nc",
+      "filename": "air.2m.mon.ltm.1991-2020.nc",
+      "sha256": "c86a3c575010ca2c9414b24022361c43be6966dcdc62c821c1918e9c44ca9be9"
+    },
+    "precipitation": {
+      "version": "NCEP/NCAR Reanalysis 1 1991–2020",
+      "url": "https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis.derived/surface_gauss/prate.sfc.mon.ltm.1991-2020.nc",
+      "filename": "prate.sfc.mon.ltm.1991-2020.nc",
+      "sha256": "35c390d9b82128925f960b8189992f3f617d131d8f4af4051dcd216d40825798"
+    },
+    "relief": {
+      "version": "SRTM15+ 2.7, GMT 10 arc minutes",
+      "url": "https://oceania.generic-mapping-tools.org/server/earth/earth_relief/earth_relief_10m_p.grd",
+      "filename": "earth_relief_10m_p.grd",
+      "sha256": "bf61348f617ae6c3d6df4f71192362f6eae6861eccabaa0c0334bf3686de8ec9"
+    },
+    "metal": {
+      "version": "Jasansky et al. 2023 DOI 10.5281/zenodo.7369478",
+      "url": "https://zenodo.org/records/7369478/files/open_database_mine_production.zip?download=1",
+      "filename": "open_database_mine_production.zip",
+      "sha256": "40c733543450341ed65abdcf36a34eb0c79a9979cdd09dc56e3b9e68e570dba6"
+    },
+    "coal": {
+      "version": "Global Energy Monitor GCMT 2026-08",
+      "url": "https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/Current_maps/gcmt-smp/gcmt-smp_map_2026-08.geojson",
+      "filename": "gcmt-smp_map_2026-08.geojson",
+      "sha256": "56679de78a7405a513b13b364486bcd44b7bc63cc89c5f21ffb892b4fdaf7958"
+    },
+    "iron": {
+      "version": "Global Energy Monitor GIOMT 2026-09",
+      "url": "https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/Current_maps/giomt/giomt_map_2026-09.geojson",
+      "filename": "giomt_map_2026-09.geojson",
+      "sha256": "3765ece79f10d73f15d58ba16431117748a343a96d1c34a00e54f4d27a395bc3"
+    },
+    "oil": {
+      "version": "Global Energy Monitor GOGET 2026-03",
+      "url": "https://publicgemdata.nyc3.cdn.digitaloceanspaces.com/interim_maps/goget_map_2026-03.geojson",
+      "filename": "goget_map_2026-03.geojson",
+      "sha256": "a91682aff0a60cc143d09c7f6c0c4d8236af6c523e1330ccf5a9329e531261f7"
+    }
+  }
+}

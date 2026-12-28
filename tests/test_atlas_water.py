@@ -47,7 +47,7 @@ class Model:
     def value(self, name, **env):
         cache = {}
         base = {
-            "fe_scale": 270.0, "fe_lon": 0.0, "fe_lat": 0.0,
+            "map_seed": 42, "fe_scale": 270.0, "fe_lon": 0.0, "fe_lat": 0.0,
             "fe_bend_fe_lon": 0.0, "fe_bend_fe_lat": 0.0,
             "fe_rivers_on": 0.0, "fe_canals_on": 0.0,
             "fe_fords_on": 0.0, "x": 0.0, "y": 0.0,
