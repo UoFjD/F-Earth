@@ -113,24 +113,26 @@ class CoastRankTests(unittest.TestCase):
         self.assertTrue((single >= 0.0).all())
 
     def test_constant_training_feature_has_zero_heldout_contribution(self):
-        features = np.random.default_rng(567).standard_normal((400, 5))
+        base_features = np.random.default_rng(567).standard_normal((400, 5))
         groups = np.arange(400) % 4
-        gains = np.abs(features[:, 1]) ** 2 * 10.0
-        features[:, 4] = 0.0
-        changed_features = features.copy()
-        changed_features[groups == 1, 4] = 30.0
+        gains = np.abs(base_features[:, 1]) ** 2 * 10.0
         held_out = groups == 1
-        for method in ("linear", "mlp"):
-            with self.subTest(method=method):
-                baseline = coast_rank.crossfit_scores(
-                    features, gains, groups, method=method, iterations=30)
-                changed = coast_rank.crossfit_scores(
-                    changed_features, gains, groups, method=method,
-                    iterations=30)
-                np.testing.assert_array_equal(
-                    baseline[held_out], changed[held_out])
-                self.assertTrue(np.isfinite(baseline).all())
-                self.assertTrue((baseline >= 0.0).all())
+        for constant in (0.0, 33333.3, 1000000.1, 1.22e145):
+            features = base_features.copy()
+            features[:, 4] = constant
+            changed_features = features.copy()
+            changed_features[held_out, 4] = 30.0
+            for method in ("linear", "mlp"):
+                with self.subTest(constant=constant, method=method):
+                    baseline = coast_rank.crossfit_scores(
+                        features, gains, groups, method=method, iterations=30)
+                    changed = coast_rank.crossfit_scores(
+                        changed_features, gains, groups, method=method,
+                        iterations=30)
+                    np.testing.assert_array_equal(
+                        baseline[held_out], changed[held_out])
+                    self.assertTrue(np.isfinite(baseline).all())
+                    self.assertTrue((baseline >= 0.0).all())
 
     def test_huge_finite_features_do_not_warn_or_overflow(self):
         n = 32

@@ -86,8 +86,9 @@ def _standardize(train_x):
         scale_ref[bad] = scaled_scale
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
         original_scale = scale_ref * ref_scale
+    varies = np.min(train_x, axis=0) != np.max(train_x, axis=0)
     usable = (np.isfinite(mean_ref) & np.isfinite(scale_ref)
-              & np.isfinite(original_scale) & (scale_ref > 0.0)
+              & np.isfinite(original_scale) & varies & (scale_ref > 0.0)
               & (original_scale > _STD_EPS))
     scale_ref = np.where(usable, scale_ref, 1.0)
     return ref_scale, mean_ref, scale_ref, usable
