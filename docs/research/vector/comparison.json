@@ -1,0 +1,259 @@
+{
+  "sources": {
+    "50": {
+      "land": {
+        "version": "4.1.0",
+        "sha256": "0b8e670cf80dce9cbebe2a193bc44ba5602758c22e1fa603980553646d7ff162",
+        "polygons": 1421,
+        "rings": 1422,
+        "segments": 59247,
+        "nonhorizontal": 58925,
+        "url": "https://naturalearth.s3.amazonaws.com/50m_physical/ne_50m_land.zip"
+      },
+      "lakes": {
+        "version": "5.0.0",
+        "sha256": "f28d42c286d96b57a17aac2cbeb432f8c65532c20063495711fbc64e24666df3",
+        "polygons": 412,
+        "rings": 465,
+        "segments": 19313,
+        "nonhorizontal": 18114,
+        "url": "https://naturalearth.s3.amazonaws.com/50m_physical/ne_50m_lakes.zip"
+      },
+      "combined": {
+        "polygons": 1473,
+        "rings": 1871,
+        "segments": 76707,
+        "nonhorizontal": 76351
+      }
+    },
+    "110": {
+      "land": {
+        "version": "4.1.0",
+        "sha256": "1926c621afd6ac67c3f36639bb1236134a48d82226dc675d3e3df53d02d2a3de",
+        "polygons": 127,
+        "rings": 129,
+        "segments": 5015,
+        "nonhorizontal": 5001,
+        "url": "https://naturalearth.s3.amazonaws.com/110m_physical/ne_110m_land.zip"
+      },
+      "lakes": {
+        "version": "5.0.0",
+        "sha256": "f2eed3c738a93010770acb0ba44273ea6a83b053641588bc902d9d6fd1cdafcb",
+        "polygons": 24,
+        "rings": 24,
+        "segments": 441,
+        "nonhorizontal": 426,
+        "url": "https://naturalearth.s3.amazonaws.com/110m_physical/ne_110m_lakes.zip"
+      },
+      "combined": {
+        "polygons": 127,
+        "rings": 152,
+        "segments": 5440,
+        "nonhorizontal": 5425
+      }
+    },
+    "10": {
+      "combined": {
+        "polygons": 7067,
+        "rings": 8398,
+        "segments": 599423,
+        "nonhorizontal": 593390
+      },
+      "manifest": "../../../data-src/sources.json"
+    }
+  },
+  "factorio": "2.1.24",
+  "scale": 270,
+  "seed": 42,
+  "tiles_per_window": 800768,
+  "cases": {
+    "110m": {
+      "scheme": "original",
+      "edges": 5425,
+      "errors": 456274,
+      "window_errors": {
+        "bass": 41747,
+        "japan": 78488,
+        "indonesia": 43409,
+        "caribbean": 19784,
+        "pacific": 132096,
+        "adriatic": 46188,
+        "cook": 40027,
+        "baltic": 54535
+      },
+      "reference_grid": {
+        "polygons": 127,
+        "rings": 152,
+        "segments": 5440,
+        "nonhorizontal": 5425,
+        "raw_agreement": 0.9873796924948692,
+        "coast_error_rate": 0.26091494073560834,
+        "land": {
+          "source": 4852,
+          "fitted": 124,
+          "missed": 3788,
+          "missed_pixels": 169116,
+          "missed_ge64": 464,
+          "unsupported": 0
+        },
+        "water": {
+          "source": 8300,
+          "fitted": 38,
+          "missed": 7485,
+          "missed_pixels": 205725,
+          "missed_ge64": 652,
+          "unsupported": 6
+        },
+        "blocked_water": 4
+      }
+    },
+    "10m": {
+      "scheme": "drop land and interior rings under 0.03 square degrees, simplify 0.175 degrees",
+      "edges": 15766,
+      "errors": 355832,
+      "window_errors": {
+        "bass": 31648,
+        "japan": 73202,
+        "indonesia": 41214,
+        "caribbean": 13728,
+        "pacific": 95611,
+        "adriatic": 30962,
+        "cook": 27473,
+        "baltic": 41994
+      },
+      "reference_grid": {
+        "polygons": 902,
+        "rings": 1546,
+        "segments": 15795,
+        "nonhorizontal": 15766,
+        "raw_agreement": 0.9931328892707825,
+        "coast_error_rate": 0.16886819095994884,
+        "land": {
+          "source": 4852,
+          "fitted": 1244,
+          "missed": 3780,
+          "missed_pixels": 37548,
+          "missed_ge64": 16,
+          "unsupported": 45
+        },
+        "water": {
+          "source": 8300,
+          "fitted": 1968,
+          "missed": 3876,
+          "missed_pixels": 25355,
+          "missed_ge64": 2,
+          "unsupported": 325
+        },
+        "blocked_water": 9
+      }
+    },
+    "50m": {
+      "scheme": "simplify 0.11 degrees",
+      "edges": 15725,
+      "errors": 297037,
+      "window_errors": {
+        "bass": 22987,
+        "japan": 46797,
+        "indonesia": 39115,
+        "caribbean": 9198,
+        "pacific": 82364,
+        "adriatic": 31020,
+        "cook": 26028,
+        "baltic": 39528
+      },
+      "reference_grid": {
+        "polygons": 1473,
+        "rings": 1871,
+        "segments": 15736,
+        "nonhorizontal": 15725,
+        "raw_agreement": 0.9939135387539864,
+        "coast_error_rate": 0.15039388312703467,
+        "land": {
+          "source": 4852,
+          "fitted": 1656,
+          "missed": 3198,
+          "missed_pixels": 21690,
+          "missed_ge64": 30,
+          "unsupported": 84
+        },
+        "water": {
+          "source": 8300,
+          "fitted": 1082,
+          "missed": 6003,
+          "missed_pixels": 79269,
+          "missed_ge64": 307,
+          "unsupported": 223
+        },
+        "blocked_water": 2
+      }
+    }
+  },
+  "release": {
+    "agreement": 0.9948536157608032,
+    "agreement_note": "Agreement is 4096-vs-50m (4096x2048 simplified vs original Natural Earth 1:50m raster), not the independent high-res score.",
+    "coarse_terms": 544,
+    "detail": {
+      "accepted_pairs": 176,
+      "added_edges": 213,
+      "added_lakes": 328,
+      "eligible_pairs": 266,
+      "rejections": {
+        "area": 13,
+        "blocked": 1,
+        "gap": 12,
+        "intersecting": 68,
+        "invalid": 1,
+        "same_low": 113,
+        "too_far": 8,
+        "unmatched": 62
+      },
+      "removed_islands": 524
+    },
+    "digest": "aa8500450e6703bc04e40b0d16c5a2ca5670e39a7932162d8a31dbda9b34e821",
+    "profile": "vector",
+    "sha256": "cbe77b7220f00ef57c1daa8396fdade37c6ed886937b8e27d8dafb87c72d24d8",
+    "terms": 13624,
+    "version": "0.2.1",
+    "periodic_probe": {
+      "total": 21756,
+      "unique": 7252,
+      "random_per_period": 4200,
+      "near_vertices": 2800,
+      "seam": 252,
+      "flips": 6,
+      "max_error_deg": 1.020617089666782e-05,
+      "wrap_flips": 0,
+      "random_flips": 0,
+      "random_wrap_flips": 0,
+      "seam_wrap_flips": 0
+    },
+    "artifacts": {
+      "land": {
+        "count": 42,
+        "total_pixels": 72,
+        "max_pixels": 6,
+        "singletons": 26,
+        "ge64": 0
+      },
+      "water": {
+        "count": 292,
+        "total_pixels": 473,
+        "max_pixels": 37,
+        "singletons": 206,
+        "ge64": 0
+      }
+    },
+    "errors": 350917,
+    "windows": {
+      "adriatic": 35023,
+      "baltic": 43043,
+      "bass": 29935,
+      "caribbean": 12000,
+      "cook": 29845,
+      "indonesia": 50315,
+      "japan": 57154,
+      "pacific": 93602
+    },
+    "matching_directions": 16
+  }
+}

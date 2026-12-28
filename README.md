@@ -1,10 +1,23 @@
-# F-Earth（M1 Alpha / M2 实验版）
+# F-Earth（M1 Alpha / M2 矢量实验版）
 
 F-Earth 是一个 Factorio 2.1 地球地图模组，在默认 `nauvis` 上生成连续的
 360° 全球等距圆柱地球地图，并将出生点对齐到世界原点 `(0, 0)`。默认构建为
-`0.1.0` M1 Alpha，另提供 [M2 实验版](#m2-实验包) 测试高分辨率海岸和离线学习。
+`0.1.0` M1 Alpha，新地图可试用 [原生矢量海岸 0.2.1](#原生矢量海岸-021)。
+[混合模型 0.2.0](#m2-混合模型-020) 保留离线神经网络和逐项精算两种方案。
 
-## 安装与开局
+## 原生矢量海岸 0.2.1
+
+将 `dist/vector/f-earth_0.2.1.zip` 原样放进 Factorio 的 `mods` 目录，移出该目录里的其他 F-Earth 版本，启用后新建 Nauvis 地图。请保留旧存档对应的原包，避免切换后新旧地形不连续。
+
+以 1:5000 万矢量为主，用 1:1000 万数据补回内陆湖泊并校正狭窄水道。游戏直接用经纬度计算海陆，海岸与资源合计 14,168 项。河流和人工运河尚未启用。见[实机对照与已知限制](docs/research/vector.md)。
+
+按下文安装锁定的 Python 依赖后即可构建。首次准备四个已校验图层可加 `--fetch`。
+
+```bash
+python tools/package_mod.py --data data-src/cache --profile vector --out-dir dist/vector
+```
+
+## M1 安装与开局
 
 将 `dist/f-earth_0.1.0.zip` 原样复制到 Factorio 的 `mods` 目录，无需解压。
 启用 F-Earth 并重启游戏，在默认 Nauvis 地图上新开存档。源码目录缺少构建时生成的地理模型。
@@ -17,9 +30,9 @@ F-Earth 是一个 Factorio 2.1 地球地图模组，在默认 `nauvis` 上生成
 
 ![太平洋视角和地区海陆分类误差](docs/research/m1/world.png)
 
-## M2 实验包
+## M2 混合模型 0.2.0
 
-M2 在 16384 × 8192 的参考网格上自动修复海岸、岛湖和被堵住的水道。玩家端运行原生噪声表达式。模型与实机瓦片见[八处海岸对照](docs/research/m2.md)。
+混合版在 16384 × 8192 的参考网格上自动修复海岸、岛湖和被堵住的水道。玩家端运行原生噪声表达式。模型与实机瓦片见[八处海岸对照](docs/research/m2.md)。
 
 按下文准备锁定依赖和同一份 Natural Earth 数据。以下命令依次生成默认精算版、神经网络版和轻量神经网络版。
 
@@ -50,8 +63,10 @@ python tools/package_mod.py --data data-src/cache --profile m2 --base-terms 9500
    worlds. Keep spawn assistance enabled for your first game. Deep ocean
    starts can run short of stone before you reach other land.
 
-For the experimental 0.2.0 build, add `--profile m2` and use a separate
-output directory. Install only one model per game and use a fresh map.
+For the 0.2.1 vector build, add `--profile vector`, use `--out-dir dist/vector`
+and add `--fetch` once to retrieve any missing 1:50m and 1:10m layers. The
+0.2.0 hybrid builds use `--profile m2`. Install one package at a time and use
+a fresh map for each model.
 
 ## M1 默认值与当前范围
 

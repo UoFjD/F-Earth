@@ -1,0 +1,56 @@
+{
+  "akashi": {
+    "reference": {
+      "both_banks": true,
+      "land_link": false,
+      "water_link": true,
+      "minimum_fill": 9
+    },
+    "actual": {
+      "both_banks": true,
+      "land_link": false,
+      "water_link": true,
+      "minimum_fill": 13
+    },
+    "without_bank_correction": {
+      "both_banks": true,
+      "land_link": false,
+      "water_link": true,
+      "minimum_fill": 48
+    }
+  },
+  "suez_probe": {
+    "natural": {
+      "land_link": true,
+      "water_link": false,
+      "both_seas": true
+    },
+    "centerline": {
+      "land_link": true,
+      "water_link": false,
+      "both_seas": true
+    },
+    "connected": {
+      "land_link": false,
+      "water_link": true,
+      "both_seas": true
+    },
+    "segments": 23,
+    "extra_segments": 2,
+    "extension_tiles": [
+      45.5,
+      0.4
+    ]
+  },
+  "control_sha256": "afb633a47a4104341d5b7cd23de747a654fa8d3106072f29c90b3143a2e2f21e",
+  "without_bank_correction_errors": {
+    "adriatic": 36515,
+    "baltic": 43036,
+    "bass": 31054,
+    "caribbean": 12263,
+    "cook": 29845,
+    "indonesia": 50315,
+    "japan": 58386,
+    "pacific": 96332
+  }
+}

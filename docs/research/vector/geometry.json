@@ -1,0 +1,43 @@
+{
+  "reference": "Natural Earth 1:10m",
+  "width": 16384,
+  "digest": "aa8500450e6703bc04e40b0d16c5a2ca5670e39a7932162d8a31dbda9b34e821",
+  "detail": {
+    "removed_islands": 524,
+    "added_lakes": 328,
+    "eligible_pairs": 266,
+    "accepted_pairs": 176,
+    "added_edges": 213,
+    "rejections": {
+      "area": 13,
+      "blocked": 1,
+      "gap": 12,
+      "intersecting": 68,
+      "invalid": 1,
+      "same_low": 113,
+      "too_far": 8,
+      "unmatched": 62
+    }
+  },
+  "edges": 13624,
+  "coarse": 544,
+  "raw_agreement": 0.9930618181824684,
+  "coast_error_rate": 0.17092396225368833,
+  "land": {
+    "source": 4852,
+    "fitted": 1067,
+    "missed": 3625,
+    "missed_pixels": 34555,
+    "missed_ge64": 50,
+    "unsupported": 42
+  },
+  "water": {
+    "source": 8300,
+    "fitted": 1738,
+    "missed": 5117,
+    "missed_pixels": 29121,
+    "missed_ge64": 7,
+    "unsupported": 292
+  },
+  "blocked_water": 8
+}
