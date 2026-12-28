@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -15,7 +16,7 @@ from run_headless_tests import (  # noqa: E402
     parse_markers, prepare_case, run_factorio)
 
 BOUNDS_PROBE_LUA = HERE / "bounds.lua"
-ATLAS_VERSION = "0.4.1"
+ATLAS_VERSION = "0.4.2"
 BOUNDARY_MODES = ("out-of-map", "deepwater")
 ALLOWED_SETTING_KEYS = frozenset({
     "f-earth-cut-mode", "f-earth-custom-cut-lon", "f-earth-spawn-preset",
@@ -152,12 +153,18 @@ def _integer(markers, key, label):
         raise RuntimeError(f"{label}: bad/missing integer marker {key}") from exc
 
 
+def is_native_atlas(version):
+    return isinstance(version, str) and re.fullmatch(r"0\.4\.[0-9]+", version) is not None
+
+
 def vector_version(package):
     """Require an actual supported vector archive and check its loaded version too."""
+    package = Path(package)
     with ZipFile(package) as archive:
         meta = json.loads(archive.read(f"{package.stem}/info.json"))
-    version = meta["version"]
-    if (meta["name"] != "f-earth" or version not in ("0.2.1", "0.2.2", "0.2.3", "0.3.1", ATLAS_VERSION)
+    version = meta.get("version")
+    if (meta.get("name") != "f-earth"
+            or (version not in ("0.2.1", "0.2.2", "0.2.3", "0.3.1") and not is_native_atlas(version))
             or package.stem != f"f-earth_{version}"):
         raise ValueError(f"Expected a supported vector or Atlas archive, got {package.name}")
     return version
@@ -288,7 +295,7 @@ def run_suite(game, zip_path, cases=None, *, space_age=False):
         raise FileNotFoundError(f"mod zip not found: {zip_path}")
     expected_version = vector_version(zip_path)
     if cases is None:
-        cases = native_cases() if expected_version == ATLAS_VERSION else CASES
+        cases = native_cases() if is_native_atlas(expected_version) else CASES
     case_list = list(cases)
     results, engine_version = {}, None
     with tempfile.TemporaryDirectory(prefix="f-earth-bounds-") as work:

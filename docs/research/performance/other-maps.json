@@ -1,0 +1,21 @@
+{
+  "seed": 42,
+  "size": 320,
+  "archive_sha256": "e8668dcae58e7fbd942b6af1afb60dd70878cecea03e683c287a85d74f54ee7d",
+  "alien-biomes": "0.8.1",
+  "alien-biomes-graphics": "0.8.0",
+  "previews": {
+    "island": {
+      "base": "2.1.24",
+      "space_age": false,
+      "without_fe": "60caa9fd0a23c322bf58e3b3e9dc923ce606c39928003523f5a42d922431e601",
+      "with_fe": "60caa9fd0a23c322bf58e3b3e9dc923ce606c39928003523f5a42d922431e601"
+    },
+    "vulcanus": {
+      "base": "2.1.25",
+      "space_age": true,
+      "without_fe": "e82134132b2929ff6e327a75c319664b5056ded529575104542c0daeff5a7ef0",
+      "with_fe": "e82134132b2929ff6e327a75c319664b5056ded529575104542c0daeff5a7ef0"
+    }
+  }
+}

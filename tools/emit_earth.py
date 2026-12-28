@@ -287,7 +287,9 @@ def _emit_noise_prototype(name, expression, local_expressions=None, local_functi
 
 
 def emit_vector_lua(width, height, count, digest, coarse_terms,
-                    vector_edges, *, bent=False, optimized=False):
+                    vector_edges, *, bent=False, optimized=False, rebase=False):
+    if rebase and not optimized:
+        raise ValueError("shared latitude origins require the optimized winding compiler")
     if optimized and not bent:
         raise ValueError("optimized vector export requires bent=True")
     width_int, height_int, count_int, coarse_list, edge_list = \
@@ -305,7 +307,7 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
     }
     if optimized:
         import fast_winding
-        winding = fast_winding.winding_expression(edge_list)
+        winding = fast_winding.winding_expression(edge_list, rebase=rebase)
     else:
         import vector_coast
         winding = vector_coast.winding_expression(edge_list)
@@ -367,10 +369,10 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
 
 
 def write_vector_lua(path, width, height, count, digest, coarse_terms,
-                     vector_edges, *, bent=False, optimized=False):
+                     vector_edges, *, bent=False, optimized=False, rebase=False):
     text = emit_vector_lua(
         width, height, count, digest, coarse_terms, vector_edges,
-        bent=bent, optimized=optimized)
+        bent=bent, optimized=optimized, rebase=rebase)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
     return text

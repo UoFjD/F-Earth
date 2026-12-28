@@ -122,7 +122,7 @@ class AtlasProfileTests(unittest.TestCase):
             out_dir = Path(work) / "dist"
             with mock.patch.object(package_mod, "render_thumbnail", return_value=b"THUMB"):
                 report = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
-                path = out_dir / "f-earth_0.4.1.zip"
+                path = out_dir / "f-earth_0.4.2.zip"
                 content = path.read_bytes()
                 again = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
             self.assertEqual(report, again)
@@ -131,7 +131,7 @@ class AtlasProfileTests(unittest.TestCase):
             np.testing.assert_array_equal(model.pop("field"), original.pop("field"))
             self.assertEqual(model, original)
             self.assertEqual(report["profile"], "atlas")
-            self.assertEqual(report["version"], "0.4.1")
+            self.assertEqual(report["version"], "0.4.2")
             self.assertEqual(report["sha256"], hashlib.sha256(content).hexdigest())
             self.assertEqual(report["digest"], model["digest"])
             self.assertAlmostEqual(report["agreement"], .875)
@@ -149,7 +149,7 @@ class AtlasProfileTests(unittest.TestCase):
                 self.assertEqual(names, sorted(names))
                 self.assertTrue(all(k.startswith(path.stem + "/") for k in names))
                 meta = json.loads(read("info.json"))
-                self.assertEqual(meta["version"], "0.4.1")
+                self.assertEqual(meta["version"], "0.4.2")
                 self.assertEqual(meta["dependencies"], [
                     "base >= 2.1.24", "? alien-biomes >= 0.8.1"])
                 self.assertEqual(read("prototypes/biomes.lua"), (root / "atlas/biomes.lua").read_text())
@@ -160,7 +160,7 @@ class AtlasProfileTests(unittest.TestCase):
                 self.assertEqual(read("thumbnail.png"), "THUMB")
                 self.assertEqual(read("prototypes/generated/earth.lua"), emit_earth.emit_vector_lua(
                     model["width"], model["height"], model["count"], model["digest"],
-                    model["coarse_terms"], model["vector_edges"], bent=True, optimized=True))
+                    model["coarse_terms"], model["vector_edges"], bent=True, optimized=True, rebase=True))
                 expected = {key: value[0] for key, value in layers.items()}
                 expected["water"] = atlas_water.emit_waterways(rivers, canals)
                 for name, text in expected.items():
@@ -192,9 +192,9 @@ class AtlasProfileTests(unittest.TestCase):
                 package_mod.package_atlas_model(
                     model, rivers, canals, layers, out_dir, root)
             self.assertEqual(info_path.read_bytes(), before)
-            with ZipFile(out_dir / "f-earth_0.4.1.zip") as archive:
-                meta = json.loads(archive.read("f-earth_0.4.1/info.json"))
-            self.assertEqual(meta["version"], "0.4.1")
+            with ZipFile(out_dir / "f-earth_0.4.2.zip") as archive:
+                meta = json.loads(archive.read("f-earth_0.4.2/info.json"))
+            self.assertEqual(meta["version"], "0.4.2")
             self.assertEqual(meta["dependencies"], [
                 "base >= 2.1.24", "existing-mod >= 1.2.3",
                 "? alien-biomes >= 0.8.1"])
@@ -299,7 +299,7 @@ class AtlasProfileTests(unittest.TestCase):
                     package_mod.main(["--help"])
             self.assertEqual(caught.exception.code, 0)
             text = help_output.getvalue()
-            for needle in ("atlas", "0.4.1", "rivers", "canals", "fords"):
+            for needle in ("atlas", "0.4.2", "rivers", "canals", "fords"):
                 self.assertIn(needle, text)
 
     def test_atlas_budget_and_nonempty_layers_before_staging(self):

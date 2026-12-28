@@ -22,6 +22,9 @@ script.on_init(function()
   local scale = values.fe_scale[1]
   assert(type(scale) == "number" and math.abs(scale - 450) < 1e-5)
   log("FE_PROBE base=" .. script.active_mods.base)
+  for _, mod in ipairs({"alien-biomes", "alien-biomes-graphics"}) do
+    if script.active_mods[mod] then log("FE_PROBE " .. mod .. "=" .. script.active_mods[mod]) end
+  end
   log("FE_PROBE version=" .. script.active_mods["f-earth"])
   log("FE_PROBE seed=" .. m.seed)
   log("FE_PROBE scale=" .. string.format("%.17g", scale))

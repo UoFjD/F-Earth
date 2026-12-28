@@ -1,0 +1,111 @@
+{
+  "baseline": "f-earth_0.4.1.zip",
+  "baseline_sha256": "51f86620a081c93877e97f9bd5fdfeca8a51179cf5dd9f2cc492edf22872c94f",
+  "baseline_version": "0.4.1",
+  "candidate": "f-earth_0.4.2.zip",
+  "candidate_sha256": "e8668dcae58e7fbd942b6af1afb60dd70878cecea03e683c287a85d74f54ee7d",
+  "candidate_version": "0.4.2",
+  "cases": {
+    "tasmania_pacific_270": {
+      "element_mismatches": 0,
+      "first_mismatch": null,
+      "mismatches": 0,
+      "options": {
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_270",
+        "fe_03_region": "fe_region_oceania",
+        "fe_04_oceania": "fe_start_tasmania"
+      },
+      "overrides": {},
+      "params": {
+        "fe_lat0": -42.880001068115234,
+        "fe_lon0": 147.3300018310547,
+        "fe_oom_enabled": 1.0,
+        "fe_requested_scale": 270.0,
+        "fe_scale": 270.0,
+        "fe_xmax": 49321.0,
+        "fe_xmin": -47880.0,
+        "fe_ymax": 4623.0,
+        "fe_ymin": -34528.0
+      },
+      "samples": 12454,
+      "seed": 42
+    },
+    "tasmania_pacific_30": {
+      "element_mismatches": 0,
+      "first_mismatch": null,
+      "mismatches": 0,
+      "options": {
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_30",
+        "fe_03_region": "fe_region_oceania",
+        "fe_04_oceania": "fe_start_tasmania"
+      },
+      "overrides": {},
+      "params": {
+        "fe_lat0": -42.880001068115234,
+        "fe_lon0": 147.3300018310547,
+        "fe_oom_enabled": 1.0,
+        "fe_requested_scale": 30.0,
+        "fe_scale": 30.0,
+        "fe_xmax": 5481.0,
+        "fe_xmin": -5320.0,
+        "fe_ymax": 514.0,
+        "fe_ymin": -3837.0
+      },
+      "samples": 11053,
+      "seed": 42
+    },
+    "tasmania_pacific_450": {
+      "element_mismatches": 0,
+      "first_mismatch": null,
+      "mismatches": 0,
+      "options": {
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_450",
+        "fe_03_region": "fe_region_oceania",
+        "fe_04_oceania": "fe_start_tasmania"
+      },
+      "overrides": {},
+      "params": {
+        "fe_lat0": -42.880001068115234,
+        "fe_lon0": 147.3300018310547,
+        "fe_oom_enabled": 1.0,
+        "fe_requested_scale": 450.0,
+        "fe_scale": 450.0,
+        "fe_xmax": 82202.0,
+        "fe_xmin": -79799.0,
+        "fe_ymax": 7704.0,
+        "fe_ymin": -57546.0
+      },
+      "samples": 12461,
+      "seed": 42
+    },
+    "tasmania_pacific_5500": {
+      "element_mismatches": 0,
+      "first_mismatch": null,
+      "mismatches": 0,
+      "options": {
+        "fe_01_layout": "fe_pacific",
+        "fe_02_scale": "fe_scale_5500",
+        "fe_03_region": "fe_region_oceania",
+        "fe_04_oceania": "fe_start_tasmania"
+      },
+      "overrides": {},
+      "params": {
+        "fe_lat0": -42.880001068115234,
+        "fe_lon0": 147.3300018310547,
+        "fe_oom_enabled": 1.0,
+        "fe_requested_scale": 5500.0,
+        "fe_scale": 5419.609375,
+        "fe_xmax": 990000.0,
+        "fe_xmin": -961060.0,
+        "fe_ymax": 92784.0,
+        "fe_ymin": -693060.0
+      },
+      "samples": 12480,
+      "seed": 42
+    }
+  },
+  "engine_version": "2.1.24"
+}

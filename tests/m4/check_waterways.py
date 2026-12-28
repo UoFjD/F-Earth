@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent/"m2"))
 from ablate import omit
 from alien_biomes import check_biomes, enable_biomes
-from check_bounds import ATLAS_VERSION, enable_space_age, vector_version
+from check_bounds import enable_space_age, is_native_atlas, vector_version
 from run_headless_tests import prepare_case, run_factorio
 
 # Geographic windows are observations only. Never pass them into the compiler.
@@ -29,7 +29,7 @@ RIVERS = {"nile": (33.23, 17.02, 34.40, 18.25),
 
 def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, ab_dir=None, targets=None):
     expected_version = vector_version(package)
-    if expected_version != ATLAS_VERSION:
+    if not is_native_atlas(expected_version):
         raise ValueError("Waterways require an Atlas package")
     with tempfile.TemporaryDirectory(prefix="fe-atlas-check-") as tmp:
         folder, config, mods = prepare_case(

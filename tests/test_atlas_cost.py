@@ -9,6 +9,16 @@ import check_cost
 
 
 class AtlasCostTests(unittest.TestCase):
+    def test_terrain_costs_do_not_leak_to_entities_with_biomes(self):
+        self.assertEqual(check_cost.AFFECTS["coast"], {"Tile"})
+        self.assertNotIn("snow", check_cost.AFFECTS)
+        programs = check_cost.effects(biomes=True)
+        self.assertEqual(programs["snow"], {"Tile"})
+        self.assertEqual(programs["mountains"], {"Cliff"})
+        self.assertEqual(set(ablate.EDITS), set(programs))
+        self.assertIn("fe_ab_ground_heat", ablate.EDITS["snow"])
+        self.assertIn("fe_earth_coarse", ablate.EDITS["coast"])
+
     def test_each_feature_stays_in_its_own_program(self):
         full = {key: {"operations": 100} for key in ("Tile","Entity","Cliff")}
         refs = {k: {p: {"operations": 99 if p in programs else 100} for p in full}
@@ -21,7 +31,7 @@ class AtlasCostTests(unittest.TestCase):
         self.assertEqual(len(check_cost.compare(full, refs)[1]), 2)
 
     def test_controls_are_in_the_disposable_probe_only(self):
-        self.assertEqual(set(ablate.EDITS), set(check_cost.AFFECTS))
+        self.assertEqual(set(ablate.EDITS), set(check_cost.AFFECTS) | {"snow"})
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             probe = root / "fe-probe_0.1.0"

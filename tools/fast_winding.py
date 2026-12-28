@@ -147,21 +147,84 @@ def _line_expr(line):
     return f"{_fmt(line.x)}+(v-{_fmt(line.y)})*{_fmt(line.slope)}"
 
 
-def _process_run(lines, up):
+# At 5500 tiles/degree even the largest allowed change to a longitude
+# comparison is below 0.168 tile. Latitude gates and slopes are unchanged.
+MAX_CROSSING_SHIFT = 2.0 ** -15
+
+
+def _roundoff(size):
+    """Half an ulp at the largest magnitude of a binary32 operation."""
+    if size == 0:
+        return 0.0
+    return max(2.0 ** -150, 2.0 ** (math.frexp(math.nextafter(size, math.inf))[1] - 25))
+
+
+def _error(line, low, high):
+    """Absolute error of x + (v-y)*s, including separate or fused mul-add."""
+    x, y, s = line.x, line.y, line.slope
+    d = max(abs(low - y), abs(high - y))
+    # Sterbenz's lemma gives exact subtraction for this entire interval.
+    exact = not y or (low * y >= 0 and high * y >= 0
+                      and min(abs(low), abs(high)) * 2 >= abs(y)
+                      and max(abs(low), abs(high)) <= 2 * abs(y))
+    subtraction = 0.0 if exact else _roundoff(d)
+    product = subtraction * abs(s) + _roundoff((d + subtraction) * abs(s))
+    value = max(abs(x + (v - y) * s) for v in (low, high))
+    return product + _roundoff(value + product)
+
+
+def _rebase(line, low, high):
+    """Prefer a folded intercept, then shared dyadic latitude origins."""
+    before = _error(line, low, high)
+    for step in (256, 16, 4, 1, 0.25):
+        y = round(line.y / step) * step
+        if y == line.y:
+            break
+        offset = (y - line.y) * line.slope
+        x = _f32(line.x + offset)
+        if not math.isfinite(x):
+            continue
+        candidate = line._replace(x=x, y=y)
+        # The real lines are parallel. Add the constant intercept error to
+        # both evaluations' error bounds. Leave slack for double arithmetic.
+        drift = abs(math.fsum((x, -line.x, -offset)))
+        if before + drift + _error(candidate, low, high) < MAX_CROSSING_SHIFT - 1e-12:
+            return candidate
+    return line
+
+
+def _span(group, ops, up, rebase):
+    low, high = group[0].low, group[-1].high
+
+    def emit(line):
+        # Each min/max is non-expansive, provided every line is bounded on
+        # the *whole* group, not just its own original segment.
+        if rebase:
+            line = _rebase(line, low, high)
+            if not line.y:
+                return f"{_fmt(line.x)}+v*{_fmt(line.slope)}"
+        return _line_expr(line)
+
+    expression = emit(group[0])
+    for op, line in zip(ops, group[1:]):
+        expression = f"{op}({expression},{emit(line)})"
+    return _Span(low, high, up, f"u<{expression}")
+
+
+def _process_run(lines, up, rebase=False):
     # Work from south to north without reversing any line's arithmetic.
     ordered = lines if up else lines[::-1]
-    group = [ordered[0]]
-    expression = _line_expr(ordered[0])
+    group, ops = [ordered[0]], []
     for line in ordered[1:]:
         op = (_append_op(group, line, ordered[-1].high)
               if len(group) < _MAX_GROUP else None)
         if op is None:
-            yield _Span(group[0].low, group[-1].high, up, f"u<{expression}")
-            group, expression = [line], _line_expr(line)
+            yield _span(group, ops, up, rebase)
+            group, ops = [line], []
         else:
-            expression = f"{op}({expression},{_line_expr(line)})"
+            ops.append(op)
             group.append(line)
-    yield _Span(group[0].low, group[-1].high, up, f"u<{expression}")
+    yield _span(group, ops, up, rebase)
 
 
 def _pair_terms(spans):
@@ -186,9 +249,9 @@ def _term(span):
     return f"((v>={_fmt(start)})-(v>={_fmt(end)}))*({span.test})"
 
 
-def winding_expression(edges):
+def winding_expression(edges, *, rebase=False):
     """Compile validated edges into a signed, latitude-binned expression."""
-    spans = (span for lines, up in _runs(edges) for span in _process_run(lines, up))
+    spans = (span for lines, up in _runs(edges) for span in _process_run(lines, up, rebase))
     bins = defaultdict(list)
     for span in _pair_terms(spans):
         bins[math.floor(span.low / 30)].append(span)

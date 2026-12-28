@@ -1,3 +1,18 @@
+-- Share the expensive six-octave grain, keeping a distinct unit-energy pair
+-- per tile. Leave unknown calls, climate selectors and non-Earth maps alone.
+local function grain(call)
+  local seed = tonumber(call:match("seed1%s*=%s*(%d+)%s*,"))
+  if not seed or seed < 1001 or seed > 1224 or not call:find("octaves%s*=%s*6%s*,")
+      or call:find("{[^}]*{") then return call end
+  local function channel(index)
+    return (call:gsub("(seed1%s*=%s*)%d+", "%1 " .. (1001 + index), 1))
+  end
+  local a, row = (seed - 1001) % 16, math.floor((seed - 1001) / 16)
+  local b = (a + 1 + row % 7) % 16
+  return "if(fe_atlas_active, 0.8 * " .. channel(a) .. (row % 2 == 0 and " + " or " - ")
+    .. "0.6 * " .. channel(b) .. ", " .. call .. ")"
+end
+
 -- Keep Alien Biomes' installed tile and tree rules. Adapt their inputs on Earth.
 return function(define)
   local function height(kind, names, key, expression)
@@ -24,16 +39,29 @@ return function(define)
     mud.probability_expression = "if(fe_atlas_active, -inf, " .. mud.probability_expression .. ")"
   end
 
-  -- Preserve AB's hot/cold controls. Cool the existing mountain crests,
-  -- with a gradual falloff along their flanks in geographic units.
-  define("fe_ab_heat", "fe_climate_temperature + 0.08 * (fe_original_temperature - 50)"
+  -- Apply ridge cooling only to the surface. Trees still respect frozen
+  -- ground via their tile restrictions without rebuilding 620 ridge segments.
+  define("fe_ab_heat", "fe_climate_temperature + 0.08 * (fe_original_temperature - 50)")
+  define("fe_ab_ground_heat", "fe_ab_heat"
       .. " - 12 * clamp((fe_ridge_bank + 0.28 * fe_scale) / (0.36 * fe_scale), 0, 1)")
+  local function palette(heat)
+    return "clamp(min(4 * (" .. heat .. " - 3), 18 + " .. heat
+      .. " + 30 * clamp(1.5 - 3 * fe_climate_moisture, 0, 1)), -20, 85)"
+  end
+  define("fe_ab_surface", "if(fe_atlas_active, " .. palette("fe_ab_ground_heat") .. ", temperature)")
+  for _, tile in pairs(data.raw.tile) do
+    local ap = tile.autoplace
+    if tile.subgroup == "alien-biome-tiles" and ap and type(ap.probability_expression) == "string" then
+      ap.local_expressions = ap.local_expressions or {}
+      ap.local_expressions.temperature = ap.local_expressions.temperature or "fe_ab_surface"
+      ap.probability_expression = ap.probability_expression:gsub("%f[%w_]multioctave_noise%s*%b{}", grain)
+    end
+  end
   -- AB uses <0 for snow, 20..50 for green and 60..100 for warm minerals.
   -- Dry sand is pale, semi-arid soil redder, wet vegetation near neutral.
   return {
     shallow = "-inf",
-    temperature = "clamp(min(4 * (fe_ab_heat - 3), 18 + fe_ab_heat"
-      .. " + 30 * clamp(1.5 - 3 * fe_climate_moisture, 0, 1)), -20, 85)",
+    temperature = palette("fe_ab_heat"),
     moisture = "clamp(1.2 * fe_climate_moisture + moisture_adjusted_bias + 0.27 * moisture_noise, 0, 1)",
     aux = "clamp(0.45 * (aux_basic - 0.5) + min(0.08 + 4 * fe_climate_moisture,"
       .. " max(0.38, 0.9 - fe_climate_moisture)), 0.05, 0.74)",

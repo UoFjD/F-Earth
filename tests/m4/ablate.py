@@ -3,6 +3,10 @@
 # Each edit operates on the final prototype registry, after the unmodified
 # F-Earth ZIP has loaded. Never write inside the mod or a player's mod folder.
 EDITS = {
+    "coast": """
+n.fe_earth_fine.expression="if(fe_earth_coarse > 0, 1, -1)"
+n.fe_earth_fine.local_expressions=nil""",
+    "snow": 'n.fe_ab_ground_heat.expression="fe_ab_heat"',
     "rivers": 'n.fe_river_cut.expression="100"',
     "canals": 'n.fe_canal_cut.expression="100"',
     "fords": 'data.raw.tile["water-shallow"].autoplace.probability_expression="-inf"',

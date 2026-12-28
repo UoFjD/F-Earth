@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from check_bounds import ATLAS_VERSION, enable_space_age, vector_version
+from check_bounds import enable_space_age, is_native_atlas, vector_version
 from run_headless_tests import (SCENARIOS, parse_markers, prepare_case,
                                 run_factorio, write_mod_settings)
 
@@ -66,7 +66,7 @@ def check_native_fields(info, expected, label):
 
 
 def snapshot(game, cfg, mods, save, settings, version, expected_fields=None):
-    if version == ATLAS_VERSION:
+    if is_native_atlas(version):
         expected_fields = expected_fields or NATIVE_DEFAULT
     else:
         write_mod_settings(mods, {"f-earth-" + k: v for k, v in settings.items()})
@@ -75,7 +75,7 @@ def snapshot(game, cfg, mods, save, settings, version, expected_fields=None):
     evidence = parse_markers(output, "reload")
     if evidence.pop("loaded_version") != version:
         raise RuntimeError(f"Reload did not use F-Earth {version}")
-    if version == ATLAS_VERSION:
+    if is_native_atlas(version):
         check_native_fields(evidence, expected_fields, "reload")
     else:
         for key, value in settings.items():
@@ -100,7 +100,7 @@ def snapshot(game, cfg, mods, save, settings, version, expected_fields=None):
 
 def verify(root, game, package, space_age):
     expected = vector_version(package)
-    expression_atlas = expected == ATLAS_VERSION
+    expression_atlas = is_native_atlas(expected)
     case, cfg, mods = prepare_case(root, "remote", game, package, {},
                                    Path(__file__).with_name("world.lua"))
     if space_age:

@@ -5,16 +5,14 @@ import hashlib
 import json
 import math
 from pathlib import Path
-import re
 import sys
 import tempfile
-from zipfile import ZipFile
 
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
-from check_bounds import native_cases
+from check_bounds import is_native_atlas, native_cases, vector_version as package_version
 from check_warp import positions as warp_positions  # noqa: E402
 from run_headless_tests import prepare_case, run_factorio  # noqa: E402
 
@@ -26,8 +24,6 @@ PARAM_KEYS = (
     "fe_use_oom", "fe_oom_enabled", "fe_spawn_assist",
 )
 MIN_SAMPLES, LON0, LAT0 = 8000, 147.33, -42.88
-LEGACY_VERSIONS = ("0.2.1", "0.2.2", "0.2.3", "0.3.1")
-NATIVE_VERSION = re.compile(r"0\.4\.\d+\Z")
 NATIVE_PARAM_KEYS = tuple(
     key for key in PARAM_KEYS if key not in ("fe_use_oom", "fe_spawn_assist"))
 BOUND_KEYS = ("fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax")
@@ -35,23 +31,6 @@ NATIVE_FIXTURES = {
     row["expected"]["requested_scale"]: row["expected"]
     for row in native_cases() if row["name"].startswith("tasmania-pacific-")
 }
-
-
-def package_version(package):
-    package = Path(package)
-    with ZipFile(package) as archive:
-        meta = json.loads(archive.read(f"{package.stem}/info.json"))
-    version = meta.get("version")
-    if (meta.get("name") != "f-earth" or not isinstance(version, str)
-            or package.stem != f"f-earth_{version}"
-            or (version not in LEGACY_VERSIONS
-                and NATIVE_VERSION.fullmatch(version) is None)):
-        raise ValueError(f"Expected a supported F-Earth archive, got {package.name}")
-    return version
-
-
-def is_native_atlas(version):
-    return NATIVE_VERSION.fullmatch(version) is not None
 
 
 def _params(seed, scale, xmin, xmax, ymin, ymax):

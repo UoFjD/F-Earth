@@ -2,7 +2,7 @@
 
 [安装和构建](../../README.md) / [规格](../ryugi/specs/2026-12-27-f-earth-design.md) / [输入与许可](../../data-src/NOTICE-atlas.md) / [构建摘要](atlas/build.json)
 
-历史数据对应 0.4.0。当前的 [0.4.1 可选群系适配](alien-biomes.md)沿用同一地点表。
+历史数据对应 0.4.0。[0.4.1 群系适配](alien-biomes.md)和 [0.4.2 性能优化](performance.md)沿用同一地点表。
 
 ## 出生地点
 
@@ -87,7 +87,7 @@
 
 ```sh
 python tools/package_mod.py --data data-src/cache --out-dir dist/atlas --fetch
-Z=dist/atlas/f-earth_0.4.1.zip
+Z=dist/atlas/f-earth_0.4.2.zip
 GAME=/path/to/factorio
 python -m unittest discover -s tests
 luajit tests/bounds.lua

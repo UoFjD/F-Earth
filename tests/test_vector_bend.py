@@ -226,7 +226,7 @@ class VectorBendExportTests(unittest.TestCase):
                     vector_coast, "winding_expression",
                     side_effect=AssertionError("slow path used")):
             text = self.emit(bent=True, optimized=True)
-        fast.assert_called_once_with(self.edges)
+        fast.assert_called_once_with(self.edges, rebase=False)
         self.assertIn('vector_winding = "FAST",', text)
         with mock.patch.object(
                 fast_winding, "winding_expression",

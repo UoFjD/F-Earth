@@ -59,7 +59,7 @@ COAST_REFERENCE_PROFILE = "coast-022"
 COAST_REFERENCE_VERSION = "0.2.2"
 COAST_WARP_NOISE_CALLS = 8
 ATLAS_PROFILE = "atlas"
-ATLAS_VERSION = "0.4.1"
+ATLAS_VERSION = "0.4.2"
 ATLAS_OPTIONAL_DEPENDENCY = "? alien-biomes >= 0.8.1"
 
 
@@ -275,7 +275,8 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
             config_path.write_text(replaced, encoding="utf-8", newline="\n")
         generated_path = (
             build_root / "prototypes" / "generated" / "earth.lua")
-        _emit_model_lua(generated_path, model, bent=bent, optimized=optimized)
+        _emit_model_lua(generated_path, model, bent=bent, optimized=optimized,
+                        rebase=atlas is not None)
         shutil.copyfile(license_path, build_root / "LICENSE")
         shutil.copyfile(notice_path, build_root / "NOTICE.md")
         (build_root / "thumbnail.png").write_bytes(
@@ -430,13 +431,13 @@ def _mask_agreement(field, mask):
     return float(matches) / float(height * width)
 
 
-def _emit_model_lua(generated, model, *, bent=False, optimized=False):
+def _emit_model_lua(generated, model, *, bent=False, optimized=False, rebase=False):
     generated.parent.mkdir(parents=True, exist_ok=True)
     if "vector_edges" in model:
         emit_earth.write_vector_lua(
             generated, model["width"], model["height"], model["count"],
             model["digest"], model["coarse_terms"], model["vector_edges"],
-            bent=bent, optimized=optimized)
+            bent=bent, optimized=optimized, rebase=rebase)
     elif "ellipses" in model:
         emit_earth.write_lua(
             generated, model["width"], model["height"], model["count"],
@@ -746,7 +747,7 @@ def _parse_args(argv=None):
                              "shoreline profile using 1:50m + 1:10m inputs), "
                              "coast (optional 0.2.3 native optimized shore "
                              "preview), coast-022 (0.2.2 reference), or "
-                             "atlas (default 0.4.1 map menu, rivers, canals, fords, climate, ridges and deposits)")
+                             f"atlas (default {ATLAS_VERSION} map menu, rivers, canals, fords, climate, ridges and deposits)")
     parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
                         help="M2 only: candidate ranking mode "
                              "(default: exact); rejected with --profile m1")
