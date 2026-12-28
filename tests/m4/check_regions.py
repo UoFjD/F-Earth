@@ -13,7 +13,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "m2"))
-from check_bounds import ATLAS_VERSION, enable_space_age, vector_version
+from check_bounds import FULL_ATLAS_VERSIONS, enable_space_age, vector_version
 from ablate import omit
 from alien_biomes import VERSIONS, check_biomes, enable_biomes
 from run_headless_tests import prepare_case, run_factorio
@@ -153,7 +153,7 @@ def check(condition, reason):
 
 
 def verify(game, package, space_age=False, ab_dir=None):
-    check(vector_version(package) == ATLAS_VERSION, "Expected an Atlas package")
+    check(vector_version(package) in FULL_ATLAS_VERSIONS, "Expected an Atlas package")
 
     def read(**options):
         return probe(game, package, space_age=space_age, ab_dir=ab_dir, **options)

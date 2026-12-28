@@ -11,7 +11,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "m2")]
 from ablate import omit
 from alien_biomes import check_biomes, enable_biomes
 from bench_models import programs
-from check_bounds import ATLAS_VERSION, vector_version
+from check_bounds import FULL_ATLAS_VERSIONS, vector_version
 from run_headless_tests import parse_markers, prepare_case, run_factorio
 
 AFFECTS = {
@@ -41,7 +41,7 @@ def measure(folder, game, package, remove=None, *, ab_dir=None):
         check_biomes(info)
     elif "alien-biomes" in info:
         raise RuntimeError("Unexpected Alien Biomes dependency")
-    if (info["version"] != ATLAS_VERSION or info["seed"] != "42"
+    if (info["version"] != vector_version(package) or info["seed"] != "42"
             or abs(float(info["scale"]) - 450) > 1e-5):
         raise RuntimeError(f"{name}: unexpected map parameters")
     if info.get("settings", "") != "" or info.get("booleans", "") != "":
@@ -62,7 +62,7 @@ def compare(full, without, *, biomes=False):
 
 
 def verify(game, package, *, ab_dir=None):
-    if vector_version(package) != ATLAS_VERSION:
+    if vector_version(package) not in FULL_ATLAS_VERSIONS:
         raise ValueError("Expected the complete world package")
     digest = sha256(package.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory(prefix="fe-profiles-") as tmp:

@@ -27,7 +27,8 @@ RIVERS = {"nile": (33.23, 17.02, 34.40, 18.25),
           "yangtze": (115.08, 29.36, 116.77, 30.33)}
 
 
-def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, ab_dir=None, targets=None):
+def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, ab_dir=None,
+           targets=None, requested_scale=None):
     expected_version = vector_version(package)
     if not is_native_atlas(expected_version):
         raise ValueError("Waterways require an Atlas package")
@@ -53,8 +54,11 @@ def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, a
                          f'scale={scale},seed={seed}{goals}}}')
         (mods/"fe-probe_0.1.0/windows.lua").write_text("return {"+",".join(items)+"}")
         map_gen = folder/"map-gen-settings.json"
+        # The 5500 preset can be clipped. Use the effective scale for the
+        # window geometry above, but the actual preset name on the new map.
+        selection = scale if requested_scale is None else requested_scale
         map_gen.write_text(json.dumps({"property_expression_names": {
-            "fe_02_scale": "fe_scale_" + str(int(scale))}}))
+            "fe_02_scale": "fe_scale_" + str(int(selection))}}))
         save = folder/"world.zip"
         run_factorio(game, config, mods, [
             "--no-crash-handler", "--create", save, "--map-gen-seed", seed,

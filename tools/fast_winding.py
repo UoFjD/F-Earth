@@ -193,25 +193,25 @@ def _rebase(line, low, high):
     return line
 
 
-def _span(group, ops, up, rebase):
-    low, high = group[0].low, group[-1].high
-
+def _threshold(group, ops, rebase):
     def emit(line):
-        # Each min/max is non-expansive, provided every line is bounded on
-        # the *whole* group, not just its own original segment.
-        if rebase:
-            line = _rebase(line, low, high)
-            if not line.y:
-                return f"{_fmt(line.x)}+v*{_fmt(line.slope)}"
+        if rebase and not line.y:
+            return f"{_fmt(line.x)}+v*{_fmt(line.slope)}"
         return _line_expr(line)
 
     expression = emit(group[0])
     for op, line in zip(ops, group[1:]):
         expression = f"{op}({expression},{emit(line)})"
-    return _Span(low, high, up, f"u<{expression}")
+    return expression
 
 
-def _process_run(lines, up, rebase=False):
+def _rebased(group):
+    # Min/max is non-expansive if each line is bounded on the entire
+    # group's interval, including extrapolation beyond its own segment.
+    return [_rebase(line, group[0].low, group[-1].high) for line in group]
+
+
+def _groups(lines, up):
     # Work from south to north without reversing any line's arithmetic.
     ordered = lines if up else lines[::-1]
     group, ops = [ordered[0]], []
@@ -219,12 +219,18 @@ def _process_run(lines, up, rebase=False):
         op = (_append_op(group, line, ordered[-1].high)
               if len(group) < _MAX_GROUP else None)
         if op is None:
-            yield _span(group, ops, up, rebase)
+            yield group, ops
             group, ops = [line], []
         else:
             ops.append(op)
             group.append(line)
-    yield _span(group, ops, up, rebase)
+    yield group, ops
+
+
+def _process_run(lines, up, rebase=False):
+    for group, ops in _groups(lines, up):
+        expr = _threshold(_rebased(group) if rebase else group, ops, rebase)
+        yield _Span(group[0].low, group[-1].high, up, f"u<{expr}")
 
 
 def _pair_terms(spans):
@@ -249,11 +255,9 @@ def _term(span):
     return f"((v>={_fmt(start)})-(v>={_fmt(end)}))*({span.test})"
 
 
-def winding_expression(edges, *, rebase=False):
-    """Compile validated edges into a signed, latitude-binned expression."""
-    spans = (span for lines, up in _runs(edges) for span in _process_run(lines, up, rebase))
+def _bands(spans, compile_band):
     bins = defaultdict(list)
-    for span in _pair_terms(spans):
+    for span in spans:
         bins[math.floor(span.low / 30)].append(span)
     parts = []
     for key in sorted(bins):
@@ -262,9 +266,15 @@ def winding_expression(edges, *, rebase=False):
         grouped = bins[key]
         low = min(t.low for t in grouped) - _LATITUDE_MARGIN
         high = max(t.high for t in grouped) + _LATITUDE_MARGIN
-        body = emit_earth.balanced_sum(_term(t) for t in grouped)
+        body = compile_band(grouped)
         parts.append(
             f"if((fe_lat0 - fe_ymin / fe_scale >= {_fmt(_norm(low, 11))}) * "
             f"(fe_lat0 - fe_ymax / fe_scale <= {_fmt(_norm(high, 11))}), "
             f"{body}, 0)")
     return emit_earth.balanced_sum(parts)
+
+
+def winding_expression(edges, *, rebase=False):
+    """Compile validated edges into a signed, latitude-binned expression."""
+    spans = (span for lines, up in _runs(edges) for span in _process_run(lines, up, rebase))
+    return _bands(_pair_terms(spans), lambda group: emit_earth.balanced_sum(_term(t) for t in group))

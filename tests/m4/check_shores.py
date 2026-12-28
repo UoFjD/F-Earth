@@ -40,13 +40,47 @@ def compare(game, baseline, candidate, ab_dir=None):
     return report
 
 
+def check_vertices(game, baseline, candidate, scan):
+    """Generate the actual shoreline surrounding every observed field change."""
+    report = dict(baseline=sha256(baseline.read_bytes()).hexdigest(),
+                  candidate=sha256(candidate.read_bytes()).hexdigest(), cases=[])
+    if any(scan[key] != report[key] for key in ("baseline", "candidate")):
+        raise ValueError("Vertex scan belongs to other archives")
+    for name, case in scan["cases"].items():
+        if not case["positions"]:
+            continue
+        prefix, _, option = name.rpartition("_")
+        if prefix != "tasmania_pacific":
+            raise ValueError("Unsupported projection")
+        scale, seed = case["scale"], case["seed"]
+        sites = {f"corner{i}": p for i, p in enumerate(case["positions"])}
+        windows = {k: (147.33+(x-64)/scale, -42.88-(y+64)/scale,
+                       147.33+(x+64)/scale, -42.88-(y-64)/scale) for k, (x, y) in sites.items()}
+        a, b = [sample(game, z, scale, seed, windows, requested_scale=int(option))
+                for z in (baseline, candidate)]
+        observed = {}
+        for key, pos in sites.items():
+            before, after = a[key][0] > 0, b[key][0] > 0
+            observed[key] = dict(compare_masks(before, after), position=pos,
+                                 before_water=bool(before[64, 64]), after_water=bool(after[64, 64]))
+        report["cases"].append(dict(scale=scale, seed=seed, ab=False, windows=observed))
+    return report
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("game", "baseline", "candidate", "output"):
         parser.add_argument("--"+key, type=Path, required=True)
     parser.add_argument("--ab-dir", type=Path)
+    parser.add_argument("--vertices", type=Path, help="Only revisit changes from check_vertex_tiles.py")
     args = parser.parse_args()
-    report = compare(args.game.resolve(), args.baseline.resolve(), args.candidate.resolve(), args.ab_dir)
+    paths = args.game.resolve(), args.baseline.resolve(), args.candidate.resolve()
+    if args.vertices:
+        if args.ab_dir:
+            parser.error("Vertex scans use Base only")
+        report = check_vertices(*paths, json.loads(args.vertices.read_text()))
+    else:
+        report = compare(*paths, args.ab_dir)
     args.output.write_text(json.dumps(report, indent=2)+"\n")
     if any(w["connectivity"] or w["away_from_coast"]
            for case in report["cases"] for w in case["windows"].values()):
