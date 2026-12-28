@@ -155,6 +155,15 @@ do
   end
   equals(props.fe_canals_on, "0", "canals frozen off")
   equals(props.fe_fords_on, "0", "fords frozen off")
+  equals(props.fe_requested_scale, string.format("%.17g", 450),
+    "requested scale frozen in props")
+  equals(noise.fe_requested_scale.expression, string.format("%.17g", 450),
+    "requested scale scalar prototype")
+  equals(props.fe_earth_exempt, nil, "no planet exemption prop")
+  equals(noise.fe_earth_exempt.expression, "0", "exemption default off")
+  equals(props.fe_oom_enabled, string.format("%.17g", computed.fe_use_oom),
+    "out-of-map enabled frozen numeric")
+  ok(props.fe_oom_enabled ~= "fe_use_oom", "no property alias for out-of-map")
   equals(props.unrelated, "keep", "unrelated prop preserved")
   equals(props.elevation, nil, "props.elevation not overridden")
   equals(props.starting_resources_lake_mask, nil,
@@ -209,7 +218,14 @@ do
     end
   end
   ok(saw_basis, "fine warp uses basis_noise")
+  contains(noise.fe_warp_mid_u.expression, "fe_lon_raw",
+    "mid warp uses unwrapped longitude")
+  ok(noise.fe_warp_mid_u.expression:find("fe_u0", 1, true) == nil,
+    "mid warp must not use wrapped coarse index")
   contains(noise.fe_detail_amp.expression, "fe_scale", "detail fade scale")
+  contains(noise.fe_detail_amp.expression, "360", "detail width/360")
+  ok(noise.fe_detail_amp.expression:find("45.5111", 1, true) == nil,
+    "detail amplitude must not hardcode old reference scale")
   contains(noise.fe_warp_len.expression, "sqrt", "warp length bound")
   contains(noise.fe_warp_scale.expression, "0.38", "warp amplitude cap")
   contains(noise.fe_u.expression, "64", "fine u period")
@@ -230,6 +246,10 @@ do
     "fine saturating ramp")
   contains(noise.fe_natural_elevation.expression, "fe_earth_fine",
     "fine score input")
+  contains(noise.fe_natural_elevation.expression, "-4",
+    "deep ocean reaches below -3")
+  ok(noise.fe_natural_elevation.expression:find("-2.5", 1, true) == nil,
+    "old -2.5 ocean clamp removed")
 
   contains(noise.fe_spawn_radius.expression, "172 + 12",
     "irregular radius")
@@ -246,10 +266,12 @@ do
   equals(noise.fe_spawn_assisted_elevation.expression:find(
     "fe_spawn_floor", 1, true) ~= nil, true, "elevation uses shared floor")
 
-  equals(noise.fe_starting_lake_mask.expression:find(
-    "fe_earth_exempt > 0.5", 1, true) ~= nil, true, "mask exemption flag")
-  contains(noise.fe_starting_lake_mask.expression, "fe_original_lake_mask",
-    "mask exemption original")
+  ok(noise.fe_starting_lake_mask.expression:find(
+    "fe_earth_exempt", 1, true) == nil,
+    "mask expression must not depend on exemption")
+  ok(noise.fe_starting_lake_mask.expression:find(
+    "fe_original_lake_mask", 1, true) == nil,
+    "mask expression must not depend on original mask")
   contains(noise.fe_starting_lake_mask.expression, "fe_d_box < 0",
     "mask box")
   contains(noise.fe_starting_lake_mask.expression, "fe_earth_mask",
@@ -274,10 +296,13 @@ do
     "out-of-map gate")
   contains(out_of_map.autoplace.probability_expression,
     "fe_d_box < 0", "out-of-map box")
+  contains(out_of_map.autoplace.probability_expression,
+    "fe_earth_exempt < 0.5", "out-of-map exempt guard")
   contains(out_of_map.autoplace.probability_expression, "inf",
     "out-of-map probability")
   equals(noise.fe_oom_enabled.expression, "0", "named out-of-map key default off")
-  equals(props.fe_oom_enabled, "fe_use_oom", "planet enables out-of-map key")
+  equals(props.fe_oom_enabled, string.format("%.17g", computed.fe_use_oom),
+    "planet freezes out-of-map key numerically")
   local tile_settings = data.raw.planet.nauvis.map_gen_settings
     .autoplace_settings.tile.settings
   ok(type(tile_settings["out-of-map"]) == "table",
@@ -286,14 +311,20 @@ do
   local default_props = data.raw["map-gen-presets"].default["default"]
     .basic_settings.property_expression_names
   equals(default_props.fe_earth_exempt, nil, "default preset untouched")
+  equals(default_props.starting_resources_lake_mask, nil,
+    "default preset mask untouched")
   local rich_props = data.raw["map-gen-presets"].default["rich-resources"]
     .basic_settings.property_expression_names
   equals(rich_props.fe_earth_exempt, nil, "implicit preset not exempt")
+  equals(rich_props.starting_resources_lake_mask, nil,
+    "implicit preset mask untouched")
   local island_props = data.raw["map-gen-presets"].default.island
     .basic_settings.property_expression_names
   equals(island_props.fe_earth_exempt, "1", "island preset exempt")
   equals(island_props.elevation, "elevation_island",
     "island explicit elevation preserved")
+  equals(island_props.starting_resources_lake_mask, "fe_original_lake_mask",
+    "island mask uses original")
   local ribbon_props = data.raw["map-gen-presets"].default["ribbon-world"]
     .basic_settings.property_expression_names
   equals(ribbon_props.fe_earth_exempt, "1", "ribbon preset exempt")
@@ -313,9 +344,49 @@ do
     "deepwater boundary saved flag")
   equals(props.fe_spawn_assist, string.format("%.17g", 0),
     "assist off saved flag")
-  equals(props.fe_oom_enabled, "fe_use_oom", "deepwater key still planetary")
+  equals(props.fe_oom_enabled, string.format("%.17g", 0),
+    "deepwater freezes out-of-map key off")
   equals(data.raw.tile["out-of-map"].autoplace ~= nil, true,
     "out-of-map autoplace registered in deepwater mode")
+end
+
+-- Requested scale is distinct from assisted/clamped actual scale.
+do
+  local data = load_data(stub_model, {
+    ["f-earth-scale"] = 30,
+    ["f-earth-spawn-preset"] = "custom",
+    ["f-earth-spawn-lat"] = 85,
+    ["f-earth-spawn-lon"] = 0,
+    ["f-earth-lat-north"] = 85,
+    ["f-earth-lat-south"] = -60,
+  })
+  local noise = new_prototypes(data)
+  local props = data.raw.planet.nauvis.map_gen_settings
+    .property_expression_names
+  equals(props.fe_requested_scale, string.format("%.17g", 30),
+    "polar requested scale frozen")
+  equals(noise.fe_requested_scale.expression, string.format("%.17g", 30),
+    "polar requested scale scalar")
+  equals(props.fe_scale, string.format("%.17g", 38.4),
+    "polar actual scale boosted")
+  equals(noise.fe_scale.expression, string.format("%.17g", 38.4),
+    "polar actual scale prototype")
+end
+
+-- Missing startup scale falls back to config.defaults.
+do
+  package.loaded["prototypes.generated.earth"] = stub_model
+  local saved_data, saved_settings = data, settings
+  local fixture = make_data()
+  data = fixture
+  settings = { startup = {} }
+  dofile("f-earth/data.lua")
+  local props = fixture.raw.planet.nauvis.map_gen_settings
+    .property_expression_names
+  equals(props.fe_requested_scale,
+    string.format("%.17g", config.defaults["f-earth-scale"]),
+    "default requested scale fallback")
+  data, settings = saved_data, saved_settings
 end
 
 -- Locale integration for the bilingual scale notice.
@@ -337,7 +408,7 @@ do
   end
 end
 
--- Control stage: one notice only when saved scale differs; never mutates props.
+-- Control stage: storage only, saved request vs saved actual, exemption guard.
 do
   package.loaded["prototypes.generated.earth"] = nil
   local registered = {}
@@ -349,8 +420,9 @@ do
       handler = callback
     end,
   }
-  settings = make_settings()
-  global = {}
+  storage = {}
+  global = nil
+  settings = { startup = { ["f-earth-scale"] = { value = 999 } } }
   dofile("f-earth/control.lua")
   equals(#registered, 1, "only one control event registered")
   equals(registered[1], defines.events.on_player_created,
@@ -379,26 +451,43 @@ do
     return messages
   end
 
-  local unadjusted = { fe_scale = string.format("%.17g", 450.0) }
-  equals(#invoke(1, unadjusted), 0, "no notice when scale matches")
+  local unadjusted = {
+    fe_scale = string.format("%.17g", 450.0),
+    fe_requested_scale = string.format("%.17g", 450.0),
+  }
+  equals(#invoke(1, unadjusted), 0,
+    "no notice when saved request matches actual despite changed startup")
 
   local adjusted = {
-    fe_scale = string.format("%.17g", 2995.9146618247846),
-    fe_lon0 = "0",
+    fe_scale = string.format("%.17g", 38.4),
+    fe_requested_scale = string.format("%.17g", 30.0),
+    fe_earth_exempt = "0",
   }
-  local before = adjusted.fe_scale
+  local before_scale, before_request = adjusted.fe_scale, adjusted.fe_requested_scale
   local first = invoke(1, adjusted)
   equals(#first, 1, "one scale notice for adjusted scale")
   equals(first[1][1], "f-earth.scale-adjusted", "notice localisation key")
-  equals(first[1][2], "450", "notice requested scale")
-  ok(tonumber(first[1][3]) > 2995 and tonumber(first[1][3]) < 2997,
-    "notice actual scale")
-  equals(adjusted.fe_scale, before, "control must not rewrite saved props")
+  equals(first[1][2], "30", "notice saved requested scale")
+  equals(first[1][3], "38.4", "notice saved actual scale")
+  equals(adjusted.fe_scale, before_scale, "control must not rewrite saved scale")
+  equals(adjusted.fe_requested_scale, before_request,
+    "control must not rewrite saved request")
   equals(#invoke(1, adjusted), 0, "notice shown only once per player")
+  equals(storage.fe_scale_notice[1], true, "notice recorded in storage")
   local second_player = invoke(2, adjusted)
   equals(#second_player, 1, "new player receives one notice")
 
-  equals(#invoke(3, { fe_lon0 = "0" }), 0, "old save without props is silent")
+  local exempt = {
+    fe_scale = string.format("%.17g", 38.4),
+    fe_requested_scale = string.format("%.17g", 30.0),
+    fe_earth_exempt = "1",
+  }
+  equals(#invoke(3, exempt), 0, "exempt preset receives no scale notice")
+  equals(#invoke(4, { fe_scale = "38.4" }), 0,
+    "old save without requested prop is silent")
+  equals(#invoke(5, { fe_lon0 = "0" }), 0,
+    "old save without saved props is silent")
+  ok(global == nil, "control must not create or assign a global table")
 end
 
 print(string.format("world tests passed: %d assertions", passed))

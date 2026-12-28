@@ -1,4 +1,6 @@
 -- Runtime control: no terrain events and no rewriting of saved world props.
+local fallback_state = {}
+
 local function format_scale(value)
   return string.format("%.6g", value)
 end
@@ -14,24 +16,25 @@ local function on_player_created(event)
   end
   local map_gen = surface and surface.map_gen_settings
   local props = map_gen and map_gen.property_expression_names
-  local saved_scale = props and tonumber(props["fe_scale"])
-  if not saved_scale then
+  if not props then
     return
   end
-  local startup = settings and settings.startup
-    and settings.startup["f-earth-scale"]
-  local requested_scale = startup and startup.value
-  if type(requested_scale) ~= "number" then
+  local exempt = tonumber(props["fe_earth_exempt"]) or 0
+  if exempt > 0.5 then
+    return
+  end
+  local saved_scale = tonumber(props["fe_scale"])
+  local requested_scale = tonumber(props["fe_requested_scale"])
+  if not saved_scale or not requested_scale then
     return
   end
   if math.abs(saved_scale - requested_scale) <= 1e-9 then
     return
   end
 
-  local state = global
+  local state = storage
   if state == nil then
-    state = {}
-    global = state
+    state = fallback_state
   end
   state.fe_scale_notice = state.fe_scale_notice or {}
   if state.fe_scale_notice[event.player_index] then

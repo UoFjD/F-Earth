@@ -2,6 +2,8 @@
 -- Pure data-stage module: callers provide the data table, generated model and
 -- bounds.compute(settings.startup) result.
 
+local config = require("prototypes.config")
+
 local terrain = {}
 
 local PARAM_KEYS = {
@@ -14,70 +16,40 @@ local function fmt_num(value)
   return string.format("%.17g", value)
 end
 
-local function find_preset_property_tables(preset)
-  local tables = {}
-  if type(preset) ~= "table" then
-    return tables
-  end
-  if type(preset.basic_settings) == "table"
-      and type(preset.basic_settings.property_expression_names) == "table" then
-    tables[#tables + 1] = preset.basic_settings.property_expression_names
-  end
-  if type(preset.advanced_settings) == "table"
-      and type(preset.advanced_settings.property_expression_names) == "table" then
-    tables[#tables + 1] = preset.advanced_settings.property_expression_names
-  end
-  if type(preset.map_gen_settings) == "table"
-      and type(preset.map_gen_settings.property_expression_names) == "table" then
-    tables[#tables + 1] = preset.map_gen_settings.property_expression_names
-  end
-  if type(preset.property_expression_names) == "table" then
-    tables[#tables + 1] = preset.property_expression_names
-  end
-  return tables
-end
-
 local function mark_explicit_elevation_presets(data)
   local root = data.raw["map-gen-presets"]
   if type(root) ~= "table" then
     return
   end
-
-  local function visit(group_name, preset_name, preset)
-    if type(preset) ~= "table" then
-      return
-    end
-    local is_default = (group_name == "default" and preset_name == "default")
-      or preset.default == true
-    if is_default then
-      return
-    end
-    for _, prop_table in ipairs(find_preset_property_tables(preset)) do
-      if prop_table.elevation ~= nil then
-        prop_table.fe_earth_exempt = "1"
-      end
-    end
-  end
-
-  local function looks_like_preset(value)
-    return type(value) == "table" and (
-      type(value.basic_settings) == "table"
-      or type(value.advanced_settings) == "table"
-      or type(value.map_gen_settings) == "table"
-      or type(value.property_expression_names) == "table")
-  end
-
   for group_name, group in pairs(root) do
     if type(group) == "table" then
-      if looks_like_preset(group) then
-        visit("default", group_name, group)
-      else
-        for preset_name, preset in pairs(group) do
-          visit(group_name, preset_name, preset)
+      for preset_name, preset in pairs(group) do
+        local is_default = (group_name == "default" and preset_name == "default")
+          or (type(preset) == "table" and preset.default == true)
+        if not is_default and type(preset) == "table" then
+          local basic = preset.basic_settings
+          local props = type(basic) == "table"
+            and basic.property_expression_names
+          if type(props) == "table" and props.elevation ~= nil then
+            props.fe_earth_exempt = "1"
+            if props.starting_resources_lake_mask == nil then
+              props.starting_resources_lake_mask = "fe_original_lake_mask"
+            end
+          end
         end
       end
     end
   end
+end
+
+local function requested_scale_value()
+  if type(settings) == "table" and type(settings.startup) == "table" then
+    local entry = settings.startup["f-earth-scale"]
+    if type(entry) == "table" and type(entry.value) == "number" then
+      return entry.value
+    end
+  end
+  return config.defaults["f-earth-scale"]
 end
 
 function terrain.apply(data, earth, params)
@@ -118,8 +90,10 @@ function terrain.apply(data, earth, params)
 
   extend_noise("fe_oom_enabled", "0")
   extend_noise("fe_earth_exempt", "0")
-  props.fe_oom_enabled = "fe_use_oom"
-  props.fe_earth_exempt = "0"
+  props.fe_oom_enabled = fmt_num(params.fe_use_oom)
+  local requested_scale = requested_scale_value()
+  extend_noise("fe_requested_scale", fmt_num(requested_scale))
+  props.fe_requested_scale = fmt_num(requested_scale)
 
   -- Indirect elevation and entity-mask hooks preserve explicit map presets.
   extend_noise("fe_base_elevation", old_elevation)
@@ -152,10 +126,14 @@ function terrain.apply(data, earth, params)
       .. " - 0.5), 0, " .. vmax_s .. ")")
 
   -- Fine-only, bounded basis_noise warp. Coarse coordinates stay exact.
+  local mid_u = "((((fe_lon_raw + 180) / 360) * " .. width_s
+    .. " - 0.5) / 2.5)"
   extend_noise("fe_warp_mid_u",
-    "0.22 * clamp(basis_noise(fe_u0 / 2.5, fe_v0 / 2.5, 101, 2, 0.5, 1), -1, 1)")
+    "0.22 * clamp(basis_noise(" .. mid_u
+      .. ", fe_v0 / 2.5, 101, 2, 0.5, 1), -1, 1)")
   extend_noise("fe_warp_mid_v",
-    "0.22 * clamp(basis_noise(fe_u0 / 2.5, fe_v0 / 2.5, 102, 2, 0.5, 1), -1, 1)")
+    "0.22 * clamp(basis_noise(" .. mid_u
+      .. ", fe_v0 / 2.5, 102, 2, 0.5, 1), -1, 1)")
   extend_noise("fe_detail_u",
     "0.65 * clamp(basis_noise(" .. ix .. " / 24, " .. iy
       .. " / 24, 201, 2, 0.5, 1), -1, 1) + 0.35 * clamp(basis_noise("
@@ -165,7 +143,7 @@ function terrain.apply(data, earth, params)
       .. " / 24, 202, 2, 0.5, 1), -1, 1) + 0.35 * clamp(basis_noise("
       .. ix .. " / 8, " .. iy .. " / 8, 212, 2, 0.5, 1), -1, 1)")
   extend_noise("fe_detail_amp",
-    "min(0.18, 3.5 / max(fe_scale / 45.5111, 1)) * "
+    "min(0.18, 3.5 / max(fe_scale * 360 / " .. width_s .. ", 1)) * "
       .. "clamp((fe_scale - 180) / 180, 0, 1)")
   extend_noise("fe_warp_du", "fe_warp_mid_u + fe_detail_amp * fe_detail_u")
   extend_noise("fe_warp_dv", "fe_warp_mid_v + fe_detail_amp * fe_detail_v")
@@ -208,7 +186,7 @@ function terrain.apply(data, earth, params)
 
   -- Field scores are sign targets, not calibrated distance: saturate them.
   extend_noise("fe_natural_elevation",
-    "clamp(fe_earth_fine * 2.5, -2.5, 2.5)")
+    "clamp(fe_earth_fine * 4, -4, 2.5)")
   extend_noise("fe_spawn_assisted_elevation",
     "if(fe_pond_dist < 9, min(max(fe_natural_elevation, fe_spawn_floor), "
       .. "fe_pond_depth), max(fe_natural_elevation, fe_spawn_floor))")
@@ -228,8 +206,7 @@ function terrain.apply(data, earth, params)
       .. "clamp(max(fe_coarse_land, fe_spawn_floor_mask), 0, 1)), "
       .. "fe_coarse_land)")
   extend_noise("fe_starting_lake_mask",
-    "if(fe_earth_exempt > 0.5, fe_original_lake_mask, "
-      .. "if(fe_d_box < 0, 0, fe_earth_mask))")
+    "if(fe_d_box < 0, 0, fe_earth_mask)")
 
   data:extend(new_prototypes)
 
@@ -237,7 +214,7 @@ function terrain.apply(data, earth, params)
   if out_of_map then
     out_of_map.autoplace = {
       probability_expression =
-        "if((fe_oom_enabled > 0.5) * (fe_d_box < 0), inf, -inf)",
+        "if((fe_oom_enabled > 0.5) * (fe_earth_exempt < 0.5) * (fe_d_box < 0), inf, -inf)",
     }
   end
 
