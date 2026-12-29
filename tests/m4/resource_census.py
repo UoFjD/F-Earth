@@ -1,4 +1,4 @@
-"""Measure generated resource entities. Default frame is Pacific Tasmania, Base only."""
+"""Measure generated resource entities for the seven Atlas scales."""
 import argparse
 from collections import defaultdict
 from hashlib import sha256
@@ -14,6 +14,10 @@ sys.path.insert(0, str(HERE.parent))
 from ablate import omit
 from run_headless_tests import prepare_case, run_factorio
 
+CATALOG = HERE.parents[1] / "atlas" / "starts.json"
+SCALES = tuple(json.loads(CATALOG.read_text(encoding="utf-8"))["scales"])
+MODES = ("base", "land", "ordinary", "atlas")
+ORDINARY_ISOLATION = 'data.raw["noise-expression"].fe_ore_reach.expression = "0"\n'
 SIDE = 15 * 32
 COLS, ROWS = 24, 10
 
@@ -22,6 +26,24 @@ def bounds(scale):
     """Integer hundredths keep the same floor/ceil as the fixed site in Atlas."""
     return (-17733*scale//100, -12788*scale//100,
             (18267*scale+99)//100, (1712*scale+99)//100)
+
+
+def map_settings(mode, scale):
+    if mode == "base":
+        return {}
+    return {"property_expression_names": {
+        "fe_01_layout": "fe_pacific",
+        "elevation": "fe_elevation_earth",
+        "fe_02_scale": f"fe_scale_{scale}",
+    }}
+
+
+def isolate(mods, probe, mode):
+    if mode == "land":
+        omit(mods, ["resources"])
+    elif mode == "ordinary":
+        (probe / "data-final-fixes.lua").write_text(
+            ORDINARY_ISOLATION, encoding="utf-8")
 
 
 def partition(frame):
@@ -56,7 +78,7 @@ def observe(game, package, mode, scale, seed, boxes):
         case, config, mods = prepare_case(
             Path(home), "census", game, package, {}, HERE / "resource_census.lua")
         probe = mods / "fe-probe_0.1.0"
-        settings = {}
+        settings = map_settings(mode, scale)
         if mode == "base":
             (mods / package.name).unlink()
             meta = json.loads((probe / "info.json").read_bytes())
@@ -65,9 +87,7 @@ def observe(game, package, mode, scale, seed, boxes):
             mod_list = {"mods": [{"name": n, "enabled": True} for n in ("base", "fe-probe")]}
             (mods / "mod-list.json").write_text(json.dumps(mod_list))
         else:
-            settings["property_expression_names"] = {"fe_02_scale": f"fe_scale_{scale}"}
-            if mode == "land":
-                omit(mods, ["resources"])
+            isolate(mods, probe, mode)
         expected = (*bounds(scale), scale, 0, 147.33, -42.88, 1)
         (probe / "census_input.lua").write_text(
             f"return {{seed={seed},expected={lua_list(expected)},"
@@ -115,14 +135,25 @@ def run(game, package, mode, scale, seed, output, plan):
         print(mode, scale, len(rows), "/", len(plan), flush=True)
 
 
-if __name__ == "__main__":
+def parse_args(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--game", type=Path, required=True)
     cli.add_argument("--zip", type=Path, required=True)
     cli.add_argument("--output", type=Path, required=True)
-    cli.add_argument("--mode", choices=("base", "land", "atlas"), required=True)
-    cli.add_argument("--scale", type=int, choices=(30, 450), required=True)
+    cli.add_argument("--mode", choices=MODES, required=True)
+    cli.add_argument("--scale", type=int, choices=SCALES, required=True)
     cli.add_argument("--seed", type=int, default=42)
-    args = cli.parse_args()
+    cli.add_argument("--full", action="store_true",
+                     help="enumerate every block instead of sampling")
+    return cli.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    plan = sample(partition(bounds(args.scale)), full=args.full)
     run(args.game.resolve(), args.zip.resolve(), args.mode, args.scale, args.seed,
-        args.output, sample(partition(bounds(args.scale)), full=args.scale == 30))
+        args.output, plan)
+
+
+if __name__ == "__main__":
+    main()
