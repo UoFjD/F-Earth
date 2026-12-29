@@ -46,6 +46,17 @@ class StartupParserTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "version"):
             startup.parse_log(LOG, "0.4.4")
 
+    def test_checks_the_loaded_biome_mods_in_each_fresh_process(self):
+        enabled = LOG.replace("   0.171", """   0.090 Loading mod alien-biomes 0.8.1 (data.lua)
+  ["alien-biomes"] = "0.8.1",
+  ["alien-biomes-graphics"] = "0.8.0",
+   0.171""")
+        startup.parse_log(enabled, "0.4.5", ab=True)
+        for text, ab in [(enabled, False), (LOG, True),
+                         (enabled.replace("0.8.0", "0.7.0"), True)]:
+            with self.assertRaisesRegex(ValueError, "Alien Biomes"):
+                startup.parse_log(text, "0.4.5", ab=ab)
+
     def test_cli_defaults_and_positive_runs(self):
         args = startup.parse_args([
             "--previous", "previous.zip", "--zip", "candidate.zip",

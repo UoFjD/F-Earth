@@ -6,9 +6,15 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent/"m4"))
 import ablate
 import check_cost
+import package_mod
 
 
 class AtlasCostTests(unittest.TestCase):
+    def test_full_world_checks_accept_the_shipped_indexed_build(self):
+        for version in package_mod.ATLAS_VERSIONS.values():
+            self.assertIn(version, check_cost.FULL_ATLAS_VERSIONS)
+        self.assertNotIn("0.4.0", check_cost.FULL_ATLAS_VERSIONS)
+
     def test_terrain_costs_do_not_leak_to_entities_with_biomes(self):
         self.assertEqual(check_cost.AFFECTS["coast"], {"Tile"})
         self.assertEqual(check_cost.AFFECTS["volcanoes"], {"Tile"})

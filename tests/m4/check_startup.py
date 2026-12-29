@@ -11,7 +11,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "m2"))
-from compare_maps import ATLAS, enable_biomes, geo, identity, prepare_case
+from compare_maps import ATLAS, VERSIONS, enable_biomes, geo, identity, prepare_case
 
 LABELS = ("candidate", "previous", "previous_ab", "candidate_ab")
 TIMINGS = ("init_s", "core_checksum_s", "prototype_s", "map_compile_s",
@@ -44,12 +44,17 @@ def _seconds(value, label, positive=False):
     return number
 
 
-def parse_log(log, expected_version):
+def parse_log(log, expected_version, *, ab=False):
     header_time, engine = _single(log, "header")
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", engine):
         raise ValueError("Invalid engine version")
     if _single(log, "mod") != str(expected_version):
         raise ValueError("Unexpected loaded f-earth version")
+    # The graphics-only dependency has no data.lua. Read both versions from
+    # the active mod list that Alien Biomes prints on startup.
+    versions = dict(re.findall(r'\["(alien-biomes(?:-graphics)?)"\]\s*=\s*"([^"]+)"', log))
+    if versions != (VERSIONS if ab else {}) or ("Loading mod alien-biomes " in log) != ab:
+        raise ValueError("Unexpected Alien Biomes versions or load state")
     core_time = _seconds(_single(log, "core"), "core checksum time")
     prototype_time = _seconds(_single(log, "prototype"), "prototype checksum time")
     init_time = _seconds(_single(log, "init"), "initialisation time")
@@ -87,7 +92,8 @@ def run_once(root, name, label, package, ab_dir, seed, expected_version):
     save = folder / "world.zip"
     if not save.is_file() or save.stat().st_size == 0:
         raise RuntimeError(f"{label}: missing world.zip")
-    parsed = parse_log((folder / "create.log").read_text(), expected_version)
+    parsed = parse_log((folder / "create.log").read_text(), expected_version,
+                       ab=label.endswith("_ab"))
     record = {key: parsed[key] for key in
               ("init_s", "core_checksum_s", "prototype_s",
                "map_compile_s", "goodbye_s")}
@@ -138,6 +144,7 @@ def benchmark(previous, candidate, ab_dir, runs=4, seed=42):
         "seed": seed,
         "order": order,
         "engine_version": next(iter(engine_versions)),
+        "ab_versions": VERSIONS,
         "results": results,
     }
 
