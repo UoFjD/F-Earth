@@ -56,7 +56,7 @@
 
 ## 复现
 
-安装 [Python 依赖](../../tools/requirements.txt)。按 [README](../../README.md) 准备数据，在仓库根目录放置 Base 2.1.24 无头版目录 `factorio` 和 Terra 发布 ZIP。令 `AB_DIR` 指向两个 AB ZIP 的目录，`SA` 指向 Space Age 2.1.25 安装根目录。基准脚本只在临时目录中建图。以下命令使用本次实验的源码提交 `777688d`。当前默认版见 [0.4.6](startup.md)。
+安装 [Python 依赖](../../tools/requirements.txt)。按 [README](../../README.md) 准备数据，在仓库根目录放置 Base 2.1.24 无头版目录 `factorio` 和 Terra 发布 ZIP。令 `AB_DIR` 指向两个 AB ZIP 的目录，`SA` 指向 Space Age 2.1.25 安装根目录。基准脚本只在临时目录中建图。以下命令使用本次实验的源码提交 `777688d`。后续的启动实验见 [0.4.6](startup.md)。
 
 ```sh
 D=dist/atlas-vertices

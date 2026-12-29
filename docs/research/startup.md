@@ -1,6 +1,6 @@
 # F-Earth 0.4.6 启动和分区矢量海岸
 
-**0.4.6 成为默认构建。** 保留 [0.4.5 的分区矢量海岸](cells.md)。在本机启动并创建一张地图，无 Alien Biomes 时节省 2.33 秒，启用 Alien Biomes 时节省 2.38 秒。没有新增外部缓存或地图设置。
+**此页记录 0.4.6 的启动实验。** 新版见 [0.4.8 近岸水色](shelf.md)。0.4.6 保留 [0.4.5 的分区矢量海岸](cells.md)。在本机启动并创建一张地图，无 Alien Biomes 时节省 2.33 秒，启用 Alien Biomes 时节省 2.38 秒。没有新增外部缓存或地图设置。
 
 ## 启动时间
 
@@ -41,7 +41,7 @@
 
 ## 复现
 
-按 [README](../../README.md) 准备 Python 环境、地理数据和仓库内的 `factorio` 目录。计时使用 GNU time。令 `AB_DIR` 指向 AB 与图形依赖包所在目录，`SA` 指向 Space Age 2.1.25 根目录。计时命令依次运行。
+在提交 `a7baea5` 下按 [README](../../README.md) 准备 Python 环境、地理数据和仓库内的 `factorio` 目录。计时使用 GNU time。令 `AB_DIR` 指向 AB 与图形依赖包所在目录，`SA` 指向 Space Age 2.1.25 根目录。计时命令依次运行。
 
 ```sh
 D=dist/atlas

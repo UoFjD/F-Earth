@@ -1,0 +1,228 @@
+{
+  "baseline": "8e18dd9fd36f1eda7f4db6f01647662cb9b764eda60af1ddd41670685799cb9b",
+  "candidate": "60f08ebf490e8a2c7e775ef4553d2b42e6f76bea30d08147fa5e926f54e39c6f",
+  "cases": [
+    {
+      "scale": 450,
+      "seed": 42,
+      "ab": false,
+      "windows": {
+        "jp": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 4969,
+          "near_deep": 5,
+          "far_water": 48906,
+          "far_plain": 32,
+          "interface_count": 882,
+          "interface_in_band": 841,
+          "interface_p10": 5.830951894845301,
+          "interface_p50": 7.0710678118654755,
+          "interface_p90": 9.219544457292887
+        },
+        "bc": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 1492,
+          "near_deep": 0,
+          "far_water": 13248,
+          "far_plain": 31,
+          "interface_count": 222,
+          "interface_in_band": 205,
+          "interface_p10": 6.4031242374328485,
+          "interface_p50": 7.810249675906654,
+          "interface_p90": 9.894431223130109
+        },
+        "it": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 2630,
+          "near_deep": 0,
+          "far_water": 75648,
+          "far_plain": 138,
+          "interface_count": 461,
+          "interface_in_band": 391,
+          "interface_p10": 6.324555320336759,
+          "interface_p50": 7.615773105863909,
+          "interface_p90": 11.0
+        },
+        "gl": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 2084,
+          "near_deep": 7,
+          "far_water": 13376,
+          "far_plain": 88,
+          "interface_count": 363,
+          "interface_in_band": 291,
+          "interface_p10": 6.0,
+          "interface_p50": 7.615773105863909,
+          "interface_p90": 11.0
+        },
+        "bass": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 2615,
+          "near_deep": 15,
+          "far_water": 123880,
+          "far_plain": 59,
+          "interface_count": 491,
+          "interface_in_band": 430,
+          "interface_p10": 6.0,
+          "interface_p50": 8.246211251235321,
+          "interface_p90": 10.04987562112089
+        },
+        "id": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 4450,
+          "near_deep": 0,
+          "far_water": 47204,
+          "far_plain": 176,
+          "interface_count": 855,
+          "interface_in_band": 747,
+          "interface_p10": 6.324555320336759,
+          "interface_p50": 8.0,
+          "interface_p90": 10.63014581273465
+        },
+        "cook": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 7218,
+          "near_deep": 188,
+          "far_water": 86788,
+          "far_plain": 66,
+          "interface_count": 1033,
+          "interface_in_band": 904,
+          "interface_p10": 5.0,
+          "interface_p50": 7.0710678118654755,
+          "interface_p90": 9.0
+        },
+        "carib": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 2224,
+          "near_deep": 1,
+          "far_water": 126254,
+          "far_plain": 13,
+          "interface_count": 399,
+          "interface_in_band": 382,
+          "interface_p10": 5.0,
+          "interface_p50": 7.0,
+          "interface_p90": 9.0
+        }
+      }
+    },
+    {
+      "scale": 270,
+      "seed": 963,
+      "ab": true,
+      "windows": {
+        "jp": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 5431,
+          "near_deep": 22,
+          "far_water": 27094,
+          "far_plain": 105,
+          "interface_count": 925,
+          "interface_in_band": 845,
+          "interface_p10": 5.385164807134504,
+          "interface_p50": 7.0710678118654755,
+          "interface_p90": 9.433981132056603
+        },
+        "bc": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 5995,
+          "near_deep": 5,
+          "far_water": 28716,
+          "far_plain": 60,
+          "interface_count": 979,
+          "interface_in_band": 924,
+          "interface_p10": 5.656854249492381,
+          "interface_p50": 7.615773105863909,
+          "interface_p90": 9.486832980505138
+        },
+        "it": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 4757,
+          "near_deep": 345,
+          "far_water": 70811,
+          "far_plain": 42,
+          "interface_count": 821,
+          "interface_in_band": 689,
+          "interface_p10": 2.0,
+          "interface_p50": 7.0,
+          "interface_p90": 9.433981132056603
+        },
+        "gl": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 4789,
+          "near_deep": 0,
+          "far_water": 36015,
+          "far_plain": 3,
+          "interface_count": 867,
+          "interface_in_band": 863,
+          "interface_p10": 6.0,
+          "interface_p50": 7.615773105863909,
+          "interface_p90": 9.0
+        },
+        "bass": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 2596,
+          "near_deep": 98,
+          "far_water": 95213,
+          "far_plain": 6,
+          "interface_count": 493,
+          "interface_in_band": 432,
+          "interface_p10": 4.147012637917986,
+          "interface_p50": 7.0,
+          "interface_p90": 9.0
+        },
+        "id": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 4093,
+          "near_deep": 1,
+          "far_water": 90993,
+          "far_plain": 15,
+          "interface_count": 796,
+          "interface_in_band": 778,
+          "interface_p10": 6.0,
+          "interface_p50": 7.615773105863909,
+          "interface_p90": 9.0
+        },
+        "cook": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 6340,
+          "near_deep": 80,
+          "far_water": 76292,
+          "far_plain": 119,
+          "interface_count": 959,
+          "interface_in_band": 826,
+          "interface_p10": 5.0,
+          "interface_p50": 7.615773105863909,
+          "interface_p90": 10.0
+        },
+        "carib": {
+          "land_changed": 0,
+          "ford_changed": 0,
+          "near_water": 3185,
+          "near_deep": 0,
+          "far_water": 130558,
+          "far_plain": 68,
+          "interface_count": 610,
+          "interface_in_band": 563,
+          "interface_p10": 6.324555320336759,
+          "interface_p50": 8.0,
+          "interface_p90": 9.899494936611665
+        }
+      }
+    }
+  ]
+}
