@@ -1,6 +1,8 @@
 # F-Earth 0.4.1 与 Alien Biomes
 
-[安装说明](../../README.md) / [地图预设和出生地点](atlas.md) / [适配代码](../../atlas/biomes.lua) / [引擎实测数据](biomes/compatibility.json)
+[English](alien-biomes.en.md) | **简体中文**
+
+[安装说明](../../README.zh-CN.md) / [地图预设和出生地点](atlas.md) / [适配代码](../../atlas/biomes.lua) / [引擎实测数据](biomes/compatibility.json)
 
 **可选安装**　通过游戏内模组管理器启用 [Alien Biomes](https://mods.factorio.com/mod/alien-biomes) 及其图形依赖后新建地图。已核验的组合是 Alien Biomes 0.8.1 和 Alien Biomes Graphics 0.8.0。F-Earth 不捆绑两者，也不增加启动设置。多人游戏需要同步启用的模组和相应设置。
 

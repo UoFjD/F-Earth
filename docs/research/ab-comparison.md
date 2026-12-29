@@ -1,5 +1,7 @@
 # 原版、Terra Nauvis 和 F-Earth 加装 Alien Biomes 的性能
 
+[English](ab-comparison.en.md) | **简体中文**
+
 **三组里原版启动最快。FE 启动至建图完成比原版多 0.42 秒，比 TN 少 9.65 秒。持续扩图时，FE 与原版接近，比 TN 快约 46%。**
 
 ## 同机数据

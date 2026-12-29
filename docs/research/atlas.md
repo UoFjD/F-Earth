@@ -1,8 +1,10 @@
 # F-Earth 0.4.0 原生建图和全球图层实测
 
-[安装和构建](../../README.md) / [规格](../ryugi/specs/2026-12-27-f-earth-design.md) / [输入与许可](../../data-src/NOTICE-atlas.md) / [构建摘要](atlas/build.json)
+[English](atlas.en.md) | **简体中文**
 
-历史数据对应 0.4.0。[0.4.1 群系适配](alien-biomes.md)、[0.4.2 性能优化](performance.md)和 [0.4.3 火山与雪线](thermal.md)沿用同一地点表。
+[安装和构建](../../README.zh-CN.md) / [规格](../ryugi/specs/2026-12-27-f-earth-design.md) / [输入与许可](../../data-src/NOTICE-atlas.md) / [构建摘要](atlas/build.json)
+
+下表的 107 个地点沿用至 **0.4.9**。本页记录 **0.4.0** 的实测结果。[0.4.1 群系适配](alien-biomes.md)、[0.4.2 性能优化](performance.md)和 [0.4.3 火山与雪线](thermal.md)沿用同一地点表。
 
 ## 出生地点
 
@@ -81,13 +83,13 @@
 
 ## 复现
 
-本页的 0.4.0 记录对应 Git 提交 ⌘8ab28b8⌘。在当前分支复跑时使用当前版本的 ZIP。
+本页的 0.4.0 记录对应 Git 提交 `8ab28b8`。在当前分支复跑时使用当前版本的 ZIP。
 
 从仓库根目录运行。地点回归记录中的 `raw_report_sha256` 对应带 `--all` 的完整输出。下例中 `GAME` 指向 Factorio 安装目录。测试只使用临时配置、地图和测试模组。
 
 ```sh
 python tools/package_mod.py --data data-src/cache --out-dir dist/atlas --fetch
-Z=dist/atlas/f-earth_0.4.3.zip
+Z=dist/atlas/f-earth_0.4.9.zip
 GAME=/path/to/factorio
 python -m unittest discover -s tests
 luajit tests/bounds.lua

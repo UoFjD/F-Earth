@@ -1,6 +1,8 @@
 # F-Earth 0.4.3 火山与雪线
 
-[安装说明](../../README.md) / [构建摘要](thermal/build.json) / [地理输入与许可](../../data-src/NOTICE-atlas.md) / [逐轮性能](thermal/benchmark.json)
+[English](thermal.en.md) | **简体中文**
+
+[安装说明](../../README.zh-CN.md) / [构建摘要](thermal/build.json) / [地理输入与许可](../../data-src/NOTICE-atlas.md) / [逐轮性能](thermal/benchmark.json)
 
 在地球上，80 处火山周围会生成深色岩地和火山口。启用 Alien Biomes（AB）后可见四级热度，雪地中的火山口仍然局限在火山周围。原版地砖也可独立使用。火山只是一种地貌，没有喷发事件、可抽取熔岩或外星专属资源。
 
@@ -61,7 +63,7 @@
 
 ## 复现
 
-按 [README](../../README.md) 准备数据。将提交 `266f07c` 和 `e476df2` 的构建结果分别放在 `dist/before` 和 `dist/atlas`。两个 ZIP 文件名相同。`AB_DIR` 包含已安装的两个 AB 发行包。基准使用仓库根目录下的 `factorio/` 和 GNU time，需单独串行运行。
+按 [README](../../README.zh-CN.md) 准备数据。将提交 `266f07c` 和 `e476df2` 的构建结果分别放在 `dist/before` 和 `dist/atlas`。两个 ZIP 文件名相同。`AB_DIR` 包含已安装的两个 AB 发行包。基准使用仓库根目录下的 `factorio/` 和 GNU time，需单独串行运行。
 
 ```sh
 A=dist/before/f-earth_0.4.3.zip
