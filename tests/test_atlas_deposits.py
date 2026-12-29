@@ -91,6 +91,34 @@ class DepositTests(unittest.TestCase):
         self.assertNotIn("fe_earth", lua)
         self.assertLessEqual(sum(deposits.LIMITS.values()), 600)
 
+    def test_primary_deposits_follow_scale_and_source_rank(self):
+        sites = [(float(i), 0.) for i in range(80)]
+        scores = {p: i + 1 for i, p in enumerate(sites)}
+        tiers = deposits.deposit_tiers(sites, scores, 16)
+        self.assertEqual(len(tiers), len(sites))
+        self.assertEqual(tiers[-1], 32)
+        self.assertEqual(sum(t <= 32 for t in tiers), 16)
+        self.assertEqual(sum(t <= 64 for t in tiers), 64)
+        self.assertEqual(sum(t <= 128 for t in tiers), 80)
+        self.assertGreater(tiers[-2], tiers[-1])
+        self.assertEqual(tiers, deposits.deposit_tiers(sites, dict(reversed(list(scores.items()))), 16))
+        # Equal grades are common for uranium. Preserve the input's spatial tie break.
+        equal = deposits.deposit_tiers(sites, dict.fromkeys(sites, 1), 6)
+        self.assertEqual(equal[0], 32)
+        self.assertEqual(sum(t <= 32 for t in equal), 6)
+
+    def test_global_core_footprint_scales_with_area(self):
+        for key, (target, radius) in deposits.PRIMARY.items():
+            count = deposits.LIMITS[key]
+            sites = [(i * 2 - 150., 0.) for i in range(count)]
+            levels = deposits.deposit_tiers(sites, dict.fromkeys(sites, 1.), target)
+            for scale in deposits.SCALES:
+                n = sum(level <= scale for level in levels)
+                r = radius * max(1, scale / 32 * (target / count)**0.5)
+                relative = n * r**2 / scale**2 / (target * radius**2 / 32**2)
+                self.assertAlmostEqual(relative, 1, delta=.03, msg=(key, scale))
+            self.assertEqual(n, count)
+
     def test_wikidata_query_and_ambiguous_sites(self):
         payload = json.loads(deposits.WIKIDATA.read_bytes())
         self.assertEqual(payload["query"], snapshot_uranium.QUERY)

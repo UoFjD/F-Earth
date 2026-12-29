@@ -37,6 +37,14 @@ local function functions()
   land.local_expressions.fe_radius =
     "max(distance - 30 / fe_start_ratio, 0.5 * distance + "
       .. "1.7 * starting_rq_factor * starting_area_spot_quantity ^ (1/3) + 10 / fe_start_ratio)"
+  -- Split ordinary stone into smaller sampling regions on compact maps.
+  -- Reducing the patch quantity by the same area factor preserves density.
+  ore.parameters[#ore.parameters + 1] = "fe_grid"
+  e.regular_patches = e.regular_patches
+    :gsub("(region_size%s*=%s*1024)%s*,", "%1 * fe_grid,")
+    :gsub("(suggested_minimum_candidate_point_spacing%s*=%s*[%d.]+)%s*,", "%1 * fe_grid,")
+  local amount = ore.local_functions.regular_spot_quantity_base_at
+  amount.expression = "(" .. amount.expression .. ") * fe_grid ^ 2"
   data:extend({ore, land})
 end
 
@@ -64,7 +72,8 @@ return function(define)
     define(name, "if((freq > 0) * (sz > 0), " .. call .. ", 0)",
            {freq = controls.freq, sz = controls.sz})
     fields[#fields+1] = name
-    return (source:gsub(key, "fe_starter_patches", 1))
+    local grid = id == "stone" and "clamp(fe_scale / 64, 0.5, 1)" or "1"
+    return (source:gsub(key .. "%s*{", "fe_starter_patches{fe_grid = " .. grid .. ", ", 1))
   end
   local function finish()
     define("fe_spawn_floor",

@@ -25,6 +25,11 @@ WIKIDATA_SHA = "fb8be126eea0617ae2018b61303009ccb031545da84047abb829d13e0525160b
 EXCLUSIONS = json.loads(WIKIDATA.with_name("deposit-exclusions.json").read_bytes())
 GEM = {"iron": "capacity", "coal": "prod-coal", "oil": "prod-oil"}
 LIMITS = {"iron": 125, "copper": 135, "coal": 125, "oil": 135, "uranium": 80}
+# Number of full deposits and typical core radius on the smallest map.
+# Other sites still affect ordinary patches in the surrounding district.
+PRIMARY = {"iron": (16, 32), "copper": (16, 31), "coal": (16, 30),
+           "oil": (16, 24), "uranium": (6, 26)}
+SCALES = tuple(json.loads((WIKIDATA.parents[1] / "atlas/starts.json").read_text())["scales"])
 
 
 def numeric(value):
@@ -128,17 +133,63 @@ def _offset(x):
     return f"min(abs{dx}, 360 - abs{dx})"
 
 
+def deposit_tiers(sites, scores, count):
+    """First playable scale at which each fixed site supports a full patch.
+
+    Rank by source strength within this commodity. Nearby sites compete for
+    the same railway catchment. Keep earlier picks as the world grows.
+    """
+    x, y = np.asarray(sites).T
+    value = np.array([scores[p] for p in sites])
+    # Ties retain the spatial order from select(), including ungraded mines.
+    rank = np.searchsorted(np.sort(value), value, side="right") / len(sites)
+    separation = np.full(len(sites), np.inf)
+    levels = np.zeros(len(sites), dtype=int)
+    for scale in SCALES:
+        target = min(len(sites), round(count * (scale / SCALES[0])**2))
+        for _ in range(target - np.count_nonzero(levels)):
+            priority = rank * np.minimum(1., separation * (scale / 800)**2)
+            i = int(np.argmax(np.where(levels, -1., priority)))
+            levels[i] = scale
+            dx = np.abs(x - x[i])
+            separation = np.minimum(separation, np.minimum(dx, 360 - dx)**2 + (y - y[i])**2)
+    return levels.tolist()
+
+
+def _deposit_fields(key, sites, records):
+    count, radius = PRIMARY[key]
+    scores = {}
+    for x, y, score in records:
+        scores[x, y] = max(score, scores.get((x, y), 0.))
+    tiers = deposit_tiers(sites, scores, count)
+    groups = {}
+    for (x, y), tier in zip(sites, tiers, strict=True):
+        groups.setdefault(tier, []).append(f"{_offset(x)}^2 + (fe_lat - ({y:.7f}))^2")
+    # Once every source is active, grow the footprint with map area.
+    prefix = "fe_ore_" + key
+    growth = math.sqrt(count / len(sites)) / SCALES[0]
+    yield (f'  {{type="noise-expression",name="{prefix}_radius",'
+           f'expression="{radius} * max(1, fe_scale * {growth:.10g})"}},')
+    terms = []
+    for tier, calls in sorted(groups.items()):
+        dist = min_tree(calls)
+        if tier > SCALES[0]:
+            # Clamp just the inner core for minor sites. The maximum size
+            # multiplier is 2 and the bounded edge warp is less than 0.5.
+            floor = f"if(fe_scale < {tier}, (3 * {prefix}_radius / fe_scale)^2, 0)"
+            dist = f"max({dist}, {floor})"
+        terms.append(dist)
+    yield (f'  {{type="noise-expression",name="{prefix}_distance",'
+           f'expression="fe_scale * sqrt({min_tree(terms)})"}},')
+
+
 def compile_deposits(data_dir, field, *, coasts=(), fetch=False):
     by_resource = raw_sites(data_dir, fetch=fetch)
     out = ["data:extend({"]
     report = {}
     for key, limit in LIMITS.items():
         sites = select(by_resource[key], field, limit, coasts=coasts)
-        calls = []
-        for x, y in sites:
-            calls.append(f"{_offset(x)}^2 + (fe_lat - ({y:.7f}))^2")
-        out.append('  {type="noise-expression",name="fe_ore_' + key +
-                   '_distance",expression="fe_scale * sqrt(' + min_tree(calls) + ')"},')
+        out.extend(_deposit_fields(key, sites, by_resource[key]))
         report[key] = dict(source_sites=len(by_resource[key]), centres=len(sites),
                            north=sum(y >= 0 for x, y in sites),
                            south=sum(y < 0 for x, y in sites))

@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.3
+Date: 2026-12-29
+  Balancing:
+    - Concentrated resource bonuses in larger mining districts. Smaller sites enrich nearby patches.
+    - Reduced ordinary iron, copper, coal, uranium and oil yields outside the starting area.
+      The distance bonus now levels off instead of growing indefinitely.
+    - Increased stone richness outside the starting area to 2.5 times the new distance-adjusted yield.
+      At 32 and 45 tiles per degree, stone occurs in more, smaller patches.
+---------------------------------------------------------------------------------------------------
 Version: 0.5.2
 Date: 2026-12-29
   Gui:

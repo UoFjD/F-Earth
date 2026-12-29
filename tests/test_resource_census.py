@@ -49,7 +49,7 @@ class ResourceCensusTests(unittest.TestCase):
 
     def test_cli_modes_scales_and_explicit_full(self):
         base = ["--game", "game", "--zip", "earth.zip", "--output", "out.json"]
-        for mode in ("base", "land", "ordinary", "atlas"):
+        for mode in ("base", "land", "capped", "ordinary", "atlas"):
             for scale in census.SCALES:
                 args = census.parse_args([*base, "--mode", mode, "--scale", str(scale)])
                 self.assertFalse(args.full)
@@ -80,7 +80,7 @@ class ResourceCensusTests(unittest.TestCase):
 
     def test_atlas_settings_are_explicit_for_every_non_base_mode(self):
         self.assertEqual(census.map_settings("base", 128), {})
-        for mode in ("land", "ordinary", "atlas"):
+        for mode in ("land", "capped", "ordinary", "atlas"):
             for scale in census.SCALES:
                 settings = census.map_settings(mode, scale)
                 self.assertEqual(settings, {"property_expression_names": {
@@ -92,9 +92,9 @@ class ResourceCensusTests(unittest.TestCase):
     def test_probe_isolation_matches_land_and_ordinary_controls(self):
         self.assertEqual(
             [line for line in ablate.EDITS["resources"].splitlines() if line],
-            ['p["entity:stone:richness"]=nil',
-             'for _,ore in ipairs({"iron-ore","copper-ore","coal","crude-oil","uranium-ore"}) do',
+            ['for _,ore in ipairs({"iron-ore","copper-ore","coal","crude-oil","uranium-ore","stone"}) do',
              '  p["default-"..ore.."-patches"]=nil',
+             '  p["entity:"..ore..":richness"]=nil',
              'end'])
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -108,6 +108,10 @@ class ResourceCensusTests(unittest.TestCase):
             self.assertEqual(
                 text, 'data.raw["noise-expression"].fe_ore_reach.expression = "0"\n')
             self.assertNotIn("stone", text)
+            census.isolate(mods, probe, "capped")
+            text = (probe / "data-final-fixes.lua").read_text()
+            self.assertIn("fe_distance_adjustment", text)
+            self.assertIn("fe_ore_reach", text)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             mods = root / "mods"

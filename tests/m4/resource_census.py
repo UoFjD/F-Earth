@@ -16,8 +16,9 @@ from run_headless_tests import prepare_case, run_factorio
 
 CATALOG = HERE.parents[1] / "atlas" / "starts.json"
 SCALES = tuple(json.loads(CATALOG.read_text(encoding="utf-8"))["scales"])
-MODES = ("base", "land", "ordinary", "atlas")
+MODES = ("base", "land", "capped", "ordinary", "atlas")
 ORDINARY_ISOLATION = 'data.raw["noise-expression"].fe_ore_reach.expression = "0"\n'
+FULL_YIELD = 'data.raw["noise-expression"].fe_mining_yield.expression = "fe_distance_adjustment"\n'
 SIDE = 15 * 32
 COLS, ROWS = 24, 10
 
@@ -41,9 +42,9 @@ def map_settings(mode, scale):
 def isolate(mods, probe, mode):
     if mode == "land":
         omit(mods, ["resources"])
-    elif mode == "ordinary":
+    elif mode in ("capped", "ordinary"):
         (probe / "data-final-fixes.lua").write_text(
-            ORDINARY_ISOLATION, encoding="utf-8")
+            ORDINARY_ISOLATION + (FULL_YIELD if mode == "capped" else ""), encoding="utf-8")
 
 
 def partition(frame):

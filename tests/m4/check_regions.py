@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "m2"))
 from check_bounds import FULL_ATLAS_VERSIONS, enable_space_age, vector_version
 from ablate import omit
+from resource_census import isolate
 from alien_biomes import VERSIONS, check_biomes, enable_biomes
 from run_headless_tests import prepare_case, run_factorio
 
@@ -114,7 +115,18 @@ def probe(game, package, *, excluded=(), scale=256, seed=42, space_age=False,
             enable_space_age(mods)
         if ab_dir:
             enable_biomes(mods, ab_dir)
-        omit(mods, excluded)
+        if excluded == {"resources"}:
+            isolate(mods, mods / "fe-probe_0.1.0", "ordinary")
+        elif excluded == {"cores"}:
+            # A larger core can reach a district window. Measure the
+            # surrounding enrichment alone on the same native patches.
+            (mods / "fe-probe_0.1.0/data-final-fixes.lua").write_text("""
+for _, id in ipairs({"iron", "copper", "coal", "oil", "uranium"}) do
+  data.raw["noise-expression"]["fe_ore_"..id.."_patches"].local_expressions.core = "0"
+end
+""")
+        else:
+            omit(mods, excluded)
         text = ("return {regions={" + ",".join(sites) + f"}},seed={seed},scale={scale}}}\n")
         (mods / "fe-probe_0.1.0/regions_input.lua").write_text(text)
         map_gen = {"property_expression_names": {
@@ -197,6 +209,7 @@ def verify(game, package, space_age=False, ab_dir=None):
         report["ridges"][seed] = {k: obs[k]["cliffs"] for k in RIDGES}
 
     ordinary = read(excluded={"resources"})["regions"]
+    districts = read(excluded={"cores"})["regions"]
     for ore, sites in DEPOSITS.items():
         report["cores"][ore] = []
         for i in range(len(sites)):
@@ -205,8 +218,9 @@ def verify(game, package, space_age=False, ab_dir=None):
             check(a["amount"] > b["amount"] and a["count"] > 0, "Missing ore at " + name)
             check(a["tiles_sha256"] == b["tiles_sha256"], "Resource hook changed terrain")
             report["cores"][ore].append([a["count"], a["amount"], b["count"], b["amount"]])
-        a, b = on["district-"+ore], ordinary["district-"+ore]
+        a, b = districts["district-"+ore], ordinary["district-"+ore]
         check(a["amount"] > b["amount"] > 0, "Missing enrichment of ordinary " + ore)
+        check(a["amount"] <= b["amount"] * 1.35 + a["count"], "Unexpected enrichment of " + ore)
         report["districts"][ore] = dict(on=a["amount"], off=b["amount"], ratio=round(
             a["amount"]/b["amount"], 5))
     for field in ("size", "frequency"):

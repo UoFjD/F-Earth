@@ -16,9 +16,9 @@ for _,k in ipairs({"temperature","moisture","aux"}) do p[k]="fe_original_"..k en
     "mountains": """
 for _,k in ipairs({"cliffiness","cliff_elevation"}) do p[k]="fe_original_"..k end""",
     "resources": """
-p["entity:stone:richness"]=nil
-for _,ore in ipairs({"iron-ore","copper-ore","coal","crude-oil","uranium-ore"}) do
+for _,ore in ipairs({"iron-ore","copper-ore","coal","crude-oil","uranium-ore","stone"}) do
   p["default-"..ore.."-patches"]=nil
+  p["entity:"..ore..":richness"]=nil
 end""",
 }
 
