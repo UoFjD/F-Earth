@@ -26,21 +26,22 @@ local function inspect_surface(s, site, scale)
   assert(math.abs(values.fe_scale[1] - scale) < 0.001, "wrong map scale")
   s.request_to_generate_chunks({0, 0}, 2)
   s.force_generate_chunk_requests()
-  for dy = -1, 1 do
-    for dx = -1, 1 do
-      local tile = s.get_tile(dx, -10 + dy)
+  for dx = 9, 11 do
+    for dy = -1, 1 do
+      local tile = s.get_tile(dx, dy)
       assert(tile.name ~= "out-of-map" and not tile.prototype.fluid,
              "wet starter oil footprint")
     end
   end
-  for _, entity in pairs(s.find_entities_filtered{area = {{-1, -11}, {2, -8}}}) do
+  for _, entity in pairs(s.find_entities_filtered{
+      area = {{9, -1}, {12, 2}}, type = "resource"}) do
     assert(entity.name == "crude-oil", "starter oil conflicts with " .. entity.name)
   end
   local oils = s.find_entities_filtered{name="crude-oil", position={0, 0}, radius=50}
   assert(#oils == 1, "expected one near-origin oil well")
   local oil = oils[1]
-  assert(math.abs(oil.position.x - 0.5) < 0.0001
-         and math.abs(oil.position.y + 9.5) < 0.0001, "starter oil tile moved")
+  assert(math.abs(oil.position.x - 10.5) < 0.0001
+         and math.abs(oil.position.y - 0.5) < 0.0001, "starter oil tile moved")
   return oil
 end
 
@@ -66,6 +67,42 @@ script.on_init(function()
       end
     end
   end
+
+  -- Seed 6 at scale 32 with six-times solid starter deposits: suppress
+  -- competitors on the pad and leave room for a pump after the freeplay wreck.
+  base.seed = 6
+  names.fe_02_scale = "fe_scale_32"
+  set_site(names, sites[1])
+  local solids = {}
+  for _, ore in ipairs({"iron-ore", "copper-ore", "coal", "stone"}) do
+    local control = base.autoplace_controls[ore]
+    solids[ore] = {frequency = control.frequency, size = control.size, richness = control.richness}
+    control.frequency, control.size, control.richness = 1, 6, 1
+  end
+  local stress = game.create_surface("oil-stress", base)
+  local stress_oil = inspect_surface(stress, sites[1], 32)
+  assert(stress_oil.amount == 450000, "unexpected stress oil amount")
+  require("crash-site").create_crash_site(stress, {-5, -6}, {}, {})
+  assert(#stress.find_entities_filtered{
+    name = "crash-site-spaceship", position = {-5, -6}, radius = 1} > 0,
+    "missing freeplay crash site")
+  local pos = stress_oil.position
+  local box = {{pos.x - 1.5, pos.y - 1.5}, {pos.x + 1.5, pos.y + 1.5}}
+  for _, entity in pairs(stress.find_entities_filtered{area = box, type = {"tree", "simple-entity"}}) do
+    entity.destroy()
+  end
+  assert(stress.can_place_entity{name = "pumpjack", position = pos, force = "player"},
+         "pumpjack blocked near crash site")
+  local pump = stress.create_entity{name = "pumpjack", position = pos, force = "player"}
+  assert(pump and pump.valid, "pumpjack could not be built")
+  pump.destroy()
+  game.delete_surface(stress)
+  for _, ore in ipairs({"iron-ore", "copper-ore", "coal", "stone"}) do
+    local control = base.autoplace_controls[ore]
+    local saved = solids[ore]
+    control.frequency, control.size, control.richness = saved.frequency, saved.size, saved.richness
+  end
+  active = active + 1
 
   -- Richness scales the starter well; disabled controls remove it.
   base.seed = 42
@@ -112,7 +149,8 @@ script.on_init(function()
 
   log("FE_OIL " .. helpers.table_to_json({
     active_cases = active,
-    oil = {x = 0.5, y = -9.5, amount = 450000},
+    stress = "seed6-scale32-size6-crash-pump",
+    oil = {x = 10.5, y = 0.5, amount = 450000},
     controls = controls,
   }))
 end)

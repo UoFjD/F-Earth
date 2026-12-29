@@ -58,8 +58,9 @@ def starter_oil(game, package, *, expansion=False):
         for line in output.splitlines():
             if "FE_OIL " in line:
                 result = json.loads(line.split("FE_OIL ", 1)[1])
-                assert result["active_cases"] == 63, result
-                assert result["oil"] == {"x": 0.5, "y": -9.5, "amount": 450000}, result
+                assert result["active_cases"] == 64, result
+                assert result["oil"] == {"x": 10.5, "y": 0.5, "amount": 450000}, result
+                assert result["stress"] == "seed6-scale32-size6-crash-pump", result
                 assert result["controls"] == {
                     "default": {"count": 1, "amount": 450000},
                     "richness2": {"count": 1, "amount": 900000},

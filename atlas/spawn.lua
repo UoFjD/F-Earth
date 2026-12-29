@@ -28,15 +28,18 @@ local function functions()
   land.name = "fe_starter_land"
   -- The native quota can shrink the last spot. Apply it to the ore only.
   -- Shortening its land connection as well could leave the ore under water.
-  land.expression = samples(spot, "1.5 * fe_start_x / fe_start_ratio",
-                                  "1.5 * fe_start_y / fe_start_ratio")
+  -- Pull the land center toward spawn at compact scales; r = 1 restores the
+  -- native offset and radius exactly.
+  land.local_expressions.fe_pull = "1 + 0.5 * fe_start_ratio ^ 2"
+  land.expression = samples(spot, "fe_pull * fe_start_x / fe_start_ratio",
+                                  "fe_pull * fe_start_y / fe_start_ratio")
     :gsub("hard_region_target_quantity%s*=%s*1", "hard_region_target_quantity = 0")
     :gsub("spot_radius_expression%s*=[^,]+,", "spot_radius_expression = fe_radius,")
     :gsub("maximum_spot_basement_radius%s*=[^}]+", "maximum_spot_basement_radius = 192")
     :gsub("basement_value%s*=%s*basement_value", "basement_value = 0")
   land.local_expressions.fe_radius =
-    "max(distance - 30 / fe_start_ratio, 0.5 * distance + "
-      .. "1.7 * starting_rq_factor * starting_area_spot_quantity ^ (1/3) + 10 / fe_start_ratio)"
+    "max(distance - 30 / fe_start_ratio, (fe_pull - 1) * distance + "
+      .. "fe_pull / 1.5 * (1.7 * starting_rq_factor * starting_area_spot_quantity ^ (1/3) + 10))"
   -- Split ordinary stone into smaller sampling regions on compact maps.
   -- Reducing the patch quantity by the same area factor preserves density.
   ore.parameters[#ore.parameters + 1] = "fe_grid"
@@ -60,8 +63,9 @@ return function(define)
          {pond = "(x * fe_start_ratio - 44) ^ 2 + (y * fe_start_ratio - 12) ^ 2"})
 
   -- Reuse the coastline's displacement so the new banks follow its grain.
-  define("fe_start_x", "floor(x) + 3 * fe_coast_noise + 200 * (fe_bend_u2 - fe_bend_u1)")
-  define("fe_start_y", "floor(y) - 3 * fe_coast_noise + 200 * (fe_bend_v2 - fe_bend_v1)")
+  -- Jitter tapers with the start ratio; r = 1 keeps the native offset.
+  define("fe_start_x", "floor(x) + fe_start_ratio * (3 * fe_coast_noise + 200 * (fe_bend_u2 - fe_bend_u1))")
+  define("fe_start_y", "floor(y) - fe_start_ratio * (3 * fe_coast_noise - 200 * (fe_bend_v2 - fe_bend_v1))")
   local fields = {}
   local function patch(id, source, controls)
     local key = "resource_autoplace_all_patches"
@@ -76,8 +80,9 @@ return function(define)
     return (source:gsub(key .. "%s*{", "fe_starter_patches{fe_grid = " .. grid .. ", ", 1))
   end
   local function finish()
+    -- Core margin follows the compact start footprint; r = 1 gives 37 tiles.
     define("fe_spawn_floor",
-      "if((fe_spawn_dist <= 184) * ((fe_spawn_dist <= 32) + (core < 37 ^ 2)"
+      "if((fe_spawn_dist <= 184) * ((fe_spawn_dist <= 32) + (core < (27 + 10 * fe_start_ratio) ^ 2)"
         .. " + (deposits > 0)), 2.5, -100)",
       {core = "fe_start_x ^ 2 + fe_start_y ^ 2",
        deposits = #fields > 1 and ("max(" .. table.concat(fields, ", ") .. ")") or fields[1] or "0"})

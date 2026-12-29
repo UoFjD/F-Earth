@@ -4,10 +4,6 @@ local ores = {
   {"iron", "iron-ore", 18500}, {"copper", "copper-ore", 18500}, {"coal", "coal", 16500},
   {"oil", "crude-oil", 27000}, {"uranium", "uranium-ore", 13000}, {"stone", "stone"},
 }
--- One well inside the dry core, with a clear 3x3 pump footprint. Its field
--- value gives 450000 oil at richness 1 after the native +220000 offset.
-local oil_tile = "(floor(x) == 0) * (floor(y) == -10)"
-local oil_field = "(450000 - 220000) * 0.020833333333333"
 
 return function(props, define, starter)
   require("prototypes.generated.ores")
@@ -24,10 +20,27 @@ return function(props, define, starter)
          "0.32 * clamp(basis_noise(x / 19, y / 19, map_seed, 8457, 1, 1), -1, 1)"
          .. " + 0.16 * clamp(basis_noise(x / 5, y / 5, map_seed, 8458, 1, 1), -1, 1)")
 
+  local noise = data.raw["noise-expression"] or {}
+  local resources = data.raw.resource or {}
+  local oil = resources["crude-oil"]
+  local ap = oil and oil.autoplace
+  local enable = ap ~= nil
+      and type(ap.probability_expression) == "string" and ap.probability_expression ~= ""
+      and type(ap.richness_expression) == "string" and ap.richness_expression ~= ""
+      and noise["default-crude-oil-patches"]
+      and not (props["default-crude-oil-patches"]
+                 or props["entity:crude-oil:probability"]
+                 or props["entity:crude-oil:richness"])
+  if enable then
+    define("fe_oil_start", "fe_atlas_active * (var('control:crude-oil:frequency') > 0)"
+        .. " * (var('control:crude-oil:size') > 0) * (var('control:crude-oil:richness') > 0)")
+    define("fe_well_tile", "fe_oil_start * (floor(x) == 10) * (floor(y) == 0)")
+    define("fe_pump_pad", "fe_oil_start * (abs(floor(x) - 10) <= 1) * (abs(floor(y)) <= 1)")
+  end
   for _, row in ipairs(ores) do
     local id, ore, strength = row[1], row[2], row[3]
     local key = "default-" .. ore .. "-patches"
-    local source = data.raw["noise-expression"][key]
+    local source = noise[key]
     -- Respect an explicit per-planet replacement or removal by another mod.
     if source and not props[key] then
       local original = table.deepcopy(source)
@@ -40,12 +53,6 @@ return function(props, define, starter)
         base = original.name,
       }
       local field = "base"
-      local resource = data.raw.resource[ore]
-      local entity = "entity:" .. ore
-      local custom_richness = props[entity .. ":richness"]
-      local custom_probability = props[entity .. ":probability"]
-      local starter_oil = id == "oil" and not custom_richness
-        and not custom_probability
       if starter and id ~= "oil" and id ~= "uranium" then
         locals.base = starter(id, source.expression, locals) or original.name
       end
@@ -59,34 +66,29 @@ return function(props, define, starter)
         locals.enriched = "base + 0.35 * fe_ore_reach * district * max(0, base)"
         field = "if(core > 0, max(enriched, core), enriched)"
       end
-      if starter_oil then
-        field = "if(" .. oil_tile .. ", " .. oil_field .. ", " .. field .. ")"
+      if enable and id ~= "oil" and id ~= "uranium" then
+        field = "if(fe_pump_pad, 0, " .. field .. ")"
       end
       -- Passing zero frequency to the native spot generator can produce
       -- non-finite positions on imported maps. Guard the original field too.
       define(name, "if((freq > 0) * (sz > 0), if(fe_atlas_active, "
         .. field .. ", " .. original.name .. "), 0)", locals)
       props[key] = name
-      if not custom_richness and not custom_probability then
+      local resource = resources[ore]
+      local entity = "entity:" .. ore
+      if not props[entity .. ":richness"] and not props[entity .. ":probability"] then
         local richness = resource and resource.autoplace and resource.autoplace.richness_expression
         if type(richness) == "string" and richness ~= "" then
           local modifier = id == "stone" and "fe_quarry_yield" or "fe_mining_yield"
           local output = "fe_" .. id .. "_richness"
-          define(output, "(" .. richness .. ") * if(fe_atlas_active, " .. modifier .. ", 1)")
+          local amount = "(" .. richness .. ") * if(fe_atlas_active, " .. modifier .. ", 1)"
+          if enable and id == "oil" then
+            define("fe_oil_probability", "if(fe_well_tile, 1, " .. ap.probability_expression .. ")")
+            props[entity .. ":probability"] = "fe_oil_probability"
+            amount = "if(fe_well_tile, 450000 * var('control:crude-oil:richness'), " .. amount .. ")"
+          end
+          define(output, amount)
           props[entity .. ":richness"] = output
-        end
-      end
-      if starter_oil then
-        local probability = resource and resource.autoplace
-          and resource.autoplace.probability_expression
-        if type(probability) == "string" and probability ~= "" then
-          define("fe_oil_probability", "if(fe_atlas_active, if(" .. oil_tile
-            .. ", (freq > 0) * (sz > 0) * (rich > 0), " .. probability .. "), "
-            .. probability .. ")",
-            {freq = "var('control:crude-oil:frequency')",
-             sz = "var('control:crude-oil:size')",
-             rich = "var('control:crude-oil:richness')"})
-          props[entity .. ":probability"] = "fe_oil_probability"
         end
       end
     end

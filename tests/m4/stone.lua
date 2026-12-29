@@ -52,74 +52,152 @@ for _,distance in ipairs({1601, 2000, 3000, 10000, 50000, 1000000}) do
   assert(current > previous and current < 1, "unbounded or decreasing yield")
   previous = current
 end
--- Starter oil is a single deterministic active-map tile. Its probability
--- bypasses only the native crude-oil penalty, while native controls and
--- custom entity property overrides stay authoritative.
+-- Starter oil and compact start footprint: evaluate the generated noise
+-- expressions on representative tiles and controls instead of matching text.
 local oil_patch = "default-crude-oil-patches"
 local oil_richness = "entity:crude-oil:richness"
 local oil_probability = "entity:crude-oil:probability"
-local oil_original = {
-  probability_expression = "((var('control:crude-oil:size') > 0) * (clamp(var('default-crude-oil-patches'), 0, 1) * random_penalty{x = x, y = y, source = 1, amplitude = 1 /0.020833333333333}))",
-  richness_expression = "((var('control:crude-oil:size') > 0) * (1*var('control:crude-oil:richness') * (var('default-crude-oil-patches') / 0.020833333333333 + 220000) * max((1000 + distance) / 2600, 1)))",
-}
-local function evaluate_oil(props, raw)
-  raw = raw or oil_original
-  data = {raw = {
-    resource = {["crude-oil"] = {autoplace = raw}},
-    ["noise-expression"] = {[oil_patch] = {expression = "PATCH"}},
-  }}
+
+local function eval_noise(expression, env)
+  local text = expression:gsub("if%(", "choose(")
+  text = text:gsub("([%w_%.]+%b())(%s*[<>=~]+%s*[%w_%.+%-]+)",
+                   "choose(%1%2,1,0)")
+  text = text:gsub("([%w_%.]+)(%s*[<>=~]+%s*[%w_%.+%-]+)",
+                   "choose(%1%2,1,0)")
+  local fn = assert(loadstring("return " .. text))
+  setfenv(fn, env)
+  return fn()
+end
+
+local function noise_env()
+  local env = {
+    floor = math.floor, abs = math.abs, max = math.max, min = math.min,
+    choose = function(cond, a, b)
+      if cond and cond ~= 0 and cond ~= false then return a end
+      return b
+    end,
+    vars = {
+      ["control:crude-oil:frequency"] = 1,
+      ["control:crude-oil:size"] = 1,
+      ["control:crude-oil:richness"] = 1,
+    },
+    fe_atlas_active = 1, fe_mining_yield = 1, fe_quarry_yield = 2,
+    P = 0.25, R = 2, base = 1, fe_original_stone = 1, freq = 1, sz = 1,
+  }
+  env.var = function(key) return env.vars[key] end
+  return env
+end
+
+local oil_dummy = {probability_expression = "P", richness_expression = "R"}
+local function eval_oil(props, raw, options)
+  options = options or {}
+  local source = options.source
+  if source == nil then
+    source = {[oil_patch] = {expression = "PATCH"}, ["default-stone-patches"] = {}}
+  end
+  local resources = {}
+  if not options.no_oil then
+    resources["crude-oil"] = {autoplace = raw or oil_dummy}
+  end
+  data = {raw = {resource = resources, ["noise-expression"] = source}}
   function data:extend() end
   table.deepcopy = function() return {} end
-  local definitions, locals = {}, {}
+  local definitions = {}
   register(props, function(key, expression, scope)
-    definitions[key], locals[key] = expression, scope
+    definitions[key] = {expression = expression, locals = scope}
   end)
-  return definitions, locals
+  return definitions
 end
+
+local function oil_expression(definitions, property)
+  assert(definitions[property], "missing " .. property)
+  return definitions[property].expression
+end
+
 local props = {}
-local values, locals = evaluate_oil(props)
-assert(props[oil_patch] == "fe_ore_oil_patches", "missing oil field override")
+local defs = eval_oil(props)
+assert(props[oil_probability] == "fe_oil_probability", "missing oil probability override")
 assert(props[oil_richness] == "fe_oil_richness", "missing oil richness override")
-assert(props[oil_probability] == "fe_oil_probability", "missing oil probability bypass")
-local field = values[props[oil_patch]]
-assert(field:find("floor(x) == 0", 1, true) and field:find("floor(y) == -10", 1, true),
-  "starter oil tile changed")
-assert(field:find("450000", 1, true) and field:find("220000", 1, true),
-  "starter oil richness constant")
-assert(field:find("if(fe_atlas_active,", 1, true)
-       and field:find("fe_original_oil", 1, true), "starter oil inactive fallback")
-assert(field:find("(freq > 0) * (sz > 0)", 1, true), "starter oil controls")
-local probability = values[props[oil_probability]]
-assert(probability:find("if(fe_atlas_active,", 1, true), "probability inactive fallback")
-assert(probability:find("(freq > 0) * (sz > 0) * (rich > 0)", 1, true),
-  "probability respects disabled controls")
-assert(probability:find("random_penalty", 1, true), "native oil penalty lost")
-assert(probability:find(oil_original.probability_expression, 1, true),
-  "native oil probability lost")
-assert(locals[props[oil_probability]].freq == "var('control:crude-oil:frequency')"
-       and locals[props[oil_probability]].sz == "var('control:crude-oil:size')"
-       and locals[props[oil_probability]].rich == "var('control:crude-oil:richness')",
-  "oil control locals changed")
-assert(values[props[oil_richness]]:find("fe_mining_yield", 1, true),
-  "oil yield modifier missing")
-for _, custom in ipairs({
-    {key = oil_patch, expected = "other_oil_patches"},
-    {key = oil_richness, expected = "other_oil_richness"},
-    {key = oil_probability, expected = "other_oil_probability"},
+
+-- Active, enabled footprint: one well tile and a 3x3 pad around it.
+local env = noise_env()
+local start = eval_noise(oil_expression(defs, "fe_oil_start"), env)
+env.fe_oil_start = start
+assert(start == 1, "oil not enabled at default controls")
+local function tile_env(x, y)
+  local state = noise_env()
+  state.fe_oil_start, state.x, state.y = start, x, y
+  return state
+end
+assert(eval_noise(oil_expression(defs, "fe_well_tile"), tile_env(10.5, 0.5)) == 1,
+       "starter well tile moved")
+assert(eval_noise(oil_expression(defs, "fe_well_tile"), tile_env(10.5, 1.5)) == 0,
+       "starter well outside (10,0)")
+for _, point in ipairs({{10.5, 0.5}, {9.5, 1.5}, {11.5, -0.5}}) do
+  assert(eval_noise(oil_expression(defs, "fe_pump_pad"), tile_env(point[1], point[2])) == 1,
+         "missing pump pad tile")
+end
+assert(eval_noise(oil_expression(defs, "fe_pump_pad"), tile_env(12.5, 0.5)) == 0,
+       "pump pad too large")
+
+-- Probability bypasses only the well tile; richness scales the 450000 well.
+local function check_oil_values(well, richness, expected_amount)
+  local state = noise_env()
+  state.fe_well_tile = well
+  state.vars["control:crude-oil:richness"] = richness
+  local expected_probability = well == 1 and 1 or 0.25
+  assert(eval_noise(oil_expression(defs, "fe_oil_probability"), state) == expected_probability,
+         "oil probability modified away from starter tile")
+  assert(eval_noise(oil_expression(defs, props[oil_richness]), state) == expected_amount,
+         "unexpected oil richness result")
+end
+check_oil_values(1, 1, 450000)
+check_oil_values(1, 2, 900000)
+check_oil_values(0, 2, 2)
+
+-- Disabled controls suppress the starter well and its pad.
+for _, control in ipairs({"frequency", "size", "richness"}) do
+  local disabled = noise_env()
+  disabled.vars["control:crude-oil:" .. control] = 0
+  assert(eval_noise(oil_expression(defs, "fe_oil_start"), disabled) == 0,
+         "starter oil ignored disabled " .. control)
+end
+
+-- Competing starter solids are zeroed only on the enabled pump pad.
+local stone = oil_expression(defs, props["default-stone-patches"])
+local solid_env = noise_env()
+solid_env.fe_pump_pad = 1
+assert(eval_noise(stone, solid_env) == 0, "solid ore remains on pump pad")
+solid_env.fe_pump_pad = 0
+assert(eval_noise(stone, solid_env) == 1, "solid ore removed outside pump pad")
+local inactive = noise_env()
+inactive.fe_atlas_active = 0
+inactive.fe_pump_pad = 1
+assert(eval_noise(stone, inactive) == 1, "inactive solid ore field changed")
+
+-- Custom or malformed oil inputs stay untouched and do not disable stone.
+for _, case in ipairs({
+    {props = {[oil_patch] = "custom_patch"}},
+    {props = {[oil_probability] = "custom_probability"}},
+    {props = {[oil_richness] = "custom_richness"}},
+    {raw = {probability_expression = "", richness_expression = "R"}},
+    {raw = {probability_expression = {}, richness_expression = "R"}},
+    {raw = {probability_expression = "P", richness_expression = ""}},
+    {raw = {probability_expression = "P", richness_expression = {}}},
+    {no_oil = true},
+    {source = {["default-stone-patches"] = {}}},
   }) do
-  local key, expected = custom.key, custom.expected
-  local props = {[key] = expected}
-  local definitions = evaluate_oil(props)
-  assert(props[key] == expected, "overrode another mod's oil setting " .. key)
-  assert(not definitions.fe_oil_probability and not definitions.fe_oil_richness)
-  if key == oil_patch then
-    assert(not props[oil_richness] and not props[oil_probability]
-           and not definitions.fe_ore_oil_patches)
-  else
-    assert(props[oil_richness] == (key == oil_richness and expected or nil)
-           and props[oil_probability] == (key == oil_probability and expected or nil))
-    assert(not definitions.fe_ore_oil_patches:find("floor(y) == -10", 1, true),
-      "starter tile added despite custom oil property")
+  local custom = {}
+  for key, value in pairs(case.props or {}) do custom[key] = value end
+  local definitions = eval_oil(custom, case.raw, case)
+  for key, value in pairs(case.props or {}) do
+    assert(custom[key] == value, "overrode another mod's oil setting " .. key)
+  end
+  assert(not definitions.fe_oil_start and not definitions.fe_well_tile
+         and not definitions.fe_pump_pad and not definitions.fe_oil_probability,
+         "oil starter override leaked for custom or malformed oil")
+  if not case.source then
+    assert(definitions.fe_ore_stone_patches, "stone field disappeared")
   end
 end
-print("Stone, distance and starter oil richness checks passed")
+print("Stone, distance and starter oil checks passed")

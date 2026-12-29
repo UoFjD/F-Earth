@@ -50,10 +50,10 @@ local function inspect()
     local oils = s.find_entities_filtered{name="crude-oil", position={0,0}, radius=50}
     assert(#oils == 1, "missing starter oil well")
     local oil = oils[1]
-    assert(math.abs(oil.position.x - 0.5) < 0.0001
-           and math.abs(oil.position.y + 9.5) < 0.0001, "starter oil moved")
+    assert(math.abs(oil.position.x - 10.5) < 0.0001
+           and math.abs(oil.position.y - 0.5) < 0.0001, "starter oil moved")
     assert(oil.amount == 450000, "starter oil amount")
-    for _, entity in pairs(s.find_entities_filtered{area={{-1,-11},{2,-8}}, type="resource"}) do
+    for _, entity in pairs(s.find_entities_filtered{area={{9,-1},{12,2}}, type="resource"}) do
       assert(entity.name == "crude-oil", "starter oil conflicts with " .. entity.name)
     end
     out.oil = oil.amount
