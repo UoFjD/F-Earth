@@ -1,8 +1,11 @@
 """Keep reloads, warmups and optional mod state visible in comparisons."""
+import contextlib
+import io
 import json
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from zipfile import ZipFile
 
@@ -60,6 +63,47 @@ class ComparisonTests(unittest.TestCase):
                     trial()+trial().replace("BATCH 1", "BATCH 2")):
             with self.assertRaises(ValueError):
                 bench.measurements(log, 2)
+
+    def test_cli_requires_at_least_terra_or_previous(self):
+        base = ["--zip", "candidate.zip", "--ab-dir", "ab", "--output", "out.json"]
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as caught:
+                bench.parse_args(base)
+        self.assertEqual(caught.exception.code, 2)
+        args = bench.parse_args(base + ["--previous", "previous.zip"])
+        self.assertIsNone(args.terra)
+        self.assertEqual(args.previous, Path("previous.zip"))
+        args = bench.parse_args(base + ["--terra", "terra.zip"])
+        self.assertEqual(args.terra, Path("terra.zip"))
+        self.assertIsNone(args.previous)
+
+    def test_previous_only_variants_preserve_order_without_terra(self):
+        args = SimpleNamespace(zip=Path("new.zip"), terra=None,
+                               previous=Path("old.zip"))
+        variants = bench.variants_for(args)
+        self.assertEqual(list(variants), ["candidate", "previous"])
+        self.assertEqual(variants, {
+            "candidate": Path("new.zip"), "previous": Path("old.zip")})
+        both = bench.variants_for(SimpleNamespace(
+            zip=Path("new.zip"), terra=Path("terra.zip"),
+            previous=Path("old.zip")))
+        self.assertEqual(list(both), ["candidate", "terra", "previous"])
+
+    def test_summarize_duration_requested_rate_and_warmup_exclusion(self):
+        warmup = {"batch_s": [100.0], "chunks": 10000, "chunks_s": 10.0}
+        rec = {"runs": [
+            {"peak_kib": 2048, "warmup": warmup, "measured": [
+                {"batch_s": [1.0, 3.0], "chunks": 1600, "chunks_s": 400.0},
+                {"batch_s": [2.0], "chunks": 648, "chunks_s": 324.0}]},
+            {"peak_kib": 4096, "warmup": warmup, "measured": [
+                {"batch_s": [4.0], "chunks": 700, "chunks_s": 175.0}]},
+        ]}
+        result = bench.summarize(rec)
+        self.assertIs(result, rec)
+        self.assertEqual(result["median_batch_total_s"], 4.0)
+        self.assertEqual(result["requested_chunks_s"], 162.0)
+        self.assertEqual(result["median_chunks_s"], 324.0)
+        self.assertEqual(result["median_peak_mib"], 3.0)
 
     def test_reported_mod_set_must_match_host_request(self):
         meta, _ = bench.measurements(trial(), 1)

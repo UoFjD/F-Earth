@@ -91,10 +91,30 @@ def stage(root, label, package, ab_dir, seed):
                 launch=launch, render_s=render, programs=programs(log), runs=[])
 
 
-def benchmark(root, args):
-    variants = {"candidate": args.zip, "terra": args.terra}
-    if args.previous:
+def variants_for(args):
+    variants = {"candidate": args.zip}
+    if args.terra is not None:
+        variants["terra"] = args.terra
+    if args.previous is not None:
         variants["previous"] = args.previous
+    return variants
+
+
+def summarize(rec):
+    measured = [s for run in rec["runs"] for s in run["measured"]]
+    rates = [s["chunks_s"] for s in measured]
+    totals = [sum(s["batch_s"]) for s in measured]
+    rec.update(median_chunks_s=round(median(rates), 2),
+               median_batch_total_s=round(median(totals), 3),
+               requested_chunks_s=round(median(
+                   REQUESTED / total for total in totals), 2),
+               median_peak_mib=round(median(
+                   run["peak_kib"] for run in rec["runs"])/1024, 2))
+    return rec
+
+
+def benchmark(root, args):
+    variants = variants_for(args)
     data = {}
     for ab in (False, True):
         for key in (reversed(variants) if ab else variants):
@@ -117,23 +137,29 @@ def benchmark(root, args):
     if len({r["map"]["base"] for r in data.values()}) != 1:
         raise ValueError("Engine version changed")
     for rec in data.values():
-        rates = [s["chunks_s"] for r in rec["runs"] for s in r["measured"]]
-        rec.update(median_chunks_s=round(median(rates), 2),
-                   median_peak_mib=round(median(r["peak_kib"] for r in rec["runs"])/1024, 2))
+        summarize(rec)
     return dict(requested=REQUESTED, runs_per_order=args.runs,
                 order=list(data), reverse_second=True, results=data)
 
 
-if __name__ == "__main__":
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    for arg in ("zip", "terra", "ab-dir", "output"):
+    for arg in ("zip", "ab-dir", "output"):
         parser.add_argument("--"+arg, required=True, type=Path)
+    parser.add_argument("--terra", type=Path)
     parser.add_argument("--previous", type=Path)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--seed", type=int, default=42)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.runs < 1:
         parser.error("--runs must be positive")
+    if args.terra is None and args.previous is None:
+        parser.error("at least one of --terra or --previous is required")
+    return args
+
+
+if __name__ == "__main__":
+    args = parse_args()
     with tempfile.TemporaryDirectory(prefix="fe-compare-") as tmp:
         report = benchmark(Path(tmp), args)
     args.output.write_text(json.dumps(report, indent=2)+"\n")
