@@ -115,9 +115,13 @@ def nearest_distances(points, segments):
     if not lines:
         raise ValueError("degenerate boundary segments")
     tree = STRtree(lines)
-    _, distances = tree.query_nearest(
+    indices, distances = tree.query_nearest(
         sh.points(points), return_distance=True, all_matches=False)
-    return np.asarray(distances, dtype=np.float64)
+    if len(distances) != len(points):
+        raise ValueError("Missing boundary distances")
+    ordered = np.empty(len(points))
+    ordered[indices[0]] = distances
+    return ordered
 
 
 def assess(points, results, segments, limit):
@@ -156,6 +160,8 @@ def assess(points, results, segments, limit):
 def compare(game, baseline, candidate, data, limit):
     limit = validate_limit(limit)
     baseline, candidate = Path(baseline), Path(candidate)
+    if not check_winding.archive_family(baseline, candidate):
+        raise ValueError("Expected two native Atlas archives")
     model = vector_model.build_playable_model(
         data, refine_triangles=True, include_geometries=True)
     edges = model["vector_edges"]
@@ -179,14 +185,18 @@ def compare(game, baseline, candidate, data, limit):
     reference, proposed = check_winding.winding(baseline), check_winding.winding(candidate)
     results = np.full((len(points), 2), np.nan, dtype=np.float64)
     for indices, encoded, scale in check_winding.batches(points):
+        # Keep each property query spatially local as it would be during
+        # chunk generation. Store results back in the original sample order.
+        order = np.lexsort((encoded[:, 0], encoded[:, 1]))
+        indices, encoded = indices[order], encoded[order]
         row = check_winding.probe(
             game, candidate, reference, proposed, encoded, scale, atlas=True)
         if (row.shape != (len(indices), 4)
                 or not np.array_equal(row[:, :2].astype("f"), points[indices])):
             raise ValueError("Engine coordinates lost precision or samples")
         results[indices] = row[:, 2:]
-    if not np.isfinite(results).all():
-        raise ValueError("Missing winding samples")
+    if not np.isfinite(results).all() or any(np.unique(r > 0).size < 2 for r in results.T):
+        raise ValueError("Missing or degenerate winding samples")
     summary = assess(points, results, segments, limit)
     differing_by_set = {}
     for name in names:

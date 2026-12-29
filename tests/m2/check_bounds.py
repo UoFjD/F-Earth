@@ -17,7 +17,7 @@ from run_headless_tests import (  # noqa: E402
 
 BOUNDS_PROBE_LUA = HERE / "bounds.lua"
 ATLAS_VERSION = "0.4.3"
-FULL_ATLAS_VERSIONS = (ATLAS_VERSION, "0.4.4")  # Stable and the vertex compiler trial.
+FULL_ATLAS_VERSIONS = (ATLAS_VERSION, "0.4.4", "0.4.5")
 BOUNDARY_MODES = ("out-of-map", "deepwater")
 ALLOWED_SETTING_KEYS = frozenset({
     "f-earth-cut-mode", "f-earth-custom-cut-lon", "f-earth-spawn-preset",

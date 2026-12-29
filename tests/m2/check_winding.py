@@ -91,7 +91,7 @@ def probe(game, package, reference, candidate, points, scale, atlas=False):
             locals_b = 'local_expressions={u="qa_x",v="qa_y"}'
         # One native evaluation of each real winding expression, bypassing only
         # the coordinate warp. Raw signed counts expose even same-sign errors.
-        (qa / "data-final-fixes.lua").write_text("""
+        script = """
 data:extend({
   {type="noise-expression",name="qa_x",expression="x / %d"},
   {type="noise-expression",name="qa_y",expression="y / %d"},
@@ -100,7 +100,19 @@ data:extend({
   {type="noise-expression",name="qa_b",expression=%s,
    %s}
 })
-""" % (*scale, json.dumps(reference), locals_a, json.dumps(candidate), locals_b))
+""" % (*scale, json.dumps(reference), locals_a, json.dumps(candidate), locals_b)
+        if atlas:
+            # The indexed compiler keeps its lookup columns local to the
+            # actual candidate's fine field. Preserve all of those helpers,
+            # replacing only the coordinates and global bounds above.
+            script += """
+local p = data.raw["noise-expression"]
+local locals = p.qa_b.local_expressions
+for key, value in pairs(p.fe_earth_fine.local_expressions) do
+  if key ~= "vector_winding" and locals[key] == nil then locals[key] = value end
+end
+"""
+        (qa / "data-final-fixes.lua").write_text(script)
         values = json.dumps(points.tolist(), separators=(",", ":"))
         (qa / "points.lua").write_text("return " + values.replace("[", "{").replace("]", "}"))
         (qa / "control.lua").write_text(r"""

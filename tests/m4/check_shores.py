@@ -20,8 +20,20 @@ def compare_masks(before, after):
     # inland pool or isolated ocean island, even when it is just one tile.
     fringe = ndi.maximum_filter(before, 3) != ndi.minimum_filter(before, 3)
     a, b = geometry(~before), geometry(~after)
+    # Report the effect of fringe changes without relaxing the strict alarm
+    # below. A shifted shoreline need not add an island or an inland pool.
+    def features(wet, land):
+        labels, count = ndi.label(wet)
+        edges = set(np.r_[labels[0], labels[-1], labels[:, 0], labels[:, -1]]) - {0}
+        return dict(islands=land["islands"], tiny_islands=land["tiny"],
+                    enclosed_water=count-len(edges), buildable_32=land["sites32"])
+
+    distance = ndi.distance_transform_cdt(~fringe, metric="chessboard")
+    farthest = int(distance[changed].max(initial=0)) if fringe.any() else None
     return dict(tiles=int(changed.size), changed=int(changed.sum()),
                 away_from_coast=int((changed & ~fringe).sum()),
+                max_steps_from_fringe=farthest,
+                before=features(before, a), after=features(after, b),
                 connectivity=[key for key in ("water_ew", "water_ns", "islands")
                               if a[key] != b[key]],
                 before_sha256=sha256(before.tobytes()).hexdigest(),
