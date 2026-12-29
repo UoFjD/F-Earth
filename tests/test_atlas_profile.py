@@ -230,6 +230,10 @@ class AtlasProfileTests(unittest.TestCase):
                 self.assertEqual(meta["version"], ATLAS_VERSION)
                 self.assertEqual(meta["dependencies"], ATLAS_MANIFEST["dependencies"])
                 self.assertEqual(read("prototypes/biomes.lua"), (root / "atlas/biomes.lua").read_text())
+                starts = read("prototypes/generated/starts.lua")
+                self.assertIn("  well = {", starts)
+                self.assertIn("    tiles = {{12,-4},{8,-10},{0,-14},{-6,-13},"
+                              "{-10,9},{-4,13},{5,12},{11,6}},", starts)
                 self.assertFalse(any("alien-biomes" in f for f in names))
                 self.assertNotIn(path.stem + "/prototypes/config.lua", names)
                 self.assertEqual(read("NOTICE.md"), "FIXTURE ATLAS NOTICE\n")

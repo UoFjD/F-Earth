@@ -189,6 +189,81 @@ local function register(data, catalog)
   add({type = "noise-expression", name = "fe_lat0",
        expression = lat_expression})
 
+  -- Compact well-tile mask lookup. Repeated site/scale cases become key
+  -- ranges, so the resource expressions only reference map-constant x/y.
+  local well = type(catalog.well) == "table" and catalog.well or nil
+  local well_tiles = {}
+  if well and type(well.tiles) == "table" then
+    for _, tile in ipairs(well.tiles) do
+      well_tiles[#well_tiles + 1] = tile
+    end
+  end
+  local well_fallback = type(well) == "table" and type(well.fallback) == "table"
+    and well.fallback or {10, 0}
+  local well_mask_expression = "0"
+  if well then
+    local function mask_runs(rows)
+      local runs = {}
+      if type(rows) ~= "table" then return runs end
+      for index, row in ipairs(rows) do
+        for scale_index, scale in ipairs(scales) do
+          local key = index * 1024 + scale
+          local mask = 0
+          if type(row) == "table" and type(row[scale_index]) == "number" then
+            mask = row[scale_index]
+          end
+          if #runs > 0 and runs[#runs][2] == mask then
+            runs[#runs][1] = key
+          else
+            runs[#runs + 1] = {key, mask}
+          end
+        end
+      end
+      return runs
+    end
+    local function range_tree(runs, variable)
+      if #runs == 0 then return "0" end
+      local function build(first, last)
+        if first == last then return number(runs[first][2]) end
+        local middle = math.floor((first + last) / 2)
+        return "if(" .. variable .. " <= " .. number(runs[middle][1]) .. ", "
+          .. build(first, middle) .. ", " .. build(middle + 1, last) .. ")"
+      end
+      return build(1, #runs)
+    end
+    local site_tree = range_tree(mask_runs(well.sites),
+      "(fe_start_index * 1024 + fe_02_scale)")
+    local land_tree = range_tree(mask_runs(well.land),
+      "(fe_land_slot * 1024 + fe_02_scale)")
+    local coordinate_match = "if(abs(fe_lon0 - (" .. lon_expression .. ")) < 0.001, 1, 0)"
+      .. " * if(abs(fe_lat0 - (" .. lat_expression .. ")) < 0.001, 1, 0)"
+    well_mask_expression = "(" .. coordinate_match .. ") * if(fe_start_index < 0.5, "
+      .. land_tree .. ", " .. site_tree .. ")"
+  end
+  add({type = "noise-expression", name = "fe_well_mask",
+       expression = well_mask_expression})
+  local function well_slot_expression(offset)
+    if offset > 7 then return "8" end
+    local index = "((floor(fe_well_seed * 8) + " .. offset .. ") % 8)"
+    local bit = "(floor(fe_well_mask / (2 ^ (" .. index .. "))) % 2 > 0.5)"
+    return "if(" .. bit .. ", " .. index .. ", "
+      .. well_slot_expression(offset + 1) .. ")"
+  end
+  add({type = "noise-expression", name = "fe_well_slot",
+       expression = well_slot_expression(0)})
+  local function well_axis_expression(axis, fallback)
+    local expression = number(fallback)
+    for index = #well_tiles, 1, -1 do
+      expression = "if(fe_well_slot < " .. number(index - 0.5) .. ", "
+        .. number(well_tiles[index][axis]) .. ", " .. expression .. ")"
+    end
+    return expression
+  end
+  add({type = "noise-expression", name = "fe_well_x",
+       expression = well_axis_expression(1, well_fallback[1])})
+  add({type = "noise-expression", name = "fe_well_y",
+       expression = well_axis_expression(2, well_fallback[2])})
+
   local preset_root = data.raw and data.raw["map-gen-presets"]
   if type(preset_root) ~= "table" or type(preset_root.default) ~= "table" then
     fail("map-gen-presets.default is required")

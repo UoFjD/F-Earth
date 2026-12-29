@@ -127,6 +127,34 @@ class StartCatalogTest(unittest.TestCase):
         self.assertIn("  default_scale = 128,", lua)
         self.assertIn("  scales = {32, 45, 64, 91, 128, 181, 256},", lua)
 
+    def test_well_masks_prefer_land_pads_and_handle_fallback(self):
+        # An isolated 5x5 land ring around candidate 0 (12,-4) at scale 1.
+        field = np.zeros((180, 360), dtype=np.int8)
+        field[84:89, 190:195] = 1
+        catalog = {"scales": [1], "regions": [{"id": "a", "sites": [
+            {"id": "center", "lon": 0, "lat": 0}]}]}
+        masks = atlas_starts.well_masks(field, catalog, [(0, 0, 0.0), (0, 0, 1.0)])
+        self.assertEqual(masks, {"sites": [[1]], "land": [[1], [0]]})
+        river = [{"points": [(10, 1), (15, 6)]}]
+        self.assertEqual(
+            atlas_starts.well_masks(field, catalog, [(0, 0, 0.0)], river)["sites"],
+            [[0]])
+        water = atlas_starts.well_masks(-np.ones((180, 360), dtype=np.int8),
+                                        catalog, [(0, 0, 0.0)])
+        self.assertEqual(water, {"sites": [[0]], "land": [[0]]})
+        land = atlas_starts.well_masks(
+            np.ones((180, 360), dtype=np.int8), catalog, [(0, 0, 0.0)])
+        self.assertEqual(land, {"sites": [[255]], "land": [[255]]})
+        data = {"default_scale": 1, "scales": [1], "regions": [
+            {"id": "a", "sites": [{"id": "center", "lon": 0, "lat": 0}]}]}
+        lua = atlas_starts.emit(data, [(0, 0, 0.0)],
+                                {"sites": [[1]], "land": [[2]]})
+        self.assertIn("  well = {", lua)
+        self.assertIn("    tiles = {{12,-4},{8,-10},{0,-14},{-6,-13},"
+                      "{-10,9},{-4,13},{5,12},{11,6}},", lua)
+        self.assertIn("      {1},", lua)
+        self.assertIn("      {2},", lua)
+
     def test_reject_invalid_default_scale(self):
         source = json.loads((ROOT / "atlas" / "starts.json").read_text())
         cases = (

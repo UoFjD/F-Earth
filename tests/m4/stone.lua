@@ -66,9 +66,16 @@ local function check_well(bound, raw, expected)
   local before = {patch=bound[oil_patch], amount=bound[oil_amount], chance=bound[oil_chance]}
   local fields = evaluate(bound, original, raw)
   if expected then
-    assert(fields[bound[oil_chance]] and fields[bound[oil_amount]] and fields.fe_pump_pad)
+    assert(fields[bound[oil_chance]] and fields[bound[oil_amount]]
+           and fields.fe_pump_pad and fields.fe_well_clearing)
+    for _, name in ipairs({"fe_well_tile", "fe_pump_pad", "fe_well_clearing"}) do
+      assert(fields[name]:find("fe_well_x", 1, true)
+             and fields[name]:find("fe_well_y", 1, true),
+             name .. " must share the map-constant fe_well_x/y")
+    end
   else
-    assert(not fields.fe_oil_start and not fields.fe_pump_pad)
+    assert(not fields.fe_oil_start and not fields.fe_pump_pad
+           and not fields.fe_well_clearing)
     assert(bound[oil_chance] == before.chance)
     if before.amount then assert(bound[oil_amount] == before.amount) end
     if before.patch then assert(bound[oil_patch] == before.patch) end
@@ -84,4 +91,21 @@ for _, bad in ipairs({"", {}, 0}) do
   check_well({}, {probability_expression=bad, richness_expression="R"}, false)
   check_well({}, {probability_expression="P", richness_expression=bad}, false)
 end
-print("Resource overrides and distance checks passed")
+
+-- Trees and rocks share the same 5x5 clearing predicate.
+data = {raw = {
+  resource = {["crude-oil"] = {autoplace = original}},
+  ["noise-expression"] = {["default-crude-oil-patches"] = {}},
+  tree = {tree = {autoplace = {probability_expression = "TREE"}}},
+  ["simple-entity"] = {rock = {autoplace = {probability_expression = "ROCK"}}},
+}}
+function data:extend() end
+local definitions = {}
+register({}, function(key, expression) definitions[key] = expression end)
+assert(definitions.fe_well_clearing:find("fe_well_x", 1, true)
+       and definitions.fe_well_clearing:find("fe_well_y", 1, true))
+assert(data.raw.tree.tree.autoplace.probability_expression
+       == "if(fe_well_clearing, 0, TREE)")
+assert(data.raw["simple-entity"].rock.autoplace.probability_expression
+       == "if(fe_well_clearing, 0, ROCK)")
+print("Resource overrides, clearing and distance checks passed")

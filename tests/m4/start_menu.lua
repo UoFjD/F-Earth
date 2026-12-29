@@ -47,11 +47,32 @@ local function catalog()
       }},
     },
     scales = {256, 32, 128, 45, 181, 64, 91},
+    well = {
+      tiles = {
+        {12, -4}, {8, -10}, {0, -14}, {-6, -13},
+        {-10, 9}, {-4, 13}, {5, 12}, {11, 6},
+      },
+      sites = {
+        {5, 2, 0, 0, 0, 0, 0},
+        {128, 0, 0, 0, 0, 0, 0},
+        {0, 0, 0, 0, 0, 0, 0},
+        {1, 1, 1, 1, 1, 1, 1},
+        {3, 3, 3, 3, 3, 3, 3},
+        {0, 0, 0, 0, 0, 0, 0},
+      },
+      land = {
+        {240, 240, 240, 240, 240, 240, 240},
+        {0, 0, 0, 0, 0, 0, 0},
+      },
+    },
   }
 end
 
 local function eval_expression(prototypes, values, expression)
-  local defaults = {fe_seed_fraction = 0, fe_land_lon = 0, fe_land_lat = 0}
+  local defaults = {
+    fe_seed_fraction = 0, fe_land_lon = 0, fe_land_lat = 0,
+    fe_land_slot = 1, fe_well_seed = 0,
+  }
   local eval_text
   local function evaluate(name)
     if values[name] ~= nil then return values[name] end
@@ -116,7 +137,9 @@ for name, prototype in pairs(noise) do
   if prototype.intended_property ~= nil then
     options[name] = prototype
   elseif name == "fe_requested_scale" or name == "fe_start_index"
-      or name == "fe_lon0" or name == "fe_lat0" then
+      or name == "fe_lon0" or name == "fe_lat0"
+      or name == "fe_well_mask" or name == "fe_well_slot"
+      or name == "fe_well_x" or name == "fe_well_y" then
     derived[name] = prototype
   else
     fallbacks[name] = prototype
@@ -198,7 +221,8 @@ end
 
 ok(noise["fe_requested_scale"].expression == "fe_02_scale",
    "requested scale expression")
-for _, name in ipairs({"fe_start_index", "fe_lon0", "fe_lat0"}) do
+for _, name in ipairs({"fe_start_index", "fe_lon0", "fe_lat0",
+    "fe_well_mask", "fe_well_slot", "fe_well_x", "fe_well_y"}) do
   ok(derived[name] ~= nil, "missing derived " .. name)
   ok(derived[name].intended_property == nil, name .. " not an option")
   ok(derived[name].order == nil, name .. " has no GUI order")
@@ -268,7 +292,66 @@ ok(value("fe_start_index", {fe_03_region = 1, fe_04_alpha = 1,
 ok(value("fe_lon0", {fe_03_region = 1, fe_04_alpha = 1,
   fe_05_beta = 6, fe_06_gamma = 6}) == 10, "inactive region coords ignored")
 
-ok(option_count + fallback_count + 4 == 33, "contract prototype count")
+ok(option_count + fallback_count + 8 == 37, "contract prototype count")
+
+local function well_at(values)
+  return value("fe_well_x", values), value("fe_well_y", values)
+end
+local first = {fe_03_region = 1, fe_04_alpha = 1, fe_02_scale = 32,
+               fe_well_seed = 0}
+local x0, y0 = well_at(first)
+ok(x0 == 12 and y0 == -4, "well seed selects first allowed pad")
+local repeated_x, repeated_y = well_at(first)
+ok(repeated_x == x0 and repeated_y == y0, "well seed is repeatable")
+local second = {fe_03_region = 1, fe_04_alpha = 1, fe_02_scale = 32,
+                fe_well_seed = 0.3}
+local x1, y1 = well_at(second)
+ok(x1 == 0 and y1 == -14, "well seed selects another allowed pad")
+ok(x1 ~= x0 or y1 ~= y0, "well location varies with seed")
+local single = {fe_03_region = 3, fe_06_gamma = 4, fe_02_scale = 32,
+                fe_well_seed = 0.7}
+x0, y0 = well_at(single)
+ok(x0 == 12 and y0 == -4, "single allowed pad ignores seed")
+local empty = {fe_03_region = 2, fe_05_beta = 3, fe_02_scale = 32,
+               fe_well_seed = 0.3}
+x0, y0 = well_at(empty)
+ok(x0 == 10 and y0 == 0, "empty candidate mask falls back to (10,0)")
+local overridden = {fe_03_region = 1, fe_04_alpha = 1, fe_02_scale = 32,
+                    fe_well_seed = 0, fe_lon0 = -135, fe_lat0 = -25}
+x0, y0 = well_at(overridden)
+ok(x0 == 10 and y0 == 0, "overridden coordinates fall back to (10,0)")
+local land_case = {fe_03_region = -1, fe_land_lon = -12, fe_land_lat = 34,
+                   fe_land_slot = 1, fe_02_scale = 32, fe_well_seed = 0}
+x0, y0 = well_at(land_case)
+ok(x0 == -10 and y0 == 9, "global land uses its safe window pool")
+local land_second = {fe_03_region = -1, fe_land_lon = -12, fe_land_lat = 34,
+                     fe_land_slot = 1, fe_02_scale = 32, fe_well_seed = 0.7}
+x1, y1 = well_at(land_second)
+ok(x1 == -4 and y1 == 13, "global land varies with seed")
+local land_empty = {fe_03_region = -1, fe_land_lon = -12, fe_land_lat = 34,
+                    fe_land_slot = 2, fe_02_scale = 32, fe_well_seed = 0}
+x0, y0 = well_at(land_empty)
+ok(x0 == 10 and y0 == 0, "empty land pool falls back to (10,0)")
+
+-- Independent map-seed fraction: both halves matter and repeat exactly.
+local random_data = make_data()
+random_data.raw["noise-expression"] = {}
+local random_register = assert(loadfile("atlas/start_random.lua"))()
+random_register(random_data, {{0, 0, 1}})
+local seed_noise = random_data.raw["noise-expression"]
+ok(seed_noise.fe_well_seed ~= nil, "missing well seed expression")
+ok(seed_noise.fe_well_seed.expression ~= seed_noise.fe_seed_fraction.expression,
+   "well seed is not the land seed")
+local function well_seed(seed)
+  return eval_expression(seed_noise, {
+    map_seed = seed, map_seed_small = seed % 65536,
+  }, seed_noise.fe_well_seed.expression)
+end
+local seed_value = well_seed(42)
+ok(seed_value == well_seed(42) and seed_value >= 0 and seed_value < 1,
+   "well seed repeatable and normalized")
+ok(seed_value ~= well_seed(43), "well seed uses low half")
+ok(seed_value ~= well_seed(42 + 65536), "well seed uses high half")
 
 ok(presets["default"] == default_before, "default preset untouched")
 ok(presets["rich-resources"] == rich_before, "vanilla preset untouched")
@@ -338,6 +421,9 @@ ok(max_if_depth(large_noise.fe_lat0.expression) <= 9,
 ok(eval_expression(large_noise,
   {fe_03_region = 0, fe_seed_fraction = 0.5, fe_02_scale = 128},
   large_noise.fe_lon0.expression) == 54, "global random large fixture")
+ok(eval_expression(large_noise, {}, large_noise.fe_well_x.expression) == 10
+   and eval_expression(large_noise, {}, large_noise.fe_well_y.expression) == 0,
+   "catalogue without wells falls back to (10,0)")
 
 -- Invalid catalogues fail closed.
 local bad_data = make_data()

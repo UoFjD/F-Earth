@@ -742,7 +742,8 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
     catalog = atlas_starts.catalog(root / "atlas" / "starts.json")
     sites = sum(len(region["sites"]) for region in catalog["regions"])
     windows = atlas_starts.land_windows(model["field"], rivers + canals)
-    generated["starts"] = atlas_starts.emit(catalog, windows)
+    wells = atlas_starts.well_masks(model["field"], catalog, windows, rivers + canals)
+    generated["starts"] = atlas_starts.emit(catalog, windows, wells)
     # Count every fixed point and land square even though selection is map-constant.
     total = terms + coarse_count + COAST_WARP_NOISE_CALLS + atlas_terms + sites + len(windows)
     vertices = profile == ATLAS_VERTICES_PROFILE

@@ -15,6 +15,7 @@ return function(data, land)
   mix("fe_seed_fraction", 149, 99)
   mix("fe_seed_east", 71, 179)
   mix("fe_seed_north", 199, 43)
+  mix("fe_well_seed", 173, 67)
   define("fe_land_slot", "1 + floor(fe_seed_fraction * " .. #land .. ")")
 
   local function column(index, first, last)

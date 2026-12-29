@@ -24,6 +24,9 @@ local function sample(settings, mode)
       end
     end end
   end
+  local well = s.calculate_tile_properties({"fe_well_x", "fe_well_y"}, {{0,0}})
+  assert(well.fe_well_x[1] == 10 and well.fe_well_y[1] == 0,
+         "overridden coordinates did not fall back to (10,0)")
   local oil = s.find_entities_filtered{name="crude-oil", position={0,0}, radius=50}
   assert(#oil == 1 and oil[1].amount == 450000
          and math.abs(oil[1].position.x - 10.5) < 0.0001

@@ -36,12 +36,14 @@ return function(props, define, starter)
   if starter_oil then
     define("fe_oil_start", "fe_atlas_active * (var('control:crude-oil:frequency') > 0)"
         .. " * (var('control:crude-oil:size') > 0) * (var('control:crude-oil:richness') > 0)")
-    define("fe_well_tile", "fe_oil_start * (floor(x) == 10) * (floor(y) == 0)")
-    define("fe_pump_pad", "fe_oil_start * (abs(floor(x) - 10) <= 1) * (abs(floor(y)) <= 1)")
+    define("fe_well_tile", "fe_oil_start * (floor(x) == fe_well_x) * (floor(y) == fe_well_y)")
+    define("fe_pump_pad", "fe_oil_start * (abs(floor(x) - fe_well_x) <= 1)"
+        .. " * (abs(floor(y) - fe_well_y) <= 1)")
 
     -- A tree can be offset within its tile and overlap the well from outside
     -- the 3x3 footprint. Leave one extra tile clear for trees and rocks.
-    define("fe_well_clearing", "fe_oil_start * (abs(floor(x) - 10) <= 2) * (abs(floor(y)) <= 2)")
+    define("fe_well_clearing", "fe_oil_start * (abs(floor(x) - fe_well_x) <= 2)"
+        .. " * (abs(floor(y) - fe_well_y) <= 2)")
     for _, kind in ipairs({"tree", "simple-entity"}) do
       for _, prototype in pairs(data.raw[kind] or {}) do
         local place = prototype.autoplace

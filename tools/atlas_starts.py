@@ -8,6 +8,76 @@ from rasterio.transform import from_bounds
 from scipy import ndimage
 
 
+# Eight candidate pump pads around the spawn. They avoid the freeplay wreck
+# at (-5, -6) and its western trail; the last value is the sole fallback.
+WELL_TILES = ((12, -4), (8, -10), (0, -14), (-6, -13),
+              (-10, 9), (-4, 13), (5, 12), (11, 6))
+WELL_FALLBACK = (10, 0)
+
+
+def _land_mask(field, waterways=(), *, latitude_limits=False):
+    field = np.asarray(field)
+    h, w = field.shape
+    land = field > 0
+    if latitude_limits:
+        lat = 90 - (np.arange(h) + .5) * 180 / h
+        land = land & ((lat < 85) & (lat > -60))[:, None]
+    if waterways:
+        lines = ({"type": "LineString", "coordinates": rec["points"]}
+                 for rec in waterways)
+        water = rasterize(lines, out_shape=(h, w), all_touched=True,
+                          transform=from_bounds(-180, -90, 180, 90, w, h))
+        land = land & (water == 0)
+    return land
+
+
+def _rect_land(land, lon_min, lon_max, lat_min, lat_max):
+    """True when every model pixel touched by the lon/lat rectangle is land."""
+    h, w = land.shape
+    if lat_min < -90 or lat_max > 90 or lon_max < lon_min or lat_max < lat_min:
+        return False
+    row0 = max(0, int(np.floor((90 - lat_max) / 180 * h)))
+    row1 = min(h - 1, int(np.ceil((90 - lat_min) / 180 * h)) - 1)
+    if row0 > row1:
+        return False
+    if lon_max - lon_min >= 360:
+        return bool(land[row0:row1 + 1].all())
+    col0 = int(np.floor((lon_min + 180) / 360 * w))
+    col1 = int(np.ceil((lon_max + 180) / 360 * w)) - 1
+    if col1 < col0:
+        return False
+    if col1 - col0 + 1 >= w:
+        return bool(land[row0:row1 + 1].all())
+    cols = np.mod(np.arange(col0, col1 + 1), w)
+    return bool(land[row0:row1 + 1][:, cols].all())
+
+
+def _pad_rect(lon, lat, scale, dx, dy, jitter=0.0):
+    return (lon - jitter + (dx - 2) / scale,
+            lon + jitter + (dx + 3) / scale,
+            lat - jitter - (dy + 3) / scale,
+            lat + jitter - (dy - 2) / scale)
+
+
+def well_masks(field, catalog, windows=(), waterways=()):
+    """Return 8-bit all-land pad masks for fixed sites and surveyed land windows."""
+    land = _land_mask(field, waterways)
+    scales = catalog["scales"]
+    def masks_at(lon, lat, jitter):
+        result = []
+        for scale in scales:
+            mask = 0
+            for bit, (dx, dy) in enumerate(WELL_TILES):
+                if _rect_land(land, *_pad_rect(lon, lat, scale, dx, dy, jitter)):
+                    mask |= 1 << bit
+            result.append(mask)
+        return result
+    sites = [masks_at(site["lon"], site["lat"], 0.0)
+             for region in catalog["regions"] for site in region["sites"]]
+    land_rows = [masks_at(lon, lat, radius) for lon, lat, radius in windows]
+    return {"sites": sites, "land": land_rows}
+
+
 def land_windows(field, waterways, limit=185):
     """Stratify by land area, then give each seed room to move in both axes.
 
@@ -18,12 +88,7 @@ def land_windows(field, waterways, limit=185):
     h, w = field.shape
     pixel = 360 / w
     lat = 90 - (np.arange(h) + .5) * 180 / h
-    land = (field > 0) & ((lat < 85) & (lat > -60))[:, None]
-    if waterways:
-        lines = ({"type": "LineString", "coordinates": rec["points"]} for rec in waterways)
-        water = rasterize(lines, out_shape=(h, w), all_touched=True,
-                          transform=from_bounds(-180, -90, 180, 90, w, h))
-        land[water != 0] = False
+    land = _land_mask(field, waterways, latitude_limits=True)
     distance = ndimage.distance_transform_cdt(np.pad(land, 1), metric="chessboard")[1:-1, 1:-1]
     margin = 3 if w >= 128 else 1
     eligible = distance >= margin
@@ -76,7 +141,7 @@ def catalog(path):
     return data
 
 
-def emit(data, windows):
+def emit(data, windows, wells=None):
     # IDs are checked above. Only include game data in the Lua module.
     lines = ["return {", f"  default_scale = {data['default_scale']},",
              "  scales = {" + ", ".join(map(str, data["scales"])) + "},",
@@ -88,8 +153,21 @@ def emit(data, windows):
         lines.append("    }},")
     lines.extend(["  },", "  land = {"])
     lines.extend(f"    {{{x}, {y}, {r}}}," for x, y, r in windows)
-    return "\n".join([*lines, "  },", "}", ""])
-
+    lines.append("  },")
+    if wells is not None:
+        lines.extend([
+            "  well = {",
+            "    tiles = {" + ",".join("{%d,%d}" % tile for tile in WELL_TILES) + "},",
+            "    fallback = {%d,%d}," % WELL_FALLBACK,
+            "    sites = {",
+        ])
+        lines.extend("      {" + ",".join(map(str, row)) + "},"
+                     for row in wells["sites"])
+        lines.extend(["    },", "    land = {"])
+        lines.extend("      {" + ",".join(map(str, row)) + "},"
+                     for row in wells["land"])
+        lines.extend(["    },", "  },"])
+    return "\n".join([*lines, "}", ""])
 
 def localise(data, templates, locale):
     """The menu labels are locale keys, not prototype localised_name values."""
