@@ -1,10 +1,22 @@
-### How do I pick a city?
+### Do I need Space Age or Alien Biomes?
 
-Under **Terrain**, set **Starting region** first. To start in Osaka, choose **East Asia**, then pick **Osaka** in the East Asia row. The other rows stay visible but have no effect. You can also choose islands, rivers and mountain regions. There is no coordinate entry field.
+No. F-Earth works with the base game. Alien Biomes changes the appearance of the terrain, and Elevated Rails gives you another way to cross water.
+
+### Can I use F-Earth in an existing save?
+
+Start a new game. F-Earth generates the terrain on Nauvis when you create a map. It does not convert existing terrain or provide a migration path for older maps.
+
+### How do I choose a starting location?
+
+Choose either F-Earth preset. Under **Terrain**, set **Starting region** first. To start in Osaka, choose **East Asia**, then pick **Osaka** in the East Asia row. The other rows stay visible but have no effect. You can also choose islands, rivers and mountain regions. There is no coordinate entry field.
 
 ### What does the seed change?
 
-Fixed starts stay in place. **Random in region** draws from one region. **Random location worldwide** draws from all 107 locations. **Random land worldwide** selects a point in one of 192 land areas. The seed also affects small coastal details and ordinary ore patches.
+Fixed starts stay in place. **Random location in this region** draws from one region. **Random location worldwide** draws from all 107 locations. **Random land worldwide** picks a point on land without using the list. The seed also affects small coastal details and ordinary ore patches.
+
+### Do smaller maps give me less starting ore?
+
+At 32 and 45 tiles per degree, starting patches are closer together and take up less space. Each tile holds more ore so the total stays about the same. Fewer drills fit on a small patch. From 64 tiles per degree up, starting patches use their usual size and spacing.
 
 ### Do other players need to set the same location?
 

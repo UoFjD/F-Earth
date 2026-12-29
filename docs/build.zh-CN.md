@@ -1,10 +1,10 @@
-# 构建 F-Earth 0.5.0
+# 构建 F-Earth 0.5.1
 
 [English](build.md) | [安装说明](../README.zh-CN.md) | [工程设计](ryugi/specs/2026-12-27-f-earth-design.md)
 
 ## 从源码构建
 
-检出 `v0.5.0`，或解开[对应版本的源码包](https://github.com/UoFjD/F-Earth/releases/download/v0.5.0/f-earth_0.5.0-source.tar.gz)。在项目根目录运行以下命令。本次构建使用 Linux 和 Python 3.13。
+使用当前工作树，或从 [GitHub Releases](https://github.com/UoFjD/F-Earth/releases) 下载与模组版本一致的源码。在项目根目录运行以下命令。构建环境为 Linux 和 Python 3.13。
 
 ```sh
 python3.13 -m venv .venv
@@ -13,7 +13,7 @@ python -m pip install -r tools/requirements.txt
 python tools/package_mod.py --data data-src/cache --out-dir dist/atlas --fetch
 ```
 
-生成的 `dist/atlas/f-earth_0.5.0.zip` 可直接安装。只有构建时需要地理数据，游戏运行时不下载。缓存齐全后，去掉 `--fetch` 即可离线构建。
+生成的 `dist/atlas/f-earth_0.5.1.zip` 可直接安装。只有构建时需要地理数据，游戏运行时不下载。缓存齐全后，去掉 `--fetch` 即可离线构建。
 
 脚本按[主轮廓](../data-src/sources-50m.json)、[精细岸线](../data-src/sources.json)、[水系](../data-src/sources-waterways.json)及[其他图层](../data-src/sources-atlas.json)清单校验文件。如果上游替换了文件，应取回对应版本。直接更新散列值会改变输入。铀矿和火山快照以及[排除记录](../data-src/deposit-exclusions.json)随源码分发。[数据来源与分发范围](portal/data-review.md)
 
@@ -24,10 +24,13 @@ python tools/package_mod.py --data data-src/cache --out-dir dist/atlas --fetch
 ```sh
 python -m unittest discover -s tests
 for test in start_bounds start_menu start_notice stone; do luajit "tests/m4/$test.lua"; done
-python tests/m4/check_cell_index.py --game factorio --data data-src/cache --zip dist/atlas/f-earth_0.5.0.zip --output dist/index.json
+python tests/m4/check_starts.py --game factorio --zip dist/atlas/f-earth_0.5.1.zip --output dist/starts.json
+python tests/m4/check_cell_index.py --game factorio --data data-src/cache --zip dist/atlas/f-earth_0.5.1.zip --output dist/index.json
 ```
 
 LuaJIT 只用于离线测试。索引探针调用真实引擎，`--game` 指向含 `bin/x64/factorio` 和 `data/` 的游戏目录。探针用隔离的测试模组，逐个比对全球 1° 分区内 `spot_noise` 读出的 17 个值和编译器结果。发现差异会返回非零状态。更新引擎后应重跑并保留[版本与差异记录](research/release-0.5.0/index-2124.json)。
+
+出生探针检查建图选项，并对照每度 32、45、64 格的起始矿。临时测试模组只保留起始矿，固定候选点，分别统计未缩放矿斑、全陆地上的缩放矿斑和深海补陆后的缩放矿斑。
 
 检查资源、气候和山脊可运行 `tests/m4/check_regions.py`，传入 `--game`、`--zip` 和 `--output`。可按实际配置加 `--space-age` 或 `--ab-dir`，后者指向本地 Alien Biomes 模组和图形包目录。[资源统计的复现方法](research/resources.md)
 
@@ -36,8 +39,8 @@ LuaJIT 只用于离线测试。索引探针调用真实引擎，`--game` 指向�
 在干净的发行标签对应工作树中先构建 ZIP，再导出源码，计算两份文件的校验值。
 
 ```sh
-git archive --format=tar.gz --prefix=F-Earth-0.5.0/ -o dist/atlas/f-earth_0.5.0-source.tar.gz v0.5.0
-(cd dist/atlas && sha256sum f-earth_0.5.0.zip f-earth_0.5.0-source.tar.gz > SHA256SUMS)
+git archive --format=tar.gz --prefix=F-Earth-0.5.1/ -o dist/atlas/f-earth_0.5.1-source.tar.gz HEAD
+(cd dist/atlas && sha256sum f-earth_0.5.1.zip f-earth_0.5.1-source.tar.gz > SHA256SUMS)
 python tools/check_release.py --directory dist/atlas
 ```
 

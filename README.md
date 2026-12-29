@@ -1,6 +1,6 @@
 # F-Earth
 
-**English** | [简体中文](README.zh-CN.md) | [Download the mod](https://github.com/UoFjD/F-Earth/releases/download/v0.5.0/f-earth_0.5.0.zip)
+**English** | [简体中文](README.zh-CN.md) | [Download 0.5.0](https://github.com/UoFjD/F-Earth/releases/download/v0.5.0/f-earth_0.5.0.zip)
 
 Build a factory on Earth. Start in Tasmania and cross Bass Strait, follow the Nile to the Mediterranean, or find a route through the Alps for your railway.
 
@@ -8,15 +8,15 @@ Build a factory on Earth. Start in Tasmania and cross Bass Strait, follow the Ni
 
 *Shown with [Alien Biomes](https://mods.factorio.com/mod/alien-biomes). [View the same map with base terrain](docs/portal/images/02-world-base.png).*
 
-## Getting started
+## Getting started with 0.5.1
 
 Requires Factorio 2.1.24 or later in the 2.1 series. The base game is enough. Space Age is also supported. To install manually, put the ZIP in your `mods` folder without unpacking it.
 
 Start a new map and choose **F-Earth (Pacific centered)** or **F-Earth (Atlantic centered)**. Under **Terrain**, choose a **Starting region**, then pick a location in that row. For example, choose **East Asia**, then **Osaka**. You can also let the map seed pick a starting point.
 
-The default start is Tasmania at 450 tiles per degree. Try 150 or 270 for a shorter crossing to mainland Australia. Larger scales put the shores farther apart. Stone patches hold twice as much stone for landfill.
+Both presets start in Tasmania at 128 tiles per degree. Choose from seven scales between 32 and 256. Try 64 for a shorter crossing to mainland Australia. At 32 and 45, the starting patches take up less space and hold more ore per tile. Earth maps double stone richness for landfill.
 
-[Map generator](docs/portal/images/07-menu-en.png) | [All 107 locations](docs/research/atlas.en.md#starting-locations) | [FAQ](docs/portal/faq.md)
+[All 107 locations](docs/research/atlas.en.md#starting-locations) | [FAQ](docs/portal/faq.md)
 
 | Japan | The Alps | The Nile and Suez Canal | Tasmania |
 |---|---|---|---|

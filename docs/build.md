@@ -1,10 +1,10 @@
-# Building F-Earth 0.5.0
+# Building F-Earth 0.5.1
 
 [简体中文](build.zh-CN.md) | [Install the mod](../README.md) | [Architecture](design.md)
 
 ## Build from source
 
-Use a clean checkout of `v0.5.0` or extract the [source archive](https://github.com/UoFjD/F-Earth/releases/download/v0.5.0/f-earth_0.5.0-source.tar.gz). Run the commands from the project root. The reference build used Python 3.13 on Linux.
+Use the current checkout or the matching source archive from [GitHub Releases](https://github.com/UoFjD/F-Earth/releases). Run the following commands in the project root on Linux with Python 3.13.
 
 ```sh
 python3.13 -m venv .venv
@@ -13,7 +13,7 @@ python -m pip install -r tools/requirements.txt
 python tools/package_mod.py --data data-src/cache --out-dir dist/atlas --fetch
 ```
 
-The result is `dist/atlas/f-earth_0.5.0.zip`. Factorio loads this ZIP directly. The game never downloads geographic data. Omit `--fetch` for offline builds with a populated cache.
+The result is `dist/atlas/f-earth_0.5.1.zip`. Factorio loads this ZIP directly. The game never downloads geographic data. Omit `--fetch` for offline builds with a populated cache.
 
 The builder verifies the files in [land and lakes](../data-src/sources-50m.json), [detailed coastlines](../data-src/sources.json), [waterways](../data-src/sources-waterways.json) and [other geographic inputs](../data-src/sources-atlas.json). If a provider changes a file, obtain the matching revision before rebuilding. Replacing the checksum would change the input. The uranium and volcano snapshots and [excluded records](../data-src/deposit-exclusions.json) ship with the source. See [data review](portal/data-review.md).
 
@@ -24,10 +24,13 @@ The builder verifies the files in [land and lakes](../data-src/sources-50m.json)
 ```sh
 python -m unittest discover -s tests
 for test in start_bounds start_menu start_notice stone; do luajit "tests/m4/$test.lua"; done
-python tests/m4/check_cell_index.py --game factorio --data data-src/cache --zip dist/atlas/f-earth_0.5.0.zip --output dist/index.json
+python tests/m4/check_starts.py --game factorio --zip dist/atlas/f-earth_0.5.1.zip --output dist/starts.json
+python tests/m4/check_cell_index.py --game factorio --data data-src/cache --zip dist/atlas/f-earth_0.5.1.zip --output dist/index.json
 ```
 
 LuaJIT is an offline test runner. The index probe uses the real game. Replace `factorio` with a Linux game directory containing `bin/x64/factorio` and `data/`. It creates an isolated test mod, compares the 17 values read through `spot_noise` in every 1° cell against the compiler, and fails on a mismatch. Run it again when changing engine version. Keep the [observed engine version and differences](research/release-0.5.0/index-2124.json) with the result.
+
+The start probe checks the native selectors and compares starting deposits at 32, 45 and 64 tiles per degree. A temporary test mod isolates starting ores and holds the candidate draw fixed across three maps with full-size patches, compressed patches on dry land and the same compressed patches in open ocean.
 
 For site sampling and the native resource controls, use `tests/m4/check_regions.py` with `--game`, `--zip` and `--output`. Add `--space-age` and/or `--ab-dir` with the local Alien Biomes archives for those configurations. See [resource measurements](research/resources.en.md) for the separate resource audit.
 
@@ -36,8 +39,8 @@ For site sampling and the native resource controls, use `tests/m4/check_regions.
 From a clean Git checkout of the tagged revision, build the ZIP first. Export the corresponding source and check both files.
 
 ```sh
-git archive --format=tar.gz --prefix=F-Earth-0.5.0/ -o dist/atlas/f-earth_0.5.0-source.tar.gz v0.5.0
-(cd dist/atlas && sha256sum f-earth_0.5.0.zip f-earth_0.5.0-source.tar.gz > SHA256SUMS)
+git archive --format=tar.gz --prefix=F-Earth-0.5.1/ -o dist/atlas/f-earth_0.5.1-source.tar.gz HEAD
+(cd dist/atlas && sha256sum f-earth_0.5.1.zip f-earth_0.5.1-source.tar.gz > SHA256SUMS)
 python tools/check_release.py --directory dist/atlas
 ```
 
