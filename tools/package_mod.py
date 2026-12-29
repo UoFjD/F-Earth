@@ -705,6 +705,11 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
     generated["starts"] = atlas_starts.emit(catalog, windows)
     # Count every fixed point and land square even though selection is map-constant.
     total = terms + coarse_count + COAST_WARP_NOISE_CALLS + atlas_terms + sites + len(windows)
+    if cell_program is not None:
+        # Charge actual lookup calls as well as the original vector edges.
+        index_calls = sum(len(re.findall(r"\bspot_noise\s*\{", expr))
+                          for expr in cell_program[0].values())
+        total += index_calls
     if total >= 20000:
         raise ValueError("Atlas combined terms must be below 20000")
     if vertices:
@@ -725,6 +730,7 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
                   start_sites=sites, land_windows=len(windows), combined_terms=total)
     if cell_program is not None:
         report["cells"] = cell_program[2]
+        report["index_noise_calls"] = index_calls
     return report
 
 
@@ -803,7 +809,7 @@ def _parse_args(argv=None):
                              "coast (optional 0.2.3 native optimized shore "
                              "preview), coast-022 (0.2.2 reference), or "
                              f"atlas (default {ATLAS_VERSION} map menu, rivers, canals, fords, climate, ridges, volcanoes and deposits), "
-                             f"or atlas-vertices (experimental {ATLAS_VERTICES_VERSION} vertex winding), "
+                             f"atlas-vertices (experimental {ATLAS_VERTICES_VERSION} vertex winding), "
                              f"or atlas-cells (experimental {ATLAS_CELLS_VERSION} cell winding)")
     parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
                         help="M2 only: candidate ranking mode "

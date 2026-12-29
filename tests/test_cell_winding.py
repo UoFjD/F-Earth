@@ -1,5 +1,6 @@
 """Spatial packing must preserve directed edges, including sub-cell holes."""
 from pathlib import Path
+import math
 import sys
 import unittest
 
@@ -10,6 +11,27 @@ import cell_winding as cells
 
 
 class CellWindingTests(unittest.TestCase):
+    def test_cells_join_around_a_lake_without_a_false_bank_at_the_seam(self):
+        land = sh.Polygon([(-1.5, -.8), (1.5, -.8), (1.5, .8), (-1.5, .8)],
+                          holes=[[(-.4, -.3), (-.4, .3), (.4, .3), (.4, -.3)]])
+        index, direct, _ = cells.cell_data(land)
+        for u in (-1.6, -1, -.5, -.001, 0, .001, .5, 1, 1.6):
+            for v in (-.7, -.1, 0, .1, .7):
+                pos = math.floor(u), math.floor(v)
+                x, y = (u-pos[0])*cells.LAST, (v-pos[1])*cells.LAST
+                edges = self.decode(index.get(pos, [])) + direct.get(pos, [])
+                total = sum(((y >= b) - (y >= d)) * (x < a+(y-b)*(c-a)/(d-b))
+                            for a, b, c, d in edges)
+                self.assertEqual(total > 0, land.contains(sh.Point(u, v)), (u, v))
+
+    def test_dense_and_sparse_tables_agree_with_blank_and_maximum_words(self):
+        for row in ([(0, 1), (500, 2**21-1)], [(x, 1023) for x in range(90, 115)]):
+            expr = cells._column(row).replace("if(", "choose(")
+            for ck in (-1, 0, 1, 89, 90, 106, 114, 115, 499, 500, 501):
+                value = eval(expr, {"__builtins__": {}},
+                             {"ck": ck, "choose": lambda p, a, b: a if p else b})
+                self.assertEqual(value, dict(row).get(ck, 0))
+
     def test_grid_preserves_nearby_banks_and_hole_orientation(self):
         land = sh.Polygon([(-2, -2), (2, -2), (2, 2), (-2, 2)],
                           holes=[[(-1, -.0001), (1, -.0001), (1, .0001), (-1, .0001)]])

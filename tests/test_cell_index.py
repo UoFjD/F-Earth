@@ -15,8 +15,8 @@ class CellIndexTests(unittest.TestCase):
     def test_expected_words_cover_grid_with_zero_fill(self):
         expected, xs, ys = index_check.expected_words(
             {(0, 0): [11, 12], (-1, 0): [5]})
-        self.assertEqual((len(xs), len(ys)), (180, 90))
-        self.assertEqual(expected.shape, (90, 180, 2))
+        self.assertEqual((len(xs), len(ys)), (360, 180))
+        self.assertEqual(expected.shape, (180, 360, 2))
         self.assertEqual(int(expected.sum()), 28)
         y, x = ys.index(0), xs.index(0)
         self.assertEqual(expected[y, x].tolist(), [11, 12])
@@ -106,8 +106,8 @@ class CellIndexTests(unittest.TestCase):
             self.assertNotIn("cx+180", captured["final"])
             self.assertIn("calculate_tile_properties", captured["control"])
             self.assertEqual(report["slots"], 1)
-            self.assertEqual(report["cells"], 16200)
-            self.assertEqual(report["words"], 16200)
+            self.assertEqual(report["cells"], 64800)
+            self.assertEqual(report["words"], 64800)
             self.assertEqual(report["versions"]["f-earth"], "0.4.5")
             self.assertEqual(report["mismatches"], 0)
             self.assertEqual(report["first_differences"], [])

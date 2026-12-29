@@ -409,7 +409,7 @@ class AtlasProfileTests(unittest.TestCase):
     def test_atlas_cells_profile_archive_and_winding(self):
         model = synthetic_model()
         rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
-        program = ({"cell_a": "cell_expr", "u": "BAD"},
+        program = ({"cell_a": "cell_expr", "word0": "floor(spot_noise{x=1})", "u": "BAD"},
                    "CELL_WINDING", {"cells": 2})
         with tempfile.TemporaryDirectory() as work:
             root = make_fake_repo(Path(work) / "repo")
@@ -425,9 +425,10 @@ class AtlasProfileTests(unittest.TestCase):
             self.assertEqual(report["version"], "0.4.5")
             self.assertEqual(report["warp"], "atlas-cells:0.4.5")
             self.assertEqual(report["cells"], {"cells": 2})
+            self.assertEqual(report["index_noise_calls"], 1)
             self.assertEqual(report["atlas_terms"], 5 + 4 + 3)
             self.assertEqual(report["combined_terms"],
-                             2 + 2 + 8 + 12 + 107 + report["land_windows"])
+                             2 + 2 + 8 + 12 + 107 + report["land_windows"] + 1)
             with ZipFile(path) as archive:
                 meta = json.loads(archive.read("f-earth_0.4.5/info.json"))
                 self.assertEqual(meta["version"], "0.4.5")
@@ -506,6 +507,11 @@ class AtlasProfileTests(unittest.TestCase):
                 result = package_mod.package_atlas_model(
                     under, rivers, canals, synthetic_layers(), out_dir=out_dir, repo_root=root)
                 self.assertIs(result, report)
+                self.assertEqual(result["combined_terms"], 19999)
+                with self.assertRaisesRegex(ValueError, "below 20000"):
+                    package_mod.package_atlas_model(
+                        under, rivers, canals, synthetic_layers(), out_dir=out_dir, repo_root=root,
+                        cell_program=({"word0": "spot_noise{x=1}"}, "word0", {}))
                 shared.assert_called_once()
                 over = dict(model)
                 over["vector_edges"] = [(0.0, 0.0, 0.0, 1.0)] * (room + 1)

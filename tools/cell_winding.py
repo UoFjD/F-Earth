@@ -10,8 +10,8 @@ from fast_winding import _fmt
 
 # A word has two 10-bit coordinates and a "join to previous vertex" flag.
 # Leave three bits of binary32 significand for the engine's cone arithmetic.
-WIDTH = 2
-SLOTS = 30
+WIDTH = 1
+SLOTS = 17
 SIDE = 1024
 LAST = SIDE - 1
 JOIN = SIDE * SIDE
