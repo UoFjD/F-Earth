@@ -34,29 +34,26 @@ ALLOWED_SETTING_KEYS = frozenset({
 
 # name, preset, scale, cut mode, extra overrides, expected fixture tuple
 _CASE_TABLE = (
-    ("tas450", "tasmania", 450.0, "pacific", {},
-     (147.33, -42.88, 450.0, 450.0, -79799.0, 82202.0, -57546.0, 7704.0)),
-    ("tas5400", "tasmania", 5400.0, "pacific", {},
-     (147.33, -42.88, 5400.0, 5400.0, -957582.0, 986418.0, -690552.0, 92448.0)),
-    ("lon450", "london", 450.0, "atlantic", {},
-     (-0.45, 51.5, 450.0, 450.0, -80798.0, 81203.0, -15075.0, 50175.0)),
-    ("pearl1000", "pearl-river", 1000.0, "auto-symmetric", {},
-     (113.26, 23.13, 1000.0, 1000.0, -180000.0, 180000.0, -61870.0, 83130.0)),
-    ("newyork", "new-york", 450.0, "custom",
+    ("tas128", "tasmania", 128.0, "pacific", {},
+     (147.33, -42.88, 128.0, 128.0, -22699.0, 23382.0, -16369.0, 2192.0)),
+    ("tas256", "tasmania", 256.0, "pacific", {},
+     (147.33, -42.88, 256.0, 256.0, -45397.0, 46764.0, -32738.0, 4383.0)),
+    ("lon45", "london", 45.0, "atlantic", {},
+     (-0.45, 51.5, 45.0, 45.0, -8080.0, 8121.0, -1508.0, 5018.0)),
+    ("pearl181", "pearl-river", 181.0, "auto-symmetric", {},
+     (113.26, 23.13, 181.0, 181.0, -32580.0, 32580.0, -11199.0, 15047.0)),
+    ("newyork64", "new-york", 64.0, "custom",
      {"custom-cut-lon": 60.0, "lat-south": -90.0},
-     (-74.15, 40.75, 450.0, 450.0, -101633.0, 60368.0, -19913.0, 58838.0)),
-    ("clamp", "london", 5500.0, "pacific", {},
-     (-0.45, 51.5, 990000.0 / 330.45, 5500.0,
-      -88530.0, 990000.0, -100364.0, 334045.0)),
-    # Directly on the cut. North needs the safety margin, south disables it.
-    ("polar-north", "custom", 30.0, "pacific",
+     (-74.15, 40.75, 64.0, 64.0, -14455.0, 8586.0, -2832.0, 8368.0)),
+    ("sao91", "sao-paulo", 91.0, "pacific", {},
+     (-46.65, -23.55, 91.0, 91.0, -31245.0, 1516.0, -9879.0, 3317.0)),
+    # Directly on the cut. Both polar fixtures keep the 192-tile clearance.
+    ("polar-north", "custom", 32.0, "pacific",
      {"spawn-lat": 85.0, "spawn-lon": -30.0, "spawn-assist": True},
-     (-30.0, 85.0, 38.4, 30.0, -192, 13632, -192, 5568)),
-    ("polar-south", "custom", 30.0, "pacific",
-     {"spawn-lat": -85.0, "spawn-lon": -30.0, "spawn-assist": False},
-     (-30.0, -85.0, 30.0, 30.0, -15, 10785, -5100, 30)),
-    ("sym5500", "tasmania", 5500.0, "auto-symmetric", {},
-     (147.33, -42.88, 5500.0, 5500.0, -990000.0, 990000.0, -703340.0, 94160.0)),
+     (-30.0, 85.0, 38.4, 32.0, -192.0, 13632.0, -192.0, 5568.0)),
+    ("polar-south", "custom", 32.0, "pacific",
+     {"spawn-lat": -85.0, "spawn-lon": -30.0, "spawn-assist": True},
+     (-30.0, -85.0, 38.4, 32.0, -192.0, 13632.0, -6528.0, 192.0)),
 )
 _EXPECTED_FIELDS = (
     "lon0", "lat0", "scale", "requested_scale",
@@ -96,27 +93,28 @@ def native_cases():
     """Independent edge fixtures, including Fiji's safety margin and both clip directions."""
     # Site, layout, requested scale, effective scale, half-open box.
     rows = [
-        ("tasmania", "pacific", 450, 450, (-79799, 82202, -57546, 7704)),
-        ("tasmania", "atlantic", 450, 450, (-147299, 14702, -57546, 7704)),
-        ("fiji", "atlantic", 30, 30, (-10608, 192, -3085, 1266)),
-        ("lena_delta", "pacific", 30, 30, (-4693, 6108, -382, 3969)),
-        ("tasmania", "pacific", 90, 90, (-15960, 16441, -11510, 1541)),
-        ("amazon_river", "pacific", 150, 150, (-49503, 4497, -13167, 8583)),
-        ("osaka", "atlantic", 270, 270, (-85207, 11994, -13581, 25569)),
-        ("london", "atlantic", 450, 450, (-80798, 81203, -15075, 50175)),
-        ("tasmania", "pacific", 600, 600, (-106398, 109602, -76728, 10272)),
-        ("tasmania", "pacific", 900, 900, (-159597, 164403, -115092, 15408)),
-        ("tasmania", "pacific", 1800, 1800, (-319194, 328806, -230184, 30816)),
-        ("sao_paulo", "pacific", 2700, 2700, (-927045, 44955, -293085, 98415)),
-        ("london", "pacific", 5500, 990000 / 330.45, (-88530, 990000, -100364, 334045)),
-        ("tasmania", "pacific", 5500, 990000 / 182.67, (-961060, 990000, -693060, 92784)),
+        ("tasmania", "pacific", 128, 128, (-22699, 23382, -16369, 2192)),
+        ("tasmania", "atlantic", 128, 128, (-41899, 4182, -16369, 2192)),
+        ("fiji", "atlantic", 32, 32, (-11328, 192, -3290, 1351)),
+        ("lena_delta", "pacific", 32, 32, (-5006, 6515, -407, 4234)),
+        ("tasmania", "pacific", 45, 45, (-7980, 8221, -5755, 771)),
+        ("tasmania", "pacific", 64, 64, (-11350, 11691, -8185, 1096)),
+        ("tasmania", "pacific", 91, 91, (-16138, 16623, -11638, 1558)),
+        ("amazon_river", "pacific", 128, 128, (-42243, 3838, -11236, 7325)),
+        ("osaka", "atlantic", 181, 181, (-57120, 8041, -9105, 17141)),
+        ("london", "atlantic", 256, 256, (-45965, 46196, -8576, 28544)),
+        ("sao_paulo", "pacific", 256, 256, (-87898, 4263, -27789, 9332)),
+        ("tasmania", "pacific", 181, 181, (-32097, 33064, -23147, 3099)),
+        ("london", "pacific", 256, 256, (-7565, 84596, -8576, 28544)),
+        ("tasmania", "pacific", 256, 256, (-45397, 46764, -32738, 4383)),
     ]
     catalog = json.loads((HERE.parents[1] / "atlas/starts.json").read_text())
     sites = {s["id"]: (i, r["id"], s) for i, r in enumerate(catalog["regions"], 4)
              for s in r["sites"]}
     for name, layout, requested, actual, box in rows:
         i, region, site = sites[name]
-        choices = {"fe_01_layout": f"fe_{layout}", "fe_02_scale": f"fe_scale_{requested}",
+        choices = {"elevation": "fe_elevation_earth",
+                   "fe_01_layout": f"fe_{layout}", "fe_02_scale": f"fe_scale_{requested}",
                    "fe_03_region": f"fe_region_{region}", f"fe_{i:02d}_{region}": f"fe_start_{name}"}
         key = f"{name}-{layout}-{requested}"
         values = (site["lon"], site["lat"], actual, requested, *box)
@@ -209,6 +207,8 @@ def validate_case(case, markers, *, space_age=False, expected_version="0.2.1"):
     if observed_space_age != wanted_space_age:
         raise RuntimeError(
             f"{label}: space-age marker {observed_space_age} != {wanted_space_age}")
+    if native and _integer(markers, "fe_atlas_active", label) != 1:
+        raise RuntimeError(f"{label}: evaluated fe_atlas_active is not 1")
     expected = case["expected"]
     expected_bounds = {
         "sample_xmin": int(round(expected["xmin"])),

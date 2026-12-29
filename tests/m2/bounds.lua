@@ -34,9 +34,12 @@ local function sample()
   }
   local native = props.fe_atlas_active and not props.fe_scale
   if native then
+    if props.fe_atlas_active ~= "fe_atlas_nauvis" then fail("atlas_property") end
+    prop_keys[#prop_keys+1] = "fe_atlas_active"
     local values = surface.calculate_tile_properties(prop_keys, {{0,0}})
     props = {}
     for _, key in ipairs(prop_keys) do props[key] = values[key][1] end
+    if tonumber(props["fe_atlas_active"]) ~= 1 then fail("atlas_inactive") end
   else
     prop_keys[#prop_keys+1] = "fe_use_oom"
     prop_keys[#prop_keys+1] = "fe_spawn_assist"

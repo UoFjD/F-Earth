@@ -32,6 +32,27 @@ def markers_for(case, space_age=0):
     }
 
 
+def native_markers_for(case, space_age=0):
+    e = case["expected"]
+    return {
+        "fe_lon0": str(e["lon0"]), "fe_lat0": str(e["lat0"]),
+        "fe_scale": str(e["scale"]),
+        "fe_requested_scale": str(e["requested_scale"]),
+        "fe_xmin": str(e["xmin"]), "fe_xmax": str(e["xmax"]),
+        "fe_ymin": str(e["ymin"]), "fe_ymax": str(e["ymax"]),
+        "fe_oom_enabled": str(e["oom_enabled"]),
+        "fe_atlas_active": "1",
+        "sample_xmin": str(int(round(e["xmin"]))),
+        "sample_xmax": str(int(round(e["xmax"]))),
+        "sample_ymin": str(int(round(e["ymin"]))),
+        "sample_ymax": str(int(round(e["ymax"]))),
+        "points": "200", "inside": "96", "outside": "104",
+        "errors": "0", "error_context": "",
+        "engine_version": "2.1.24", "fearth_version": "0.5.1",
+        "space_age": str(space_age), "done": "1",
+    }
+
+
 def case_named(name, mode):
     return next(item for item in check_bounds.CASES
                 if item["case"] == name and item["mode"] == mode)
@@ -39,9 +60,8 @@ def case_named(name, mode):
 
 class VectorBoundsTests(unittest.TestCase):
     def test_case_settings_and_fixtures(self):
-        required = {"tas450", "tas5400", "lon450", "pearl1000",
-                    "newyork", "clamp", "sym5500",
-                    "polar-north", "polar-south"}
+        required = {"tas128", "tas256", "lon45", "pearl181",
+                    "newyork64", "sao91", "polar-north", "polar-south"}
         pairs = {(item["case"], item["mode"]) for item in check_bounds.CASES}
         self.assertEqual(
             pairs, {(name, mode) for name in required
@@ -54,33 +74,65 @@ class VectorBoundsTests(unittest.TestCase):
             flag = 1.0 if case["mode"] == "out-of-map" else 0.0
             self.assertEqual(case["expected"]["use_oom"], flag)
             self.assertEqual(case["expected"]["oom_enabled"], flag)
-        clamp = case_named("clamp", "out-of-map")
-        self.assertEqual(clamp["expected"]["lon0"], -0.45)
-        self.assertEqual(clamp["expected"]["scale"], 990000.0 / 330.45)
-        self.assertEqual(clamp["expected"]["xmin"], -88530.0)
-        self.assertEqual(clamp["expected"]["xmax"], 990000.0)
-        newyork = case_named("newyork", "deepwater")
+            self.assertLessEqual(case["expected"]["xmin"], -192)
+            self.assertGreaterEqual(case["expected"]["xmax"], 192)
+            self.assertLessEqual(case["expected"]["ymin"], -192)
+            self.assertGreaterEqual(case["expected"]["ymax"], 192)
+        newyork = case_named("newyork64", "deepwater")
         self.assertEqual(newyork["overrides"]["f-earth-cut-mode"], "custom")
         self.assertEqual(newyork["overrides"]["f-earth-custom-cut-lon"], 60.0)
         self.assertEqual(newyork["overrides"]["f-earth-lat-south"], -90.0)
-        for name, flag, scale in (("polar-south", False, 30), ("polar-north", True, 38.4)):
+        pearl = case_named("pearl181", "out-of-map")
+        self.assertEqual(pearl["overrides"]["f-earth-cut-mode"], "auto-symmetric")
+        self.assertEqual(pearl["expected"]["scale"], 181.0)
+        for name in ("polar-south", "polar-north"):
             case = case_named(name, "deepwater")
-            self.assertIs(case["overrides"]["f-earth-spawn-assist"], flag)
-            self.assertEqual(case["expected"]["scale"], scale)
-            self.assertEqual(case["expected"]["spawn_assist"], int(flag))
-        sym = case_named("sym5500", "deepwater")
-        self.assertEqual(sym["overrides"]["f-earth-cut-mode"], "auto-symmetric")
-        self.assertEqual(sym["expected"]["scale"], 5500.0)
+            self.assertIs(case["overrides"]["f-earth-spawn-assist"], True)
+            self.assertEqual(case["expected"]["scale"], 38.4)
+            self.assertEqual(case["expected"]["spawn_assist"], 1)
+        self.assertEqual(case_named("polar-south", "deepwater")["expected"]["ymax"], 192.0)
+
+    def test_native_cases_cover_new_scales_and_keep_clearance(self):
+        rows = list(check_bounds.native_cases())
+        self.assertEqual(len(rows), 14)
+        self.assertEqual(
+            {row["expected"]["requested_scale"] for row in rows},
+            {32, 45, 64, 91, 128, 181, 256})
+        self.assertEqual(
+            {(row["options"]["fe_01_layout"], row["options"]["elevation"]) for row in rows},
+            {("fe_pacific", "fe_elevation_earth"),
+             ("fe_atlantic", "fe_elevation_earth")})
+        for row in rows:
+            self.assertEqual(row["expected"]["oom_enabled"], 1)
+            self.assertEqual(row["options"]["fe_02_scale"],
+                             f"fe_scale_{row['expected']['requested_scale']}")
+            region = row["options"]["fe_03_region"].removeprefix("fe_region_")
+            selector = [key for key in row["options"]
+                        if key.startswith("fe_") and key[3:5].isdigit()
+                        and key not in ("fe_01_layout", "fe_02_scale", "fe_03_region")]
+            self.assertEqual(len(selector), 1)
+            self.assertEqual(selector[0][6:], region)
+            self.assertTrue(row["options"][selector[0]].startswith("fe_start_"))
+            expected = row["expected"]
+            self.assertLessEqual(expected["xmin"], -192)
+            self.assertGreaterEqual(expected["xmax"], 192)
+            self.assertLessEqual(expected["ymin"], -192)
+            self.assertGreaterEqual(expected["ymax"], 192)
+            markers = native_markers_for(row)
+            evidence = check_bounds.validate_case(
+                row, markers, expected_version="0.5.1")
+            self.assertEqual(evidence["case"], row["case"])
+            self.assertEqual(evidence["settings"], row["options"])
 
     def test_validate_accepts_and_parses_probe_markers(self):
-        case = case_named("tas450", "out-of-map")
+        case = case_named("tas128", "out-of-map")
         markers = markers_for(case)
         output = "\n".join(
             ["noise", "FE_PROBE ignored=1"]
             + [f"FE_PROBE {key}={value}" for key, value in markers.items()])
         parsed = check_bounds.parse_probe_output(output)
         evidence = check_bounds.validate_case(case, parsed)
-        self.assertEqual(evidence["case"], "tas450")
+        self.assertEqual(evidence["case"], "tas128")
         self.assertEqual(evidence["mode"], "out-of-map")
         self.assertEqual(evidence["observed"]["counts"],
                          {"points": 200, "inside": 96, "outside": 104})
@@ -92,7 +144,7 @@ class VectorBoundsTests(unittest.TestCase):
             case, space, space_age=True)["observed"]["space_age"])
 
     def test_invalid_bounds_properties_splits_and_versions(self):
-        case = case_named("pearl1000", "deepwater")
+        case = case_named("pearl181", "deepwater")
         base = markers_for(case)
         bad = [
             ("sample_xmax", str(int(base["sample_xmax"]) + 1), "wrong bounds"),
@@ -117,14 +169,14 @@ class VectorBoundsTests(unittest.TestCase):
                     check_bounds.validate_case(case, mutated)
 
     def test_total_count_alone_cannot_prove_exterior_coverage(self):
-        case = case_named("tas450", "out-of-map")
+        case = case_named("tas128", "out-of-map")
         for inner in (200, -1, 95):
             markers = dict(markers_for(case), inside=str(inner), outside=str(200 - inner))
             with self.assertRaisesRegex(RuntimeError, "exact 96 inside"):
                 check_bounds.validate_case(case, markers)
 
     def test_missing_incomplete_evidence_and_space_age_marker(self):
-        case = case_named("lon450", "out-of-map")
+        case = case_named("lon45", "out-of-map")
         base = markers_for(case)
         for key in ("done", "sample_ymin", "inside", "errors",
                     "error_context", "engine_version", "space_age"):
@@ -155,7 +207,7 @@ class VectorBoundsTests(unittest.TestCase):
 
     def test_archive_version_must_match_the_loaded_vector_mod(self):
         with tempfile.TemporaryDirectory() as temp:
-            for version in ("0.1.0", "0.2.0", "0.2.1", "0.2.2", "0.2.3", "0.3.0", "0.3.1", "0.3.9", "0.4.0", "0.4.1", "0.4.2", "0.4.3"):
+            for version in ("0.1.0", "0.2.0", "0.2.1", "0.2.2", "0.2.3", "0.3.0", "0.3.1", "0.3.9", "0.4.0", "0.4.1", "0.4.2", "0.4.3", "0.5.0", "0.5.1"):
                 path = Path(temp) / f"f-earth_{version}.zip"
                 with ZipFile(path, "w") as z:
                     z.writestr(f"{path.stem}/info.json", json.dumps(

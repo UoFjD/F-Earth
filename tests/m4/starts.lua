@@ -1,6 +1,7 @@
 -- Installed only by the test runner. Observe the same native choices a client loads.
 local names = {"fe_01_layout", "fe_03_region", "fe_requested_scale", "fe_scale",
-  "fe_lon0", "fe_lat0", "fe_start_index", "fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax"}
+  "fe_lon0", "fe_lat0", "fe_start_index", "fe_xmin", "fe_xmax", "fe_ymin", "fe_ymax",
+  "fe_atlas_active", "fe_oom_enabled"}
 
 local function inspect()
   for key in pairs(settings.startup) do
@@ -12,9 +13,10 @@ local function inspect()
   local out = {base=script.active_mods.base, mod=script.active_mods["f-earth"],
     expansion=script.active_mods["space-age"] or "off", seed=m.seed, choices={}}
   assert(ex.seed == m.seed)
-  assert(tonumber(m.property_expression_names.fe_earth_exempt or 0) == 0)
+  assert(m.property_expression_names.fe_atlas_active == "fe_atlas_nauvis",
+    "missing Nauvis atlas property")
   for k,v in pairs(m.property_expression_names) do
-    if k:match("^fe_%d%d_") or k == "fe_lon0" or k == "fe_lat0" then
+    if k:match("^fe_%d%d_") or k == "fe_lon0" or k == "fe_lat0" or k == "elevation" then
       assert(ex.property_expression_names[k] == v, "lost exchange option " .. k)
       out.choices[k] = v
     end
@@ -24,22 +26,19 @@ local function inspect()
     assert(values[k][1] == values[k][2], "spatially varying parameter " .. k)
     out[k] = values[k][1]
   end
-  if out.fe_start_index == 0 then
-    -- A random land start must not be an island built by spawn assistance.
-    local land = s.calculate_tile_properties({"fe_natural_elevation"},{{0,0}})
-    assert(land.fe_natural_elevation[1] > 0, "random land selected water before protection")
-  end
-  local ocean = out.choices.fe_lon0 ~= nil
-  s.request_to_generate_chunks({0,0}, ocean and 6 or 3)
-  s.force_generate_chunk_requests()
-  for _,p in ipairs({{0,0},{0,24},{0,-24},{24,0},{-24,0}}) do
-    local t = s.get_tile(p)
-    assert(t.name ~= "out-of-map" and not t.prototype.fluid, "unsafe spawn")
-  end
-  assert(s.get_tile(44,12).prototype.fluid, "missing pond")
-  if ocean then
-    out.natural = s.calculate_tile_properties({"fe_natural_elevation"}, {{0,0}}).fe_natural_elevation[1]
-    assert(out.natural < 0, "ocean regression fixture on land")
+  local active = out.fe_atlas_active > 0.5
+  if active then
+    assert(out.fe_oom_enabled > 0.5, "missing active out-of-map flag")
+    assert(out.fe_01_layout == 0 or out.fe_01_layout == 1, "invalid active layout")
+    local natural = s.calculate_tile_properties({"fe_natural_elevation"}, {{0,0}}).fe_natural_elevation[1]
+    if out.fe_start_index == 0 then
+      -- A random land start must not be an island built by spawn assistance.
+      assert(natural > 0, "random land selected water before protection")
+    end
+    local ocean = out.choices.fe_lon0 ~= nil
+    s.request_to_generate_chunks({0,0}, ocean and 6 or 3)
+    s.force_generate_chunk_requests()
+    assert(s.get_tile(44,12).prototype.fluid, "missing pond")
     for y=-32,32 do
       for x=-32,32 do
         if x*x+y*y <= 32*32 then
@@ -48,15 +47,22 @@ local function inspect()
         end
       end
     end
-    out.ores = {}
-    for _,name in ipairs({"iron-ore","copper-ore","coal","stone"}) do
-      local amount = 0
-      for _,r in pairs(s.find_entities_filtered{name=name,position={0,0},radius=150}) do
-        amount = amount + r.amount
+    if ocean then
+      out.natural = natural
+      assert(out.natural < 0, "ocean regression fixture on land")
+      out.ores = {}
+      for _,name in ipairs({"iron-ore","copper-ore","coal","stone"}) do
+        local amount = 0
+        for _,r in pairs(s.find_entities_filtered{name=name,position={0,0},radius=150}) do
+          amount = amount + r.amount
+        end
+        assert(amount > 0, "missing starting resource " .. name)
+        out.ores[name] = amount
       end
-      assert(amount > 0, "missing starting resource " .. name)
-      out.ores[name] = amount
     end
+  else
+    assert(out.fe_oom_enabled == 0, "inactive out-of-map flag")
+    assert(out.fe_01_layout == -1, "inactive layout default")
   end
   assert(out.fe_xmin >= -990000 and out.fe_xmax <= 990000)
   assert(out.fe_ymin >= -990000 and out.fe_ymax <= 990000)

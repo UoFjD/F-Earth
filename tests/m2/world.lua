@@ -1,5 +1,5 @@
 -- QA only. Preserve one remote chunk each at a coast, inland and on the east edge.
-local windows = {{{-5540, -34848}, 3}, {{-5549, -8046}, 5}, {{82202, 0}, 3}}
+local windows = {{{-1576, -9912}, 3}, {{-1578, -2289}, 5}, {{23382, 0}, 3}}
 local strip_selectors = require("world_options").strip
 
 local function emit(key, value)
@@ -18,16 +18,15 @@ for _, name in ipairs(WORLD_FIELDS) do WORLD_FIELD_SET[name] = true end
 
 local function emit_world_fields(surface)
   local values = surface.calculate_tile_properties(WORLD_FIELDS, {{0, 0}})
+  local result = {}
   for _, name in ipairs(WORLD_FIELDS) do
     local value = values[name] and values[name][1]
     assert(type(value) == "number" and value == value and math.abs(value) < math.huge,
            "missing world field " .. name)
+    result[name] = value
     emit(name, string.format("%.17g", value))
   end
-end
-
-local function is_expression_atlas(props)
-  return props.fe_atlas_active ~= nil and not props.fe_scale
+  return result
 end
 
 -- Planet creation carries map-wide menu choices to every surface. Check what
@@ -61,32 +60,30 @@ script.on_init(function()
   emit("engine", script.active_mods.base)
   emit("package", script.active_mods["f-earth"])
   emit("expansion", script.active_mods["space-age"] or "off")
-  local expression_atlas = is_expression_atlas(p)
-  local atlas = p.fe_atlas_active ~= nil
-  if expression_atlas then
-    assert(p.fe_atlas_active == "fe_atlas_nauvis")
-    emit_world_fields(s)
-  end
-  local exempt = p.elevation ~= nil and p.elevation ~= "fe_elevation_earth"
-  if atlas then
-    local active = s.calculate_tile_properties({"fe_atlas_active"},{{0,0}})
-    assert(active.fe_atlas_active[1] == (exempt and 0 or 1))
-  end
-  if exempt then
-    assert(p.fe_earth_exempt == "1")
-    assert(p.starting_resources_lake_mask == "fe_original_lake_mask")
-    if expression_atlas and p.elevation == "elevation_island" then
-      assert(p.moisture == "moisture_basic" and p.aux == "aux_basic",
-             "planet defaults overrode the island climate")
-      assert(p.cliffiness == "cliffiness_basic" and p.cliff_elevation == "cliff_elevation_from_elevation",
-             "planet defaults overrode island cliffs")
+  assert(p.fe_atlas_active == "fe_atlas_nauvis", "missing Nauvis atlas property")
+  assert(not p.fe_scale, "unexpected startup scale property")
+  local active = p.elevation == "fe_elevation_earth" and p.fe_01_layout ~= nil
+  local expected_flag = active and 1 or 0
+  local probes = s.calculate_tile_properties(
+    {"fe_atlas_active", "fe_oom_enabled", "fe_01_layout"}, {{0,0}, {200,120}})
+  for i = 1, 2 do
+    assert(probes.fe_atlas_active[i] == expected_flag, "atlas active flag")
+    assert(probes.fe_oom_enabled[i] == expected_flag, "out-of-map flag")
+    if active then
+      assert(p.fe_01_layout == "fe_pacific" or p.fe_01_layout == "fe_atlantic",
+             "invalid active layout")
+      assert(probes.fe_01_layout[i] == (p.fe_01_layout == "fe_atlantic" and 1 or 0),
+             "active layout value")
+    else
+      assert(probes.fe_01_layout[i] == -1, "inactive layout default")
     end
+  end
+  emit("atlas_active", expected_flag)
+  emit("oom_enabled", expected_flag)
+  local world = emit_world_fields(s)
+  if active then
+    assert(p.elevation == "fe_elevation_earth", "missing Earth elevation")
     emit("elevation", p.elevation)
-  else
-    assert(tonumber(p.fe_earth_exempt or 0) == 0)
-    if p.elevation ~= nil then assert(p.elevation == "fe_elevation_earth") end
-    assert(p.fe_base_elevation == "fe_elevation_earth")
-    assert(p.fe_base_lake_mask == "fe_starting_lake_mask")
     local points = {{5000, -2000}}
     for _, window in ipairs(windows) do
       points[#points + 1] = window[1]
@@ -94,30 +91,44 @@ script.on_init(function()
     end
     local v = s.calculate_tile_properties({"elevation", "fe_elevation_earth"}, points)
     for i = 1, #points do assert(v.elevation[i] == v.fe_elevation_earth[i]) end
-    assert(v.elevation[#points] == -50)
-    emit("elevation", p.fe_base_elevation)
-    if script.active_mods["space-age"] then
-      for _, name in ipairs({"vulcanus", "fulgora", "gleba", "aquilo"}) do
-        local other = game.planets[name].create_surface()
-        if expression_atlas and strip_selectors then
-          -- Control sample only. Recreate exactly the same Nauvis world but
-          -- omit the inherited menu choices before generating this planet.
-          local m = other.map_gen_settings
-          for key in pairs(m.property_expression_names) do
-            if key:match("^fe_%d%d_") then m.property_expression_names[key] = nil end
-          end
-          other.map_gen_settings = m
-          assert(not other.map_gen_settings.property_expression_names.fe_01_layout)
-        end
-        local props = other.map_gen_settings.property_expression_names or {}
-        assert(not props.fe_base_elevation and not props.fe_scale)
-        if atlas then
-          assert(not props.fe_atlas_active)
-        end
-        generate(other, {0, 0}, 1)
-        if expression_atlas then check_other_planet(other, name, props) end
-        emit(name, other.get_tile(0, 0).name)
+    assert(v.elevation[#points] == -50, "outside elevation")
+  else
+    assert(p.elevation ~= "fe_elevation_earth", "inactive map uses Earth elevation")
+    assert(p.starting_resources_lake_mask == nil,
+           "vanilla starting resource mask changed")
+    for _, key in ipairs({"temperature", "moisture", "aux", "cliffiness", "cliff_elevation"}) do
+      if p[key] ~= nil then
+        assert(not tostring(p[key]):match("^fe_"), "vanilla climate override: " .. key)
       end
+    end
+    if p.elevation == "elevation_island" then
+      assert(p.moisture == "moisture_basic" and p.aux == "aux_basic",
+             "island climate changed")
+      assert(p.cliffiness == "cliffiness_basic" and p.cliff_elevation == "cliff_elevation_from_elevation",
+             "island cliffs changed")
+    end
+    emit("elevation", p.elevation or "default")
+  end
+  local custom_elevation = p.elevation ~= nil and p.elevation ~= "fe_elevation_earth"
+  if script.active_mods["space-age"] and not custom_elevation then
+    for _, name in ipairs({"vulcanus", "fulgora", "gleba", "aquilo"}) do
+      local other = game.planets[name].create_surface()
+      if strip_selectors then
+        -- Control sample only. Recreate exactly the same Nauvis world but
+        -- omit the inherited menu choices before generating this planet.
+        local m = other.map_gen_settings
+        for key in pairs(m.property_expression_names) do
+          if key:match("^fe_%d%d_") then m.property_expression_names[key] = nil end
+        end
+        other.map_gen_settings = m
+        assert(not other.map_gen_settings.property_expression_names.fe_01_layout)
+      end
+      local props = other.map_gen_settings.property_expression_names or {}
+      assert(not props.fe_atlas_active and not props.fe_scale,
+             "other planet inherited atlas state")
+      generate(other, {0, 0}, 1)
+      check_other_planet(other, name, props)
+      emit(name, other.get_tile(0, 0).name)
     end
   end
   emit("done", 1)
@@ -130,23 +141,18 @@ script.on_event(defines.events.on_tick, function(event)
   emit("loaded_version", script.active_mods["f-earth"])
   local s = game.surfaces.nauvis
   local props = s.map_gen_settings.property_expression_names
-  if is_expression_atlas(props) then
-    assert(props.fe_atlas_active == "fe_atlas_nauvis")
-    assert(props.fe_base_elevation == "fe_elevation_earth")
-    for key, value in pairs(props) do
-      if key:sub(1, 3) == "fe_" and not WORLD_FIELD_SET[key] then
-        emit(key, value)
-      end
-    end
-    emit_world_fields(s)
-  else
-    for key, value in pairs(props) do
-      if key:sub(1, 3) == "fe_" then emit(key, value) end
-    end
-    for _, key in ipairs({"spawn-preset", "scale", "cut-mode", "boundary-tile"}) do
-      emit("startup_" .. key, settings.startup["f-earth-" .. key].value)
+  assert(props.fe_atlas_active == "fe_atlas_nauvis", "missing Nauvis atlas property")
+  local flags = s.calculate_tile_properties({"fe_atlas_active", "fe_oom_enabled"}, {{0, 0}})
+  local active = tonumber(flags.fe_atlas_active[1]) or 0
+  emit("atlas_active", active)
+  emit("oom_enabled", tonumber(flags.fe_oom_enabled[1]) or 0)
+  local world = emit_world_fields(s)
+  for key, value in pairs(props) do
+    if key:sub(1, 3) == "fe_" and not WORLD_FIELD_SET[key] and key ~= "fe_atlas_active" then
+      emit(key, value)
     end
   end
+  local east = active > 0.5 and math.floor(world.fe_xmax + 0.5) or nil
   local lines, resources = {}, {}
   local before, after, joins = 0, 0, 0
   for _, window in ipairs(windows) do
@@ -173,7 +179,9 @@ script.on_event(defines.events.on_tick, function(event)
           local row = {}
           for i = x * 32, x * 32 + 31 do
             local name = s.get_tile(i, j).name
-            assert((i >= 82202) == (name == "out-of-map"), "east boundary drift")
+            if east then
+              assert((i >= east) == (name == "out-of-map"), "east boundary drift")
+            end
             row[#row + 1] = name
           end
           lines[#lines + 1] = table.concat(row, ",")

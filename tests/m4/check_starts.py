@@ -1,4 +1,4 @@
-"""Exercise actual map options, seed variation, exchange data and save reload."""
+"""Exercise native Atlas options, seed variation, exchange data and save reload."""
 import argparse
 import hashlib
 import json
@@ -11,6 +11,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "m2"))
 from check_bounds import enable_space_age, vector_version
 from run_headless_tests import prepare_case, run_factorio
+
+SCALES = (32, 45, 64, 91, 128, 181, 256)
+
+
+def active_choices(**overrides):
+    choices = {"fe_01_layout": "fe_pacific", "elevation": "fe_elevation_earth"}
+    choices.update(overrides)
+    return choices
 
 
 def observe(game, package, *, choices=None, seed=42, preset=None, expansion=False, reload=False):
@@ -35,6 +43,7 @@ def observe(game, package, *, choices=None, seed=42, preset=None, expansion=Fals
         info = run(["--create", save, "--map-gen-seed", seed, *args])
         assert info["mod"] == vector_version(package) and info["seed"] == seed
         assert (info["expansion"] != "off") == expansion
+        assert info["fe_scale"] in SCALES, info
         for k, v in (choices or {}).items():
             assert info["choices"][k] == v, (k, v, info)
         if reload:
@@ -59,28 +68,37 @@ def verify(game, package, expansion=False, exhaustive=False):
             assert math.isclose(info[f"fe_{axis}0"], all_sites[index-1][axis], abs_tol=2e-5), info
 
     default = case("default")
-    position(default, 1)
-    assert default["fe_scale"] == 450 and default["fe_01_layout"] == 0
+    assert default["fe_01_layout"] == -1 and default["fe_scale"] == 128
+    assert default["fe_atlas_active"] == 0 and default["fe_oom_enabled"] == 0
     for mode in ("pacific", "atlantic"):
         info = case(mode, preset=f"f-earth-{mode}")
+        assert info["fe_scale"] == 128
         assert info["fe_01_layout"] == int(mode == "atlantic")
+        assert info["choices"]["fe_01_layout"] == f"fe_{mode}"
+        assert info["choices"]["fe_02_scale"] == "fe_scale_128"
+        assert info["choices"]["elevation"] == "fe_elevation_earth"
+        assert info["fe_atlas_active"] == 1 and info["fe_oom_enabled"] == 1
         position(info, 1)
-    selected = dict(fe_01_layout="fe_atlantic", fe_02_scale="fe_scale_270",
-                    fe_03_region="fe_region_east_asia", fe_05_east_asia="fe_start_osaka")
+    selected = active_choices(
+        fe_01_layout="fe_atlantic", fe_02_scale="fe_scale_181",
+        fe_03_region="fe_region_east_asia", fe_05_east_asia="fe_start_osaka")
     for name, extra, seed in [("active", {}, 42), ("inactive", {"fe_04_oceania":"fe_start_fiji"}, 42),
                               ("new-seed", {}, 43)]:
         info = case(name, choices={**selected, **extra}, seed=seed, reload=name=="active")
         position(info, 18)
-        assert info["fe_scale"] == 270 and info["fe_01_layout"] == 1
+        assert info["fe_scale"] == 181 and info["fe_01_layout"] == 1
+        assert info["fe_atlas_active"] == 1 and info["fe_oom_enabled"] == 1
     for mode, choices in [
-            ("all", dict(fe_03_region="fe_global_random")),
-            ("region", dict(fe_03_region="fe_region_south_asia", fe_07_south_asia="fe_random_south_asia")),
-            ("land", dict(fe_03_region="fe_global_land"))]:
+            ("all", active_choices(fe_03_region="fe_global_random")),
+            ("region", active_choices(fe_03_region="fe_region_south_asia", fe_07_south_asia="fe_random_south_asia")),
+            ("land", active_choices(fe_03_region="fe_global_land"))]:
         samples = [case(f"{mode}-{seed}", choices=choices, seed=seed, reload=seed==42)
                    for seed in (42, 43, 65578, 4294967295)]
         assert len({(s["fe_lon0"],s["fe_lat0"]) for s in samples}) > 1, mode
         assert samples[0]["fe_lon0"] != samples[2]["fe_lon0"], "seed high word ignored"
         for info in samples:
+            assert info["fe_scale"] == 128 and info["fe_01_layout"] == 0
+            assert info["fe_atlas_active"] == 1 and info["fe_oom_enabled"] == 1
             index = info["fe_start_index"]
             if mode == "land":
                 assert index == 0 and -60 <= info["fe_lat0"] <= 85 and -180 <= info["fe_lon0"] <= 180
@@ -92,19 +110,21 @@ def verify(game, package, expansion=False, exhaustive=False):
     report = dict(sha256=hashlib.sha256(package.read_bytes()).hexdigest(), results=results)
     if exhaustive:
         # Bypass only the catalogue in the test map. This midpoint is open
-        # ocean before spawn protection, even at the smallest playable scales.
+        # ocean before spawn protection, even at the smallest playable scale.
         report["open_ocean"] = {}
         for seed in (1, 2, 3, 4, 5, 42):
-            info = observe(game, package, expansion=expansion, seed=seed, choices={
-                "fe_lon0": "-135", "fe_lat0": "-25", "fe_02_scale": "fe_scale_150"})
-            assert (info["fe_lon0"], info["fe_lat0"], info["fe_scale"]) == (-135, -25, 150)
+            info = observe(game, package, expansion=expansion, seed=seed, choices=active_choices(
+                fe_02_scale="fe_scale_128", fe_lon0="-135", fe_lat0="-25"))
+            assert (info["fe_lon0"], info["fe_lat0"], info["fe_scale"]) == (-135, -25, 128)
+            assert info["fe_atlas_active"] == 1 and info["fe_oom_enabled"] == 1
             assert info["natural"] < 0 and min(info["ores"].values()) > 0
             report["open_ocean"][str(seed)] = info
         for i, region in enumerate(regions, 4):
             for site in region["sites"]:
-                choices = {"fe_03_region":"fe_region_"+region["id"],
-                           f"fe_{i:02d}_{region['id']}":"fe_start_"+site["id"]}
-                position(case(site["id"], choices=choices), all_sites.index(site)+1)
+                position(case(site["id"], choices=active_choices(**{
+                    "fe_03_region": "fe_region_" + region["id"],
+                    f"fe_{i:02d}_{region['id']}": "fe_start_" + site["id"]})),
+                    all_sites.index(site) + 1)
     return report
 
 
