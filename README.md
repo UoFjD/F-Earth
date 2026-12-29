@@ -1,6 +1,6 @@
 # F-Earth
 
-**English** | [简体中文](README.zh-CN.md) | [Download 0.5.1](https://github.com/UoFjD/F-Earth/releases/download/v0.5.1/f-earth_0.5.1.zip) | [Mod Portal](https://mods.factorio.com/mod/f-earth)
+**English** | [简体中文](README.zh-CN.md) | [Download 0.5.5](https://github.com/UoFjD/F-Earth/releases/download/v0.5.5/f-earth_0.5.5.zip) | [Mod Portal](https://mods.factorio.com/mod/f-earth)
 
 Build a factory on Earth. Start in Tasmania and cross Bass Strait, follow the Nile to the Mediterranean, or find a route through the Alps for your railway.
 

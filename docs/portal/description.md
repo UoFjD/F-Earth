@@ -4,7 +4,7 @@ Build a factory on Earth. Plan a crossing from Tasmania to mainland Australia, f
 
 F-Earth generates Earth on Nauvis. Pick **F-Earth (Pacific centered)** or **F-Earth (Atlantic centered)** in the map generator. Under **Terrain**, choose a scale and starting region, then select a location in that region's row. Check the native preview before you start.
 
-Choose from [107 locations](https://github.com/UoFjD/F-Earth/blob/v0.5.1/docs/research/atlas.en.md#starting-locations) across 11 regions, or let the map seed pick a location. Seven scales range from 32 to 256 tiles per degree. Both presets start in Tasmania at 128. Try 64 for a shorter crossing to Australia.
+Choose from [107 locations](https://github.com/UoFjD/F-Earth/blob/v0.5.5/docs/research/atlas.en.md#starting-locations) across 11 regions, or let the map seed pick a location. Seven scales range from 32 to 256 tiles per degree. Both presets start in Tasmania at 128. Try 64 for a shorter crossing to Australia.
 
 ## Explore the map
 
@@ -22,10 +22,10 @@ The map has fixed edges. Small islands and channels may disappear. Land added ar
 
 ## Performance
 
-In the [0.5.0 benchmark](https://github.com/UoFjD/F-Earth/blob/v0.5.0/docs/research/benchmark.md), F-Earth generated a median 810 chunks/s without Alien Biomes and 774 with it, including partially generated neighbors. Six runs used headless Factorio 2.1.24 on Linux, an i9-13900H, London, 270 tiles per degree and seed 42. Launch through map creation and exit took 1.37 s and 1.67 s respectively.
+In the [0.5.5 benchmark](https://github.com/UoFjD/F-Earth/blob/v0.5.5/docs/research/benchmark.md), F-Earth generated a median 811 chunks/s without Alien Biomes and 772 with it, including partially generated neighbors. Six runs used headless Factorio 2.1.24 on Linux, an i9-13900H, London, 128 tiles per degree and seed 42. Median time from launch through map creation and exit was 1.37 s without Alien Biomes and 1.67 s with it.
 
 ## Credits and source
 
-Segment calculations are adapted from Jake Mismas's [Terra Nauvis](https://github.com/jakemismas/factorio-terra-nauvis). No additional Earth mod is required. See [geographic data and credits](https://github.com/UoFjD/F-Earth/blob/v0.5.1/data-src/NOTICE-atlas.md) for Natural Earth and the other sources.
+Segment calculations are adapted from Jake Mismas's [Terra Nauvis](https://github.com/jakemismas/factorio-terra-nauvis). No additional Earth mod is required. See [geographic data and credits](https://github.com/UoFjD/F-Earth/blob/v0.5.5/data-src/NOTICE-atlas.md) for Natural Earth and the other sources.
 
 [Source archives](https://github.com/UoFjD/F-Earth/releases) under [GNU GPL version 3 only](https://github.com/UoFjD/F-Earth/blob/master/LICENSE). [Report an issue](https://github.com/UoFjD/F-Earth/issues).
