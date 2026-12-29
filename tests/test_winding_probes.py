@@ -169,7 +169,10 @@ class WindingProbeTests(unittest.TestCase):
         for needle in ('u="qa_x"', 'v="qa_y"', 'fe_lat0="0"',
                        'fe_ymin="-90"', 'fe_ymax="90"', 'fe_scale="1"'):
             self.assertEqual(text.count(needle), 2)
-        self.assertNotIn("fe_lon", text)
+        # No legacy fe_lon alias. The independent unwrapped coordinate
+        # used by the cell index must follow the synthetic query as well.
+        self.assertNotRegex(text, r"\bfe_lon\b")
+        self.assertIn('locals.fe_lon_raw = "qa_x"', text)
         np.testing.assert_array_equal(rows, [[1.0, 2.0, 0.0, 0.0]])
 
     def test_compiler_report_cannot_be_partial_or_ambiguous(self):

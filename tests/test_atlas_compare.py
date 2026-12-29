@@ -35,11 +35,15 @@ class ComparisonTests(unittest.TestCase):
         fringe = compare_masks(original, changed)
         self.assertEqual((fringe["changed"], fringe["away_from_coast"]), (1, 0))
         self.assertEqual(fringe["connectivity"], [])
+        self.assertEqual(fringe["max_steps_from_fringe"], 0)
         changed[10, 10] = False
         changed[30, 30] = True
         inland = compare_masks(original, changed)
         self.assertEqual(inland["away_from_coast"], 2)
         self.assertIn("islands", inland["connectivity"])
+        self.assertEqual(inland["max_steps_from_fringe"], 10)
+        self.assertEqual(inland["after"]["tiny_islands"], 1)
+        self.assertEqual(inland["after"]["enclosed_water"], 1)
         with self.assertRaises(ValueError):
             compare_masks(original, original[:-1])
 
