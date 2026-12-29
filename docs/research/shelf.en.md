@@ -2,7 +2,7 @@
 
 **English** | [简体中文](shelf.md)
 
-A band of lighter water follows the coastline. The strongest of the three tested variations is the default. Its target width varies from 5 to 10 tiles with position and map seed. The color does not change collisions. Characters and vehicles can still use the designated river fords.
+A band of lighter water follows the coastline. Version 0.4.8 uses the strongest of the three tested variations by default. Its target width varies from 5 to 10 tiles with position and map seed. The color does not change collisions. Characters and vehicles still follow the existing river ford rules.
 
 [Akashi Strait](shelf/jp.png) | [Cook Strait](shelf/cook.png) | [Dalmatian coast](shelf/it.png)
 
@@ -11,7 +11,7 @@ These 640 × 640 previews come from Base 2.1.24 with Alien Biomes 0.8.1 and Grap
 ## Implementation
 
 - [Distance to shore](../../tools/atlas_shelf.py) reuses the decoded vertices and warped sample point to calculate squared distance to each coastline segment. It skips the artificial eastern edge introduced when clipping a cell. Spare slots hold approximate endpoints of segments already handled by direct intersections. None of the 305 additional pairs has a join bit, so the original winding calculation ignores them.
-- The [water tile rule](../../atlas/shelf.lua) reuses the second longitude warp. It reverses the attenuation at high scales and clamps the result to ±1. The target width is 7.5 plus 2.5 times that value. Disabling deep water directly changed Factorio's shoreline corrections. The new `fe-coastal-water` tile retains deep water's collision and fluid properties with ordinary water's appearance. It applies only to natural water on the Earth map more than 185 tiles from spawn. Mods that list water tiles by name may need to include it.
+- The [water tile rule](../../atlas/shelf.lua) reuses the second longitude warp. It reverses the attenuation at high scales and clamps the result to ±1. The target width is 7.5 plus 2.5 times that value. Disabling deep water directly changed Factorio's shoreline corrections. The new `fe-coastal-water` tile retains deep water's collision and fluid properties with ordinary water's appearance. It applies only to natural water on the Earth map more than 185 tiles from the starting location. Mods that list water tiles by name may need to include it.
 - The [build report](shelf/build.json) counts 17 lookups within 19,999 geographic terms and noise calls. The tables hold 80,045 integers including spare endpoints and padding. The change adds no noise samples, recurring scripts or player settings. The engine's compiled operation count is a separate metric.
 
 ## Results in Factorio
@@ -31,7 +31,7 @@ With [Space Age 2.1.25 and Alien Biomes](shelf/water.json), all four canals rema
 
 ## Reproduction
 
-Follow the [build guide](../../README.md#build-from-source) to prepare the data. Build 0.4.6 at `a7baea5` and 0.4.8 at `716c38e`, or use the corresponding packages. All 17 Lua files in 0.4.9 match 0.4.8 byte for byte. Set `AB_DIR` to the directory containing both Alien Biomes ZIPs and `SA` to the Space Age installation root.
+Follow the [build guide](../build.md) to prepare the data. See the [installation guide](../../README.md) for players. Build 0.4.6 at `a7baea5` and 0.4.8 at `716c38e`, or use the corresponding packages. All 17 Lua files in 0.4.9 match 0.4.8 byte for byte. Set `AB_DIR` to the directory containing both Alien Biomes ZIPs and `SA` to the Space Age installation root.
 
 ```sh
 D=dist/atlas
