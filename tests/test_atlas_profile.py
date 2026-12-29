@@ -301,61 +301,64 @@ class AtlasProfileTests(unittest.TestCase):
             self.assertEqual(caught.exception.code, 0)
             text = help_output.getvalue()
             for needle in ("atlas", "0.4.3", "atlas-vertices", "0.4.4",
-                           "rivers", "canals", "fords"):
+                           "atlas-cells", "0.4.5", "rivers", "canals", "fords"):
                 self.assertIn(needle, text)
 
-    def test_atlas_vertices_cli_routing_and_m2_rejection(self):
-        report = {"profile": "atlas-vertices", "sentinel": True}
+    def test_atlas_research_profiles_cli_routing_and_m2_rejection(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             data_dir = root / "data"
             data_dir.mkdir()
-            out_dir = root / "dist"
-            with mock.patch.object(
-                    package_mod, "build_atlas_package",
-                    return_value=report) as atlas, \
-                    mock.patch.object(
-                        package_mod, "build_m2_package") as m2:
-                stdout = io.StringIO()
-                with contextlib.redirect_stdout(stdout):
-                    status = package_mod.main([
-                        "--data", str(data_dir), "--out-dir", str(out_dir),
-                        "--profile", "atlas-vertices", "--fetch"])
-                self.assertEqual(status, 0)
-                atlas.assert_called_once_with(
-                    data_dir, out_dir=out_dir, fetch=True, vertices=True)
-                self.assertEqual(json.loads(stdout.getvalue()), report)
-                atlas.reset_mock()
-                for extra in (
-                        ["--ranking", "exact"],
-                        ["--base-terms", "14000"],
-                        ["--residual-terms", "2000"]):
-                    with contextlib.redirect_stderr(io.StringIO()):
-                        with self.assertRaises(SystemExit) as caught:
-                            package_mod.main([
-                                "--data", str(data_dir),
-                                "--out-dir", str(out_dir),
-                                "--profile", "atlas-vertices"] + extra)
-                    self.assertNotEqual(caught.exception.code, 0)
-                atlas.assert_not_called()
-                m2.assert_not_called()
-            with mock.patch.object(
-                    package_mod, "build_atlas_package",
-                    return_value=report) as atlas:
-                result = package_mod.build_package(
-                    data_dir, out_dir=out_dir, fetch=True,
-                    profile="atlas-vertices", repo_root=root)
-                self.assertIs(result, report)
-                atlas.assert_called_once_with(
-                    data_dir, out_dir=out_dir, fetch=True, repo_root=root,
-                    vertices=True)
-                for kwargs in (
-                        {"ranking": "exact"}, {"base_terms": 14000},
-                        {"residual_terms": 2000}, {"width": 2048}):
-                    with self.assertRaises(ValueError):
-                        package_mod.build_package(
-                            data_dir, out_dir=out_dir,
-                            profile="atlas-vertices", **kwargs)
+            for profile, flag in (("atlas-vertices", "vertices"),
+                                  ("atlas-cells", "cells")):
+                report = {"profile": profile, "sentinel": True}
+                out_dir = root / ("dist-" + profile)
+                expected = {flag: True}
+                with mock.patch.object(
+                        package_mod, "build_atlas_package",
+                        return_value=report) as atlas, \
+                        mock.patch.object(
+                            package_mod, "build_m2_package") as m2:
+                    stdout = io.StringIO()
+                    with contextlib.redirect_stdout(stdout):
+                        status = package_mod.main([
+                            "--data", str(data_dir), "--out-dir", str(out_dir),
+                            "--profile", profile, "--fetch"])
+                    self.assertEqual(status, 0)
+                    atlas.assert_called_once_with(
+                        data_dir, out_dir=out_dir, fetch=True, **expected)
+                    self.assertEqual(json.loads(stdout.getvalue()), report)
+                    atlas.reset_mock()
+                    for extra in (
+                            ["--ranking", "exact"],
+                            ["--base-terms", "14000"],
+                            ["--residual-terms", "2000"]):
+                        with contextlib.redirect_stderr(io.StringIO()):
+                            with self.assertRaises(SystemExit) as caught:
+                                package_mod.main([
+                                    "--data", str(data_dir),
+                                    "--out-dir", str(out_dir),
+                                    "--profile", profile] + extra)
+                        self.assertNotEqual(caught.exception.code, 0)
+                    atlas.assert_not_called()
+                    m2.assert_not_called()
+                with mock.patch.object(
+                        package_mod, "build_atlas_package",
+                        return_value=report) as atlas:
+                    result = package_mod.build_package(
+                        data_dir, out_dir=out_dir, fetch=True,
+                        profile=profile, repo_root=root)
+                    self.assertIs(result, report)
+                    atlas.assert_called_once_with(
+                        data_dir, out_dir=out_dir, fetch=True, repo_root=root,
+                        **expected)
+                    for kwargs in (
+                            {"ranking": "exact"}, {"base_terms": 14000},
+                            {"residual_terms": 2000}, {"width": 2048}):
+                        with self.assertRaises(ValueError):
+                            package_mod.build_package(
+                                data_dir, out_dir=out_dir, profile=profile,
+                                **kwargs)
 
     def test_atlas_vertices_profile_archive_and_winding(self):
         model = synthetic_model()
@@ -402,6 +405,84 @@ class AtlasProfileTests(unittest.TestCase):
                 model["width"], model["height"], model["count"], model["digest"],
                 model["coarse_terms"], model["vector_edges"],
                 bent=True, optimized=True, rebase=False, vertices=True)
+
+    def test_atlas_cells_profile_archive_and_winding(self):
+        model = synthetic_model()
+        rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
+        program = ({"cell_a": "cell_expr", "u": "BAD"},
+                   "CELL_WINDING", {"cells": 2})
+        with tempfile.TemporaryDirectory() as work:
+            root = make_fake_repo(Path(work) / "repo")
+            out_dir = Path(work) / "dist"
+            with mock.patch.object(package_mod, "render_thumbnail",
+                                   return_value=b"THUMB"):
+                report = package_mod.package_atlas_model(
+                    model, rivers, canals, layers, out_dir, root,
+                    cell_program=program)
+            path = out_dir / "f-earth_0.4.5.zip"
+            self.assertTrue(path.is_file())
+            self.assertEqual(report["profile"], "atlas-cells")
+            self.assertEqual(report["version"], "0.4.5")
+            self.assertEqual(report["warp"], "atlas-cells:0.4.5")
+            self.assertEqual(report["cells"], {"cells": 2})
+            self.assertEqual(report["atlas_terms"], 5 + 4 + 3)
+            self.assertEqual(report["combined_terms"],
+                             2 + 2 + 8 + 12 + 107 + report["land_windows"])
+            with ZipFile(path) as archive:
+                meta = json.loads(archive.read("f-earth_0.4.5/info.json"))
+                self.assertEqual(meta["version"], "0.4.5")
+                earth = archive.read(
+                    "f-earth_0.4.5/prototypes/generated/earth.lua").decode()
+                self.assertIn('vector_winding = "CELL_WINDING",', earth)
+                self.assertIn('cell_a = "cell_expr",', earth)
+                self.assertIn('u = "fe_bend_fe_lon",', earth)
+                self.assertNotIn('u = "BAD"', earth)
+        with self.assertRaisesRegex(ValueError, "combine"):
+            package_mod.package_atlas_model(
+                model, rivers, canals, layers, out_dir=Path("unused"),
+                vertices=True, cell_program=program)
+        with self.assertRaisesRegex(ValueError, "combine"):
+            emit_earth.emit_vector_lua(
+                model["width"], model["height"], model["count"], model["digest"],
+                model["coarse_terms"], model["vector_edges"],
+                bent=True, optimized=True, rebase=True, vertices=True,
+                cell_program=program)
+        with self.assertRaisesRegex(ValueError, "cells winding"):
+            emit_earth.emit_vector_lua(
+                model["width"], model["height"], model["count"], model["digest"],
+                model["coarse_terms"], model["vector_edges"],
+                bent=True, optimized=True, rebase=False, cell_program=program)
+
+    def test_build_atlas_package_compiles_cells_lazily(self):
+        model = synthetic_model()
+        rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
+        program = ({"cell": "x"}, "CELLS", {"n": 1})
+        stub = types.ModuleType("cell_winding")
+        stub.compile_cells = mock.Mock(return_value=program)
+        report = {"atlas": {"water": {}}}
+        with mock.patch.dict(sys.modules, {"cell_winding": stub}), \
+                mock.patch.object(
+                    package_mod.vector_model, "build_playable_model",
+                    side_effect=lambda *a, **k: dict(
+                        model, coast_references=("raw", "final"))), \
+                mock.patch.object(package_mod.build_waterways, "build_network",
+                                  return_value=(rivers, {})), \
+                mock.patch.object(package_mod.atlas_canals, "load_canals",
+                                  return_value=canals), \
+                mock.patch.object(package_mod, "_atlas_layers",
+                                  return_value=layers), \
+                mock.patch.object(package_mod, "package_atlas_model",
+                                  return_value=report) as package:
+            result = package_mod.build_atlas_package(
+                "data", "out", repo_root="repo", cells=True)
+        self.assertIs(result, report)
+        stub.compile_cells.assert_called_once_with("final")
+        package.assert_called_once_with(
+            model, rivers, canals, layers, out_dir="out", repo_root="repo",
+            cell_program=program)
+        with self.assertRaisesRegex(ValueError, "combine"):
+            package_mod.build_atlas_package(
+                "data", "out", vertices=True, cells=True)
 
     def test_atlas_budget_and_nonempty_layers_before_staging(self):
         model = synthetic_model()

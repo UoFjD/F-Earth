@@ -288,10 +288,15 @@ def _emit_noise_prototype(name, expression, local_expressions=None, local_functi
 
 def emit_vector_lua(width, height, count, digest, coarse_terms,
                     vector_edges, *, bent=False, optimized=False, rebase=False,
-                    vertices=False):
+                    vertices=False, cell_program=None):
+    if vertices and cell_program is not None:
+        raise ValueError("cannot combine vertices and cells winding")
     if vertices and not (rebase and optimized and bent):
         raise ValueError(
             "vertices winding requires rebase=True, optimized=True and bent=True")
+    if cell_program is not None and not (rebase and optimized and bent):
+        raise ValueError(
+            "cells winding requires rebase=True, optimized=True and bent=True")
     if rebase and not optimized:
         raise ValueError("shared latitude origins require the optimized winding compiler")
     if optimized and not bent:
@@ -309,10 +314,18 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
             "floor(floor(x) / vector_period + 0.5)"),
         "vector_lon_raw": "fe_lon0 + vector_x / fe_scale",
     }
+    cell_locals = None
     if optimized:
         if vertices:
             import vertex_winding
             winding = vertex_winding.winding_expression(edge_list)
+        elif cell_program is not None:
+            if (not isinstance(cell_program, (tuple, list))
+                    or len(cell_program) != 3
+                    or not isinstance(cell_program[0], dict)
+                    or not isinstance(cell_program[1], str)):
+                raise ValueError("invalid cells winding program")
+            cell_locals, winding = cell_program[0], cell_program[1]
         else:
             import fast_winding
             winding = fast_winding.winding_expression(edge_list, rebase=rebase)
@@ -349,6 +362,10 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
             lat_alias: "fe_bend_fe_lat",
             "vector_winding": winding,
         }
+        if cell_locals is not None:
+            for key, value in cell_locals.items():
+                if key not in fine_locals:
+                    fine_locals[key] = value
     else:
         # fe_lon intentionally shadows the global only in this vector scope.
         fine_locals = {
@@ -378,10 +395,12 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
 
 def write_vector_lua(path, width, height, count, digest, coarse_terms,
                      vector_edges, *, bent=False, optimized=False, rebase=False,
-                     vertices=False):
+                     vertices=False, cell_program=None):
+    kwargs = {"cell_program": cell_program} if cell_program is not None else {}
     text = emit_vector_lua(
         width, height, count, digest, coarse_terms, vector_edges,
-        bent=bent, optimized=optimized, rebase=rebase, vertices=vertices)
+        bent=bent, optimized=optimized, rebase=rebase, vertices=vertices,
+        **kwargs)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
     return text
