@@ -79,15 +79,13 @@ class StartCatalogTest(unittest.TestCase):
             self.assertNotIn("fe_scale_450", options)
             self.assertNotIn("fe_scale_5500", options)
             self.assertNotIn("[tooltip=", text)
-            marker = "[img=info]"
-            self.assertIn(marker, cfg["noise-property"]["fe_03_region"])
+            self.assertNotIn("[img=info]", text)
             guidance = {
                 "en": ("choose a starting region", "location in that row"),
                 "zh-CN": ("先选出生区域", "再到对应行选地点"),
             }[lang]
             for preset in ("f-earth-pacific", "f-earth-atlantic"):
                 description = cfg["map-gen-preset-description"][preset]
-                self.assertIn(marker, description)
                 self.assertIn(r"\n", description)
                 for phrase in guidance:
                     self.assertIn(phrase, description)

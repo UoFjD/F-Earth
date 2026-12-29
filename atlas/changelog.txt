@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.2
+Date: 2026-12-29
+  Gui:
+    - Restored instructions for choosing a starting location and map scale in both Earth presets.
+---------------------------------------------------------------------------------------------------
 Version: 0.5.1
 Date: 2026-12-29
   Changes:
