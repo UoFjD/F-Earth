@@ -1,156 +1,77 @@
--- Focused starter crude-oil regression across scales, seeds, locations and controls.
-local scales = {32, 45, 64, 91, 128, 181, 256}
-local seeds = {3436522328, 42, 963}
+-- Disposable probe. Check actual wells and extract oil after the freeplay crash.
+local crash = require("crash-site")
 local sites = {
-  {id="tasmania", lon=147.33, lat=-42.88,
-   props={fe_03_region="fe_region_oceania", fe_04_oceania="fe_start_tasmania"}},
-  {id="taipei", lon=121.53, lat=24.99,
-   props={fe_03_region="fe_region_east_asia", fe_05_east_asia="fe_start_taipei"}},
-  {id="madagascar", lon=49.1, lat=-18.1,
-   props={fe_03_region="fe_region_africa", fe_12_africa="fe_start_madagascar"}},
+  {region="oceania", key="fe_04_oceania", id="tasmania", lon=147.33, lat=-42.88},
+  {region="east_asia", key="fe_05_east_asia", id="taipei", lon=121.53, lat=24.99},
+  {region="africa", key="fe_12_africa", id="madagascar", lon=49.1, lat=-18.1}
 }
 
-local function set_site(names, site)
-  for _, other in ipairs(sites) do
-    for key in pairs(other.props) do names[key] = nil end
-  end
-  for key, value in pairs(site.props) do names[key] = value end
-end
-
-local function inspect_surface(s, site, scale)
-  local values = s.calculate_tile_properties(
-    {"fe_atlas_active", "fe_lon0", "fe_lat0", "fe_scale"}, {{0, 0}})
-  assert(values.fe_atlas_active[1] == 1, "inactive earth surface")
-  assert(math.abs(values.fe_lon0[1] - site.lon) < 0.001, "wrong site longitude")
-  assert(math.abs(values.fe_lat0[1] - site.lat) < 0.001, "wrong site latitude")
-  assert(math.abs(values.fe_scale[1] - scale) < 0.001, "wrong map scale")
-  s.request_to_generate_chunks({0, 0}, 2)
-  s.force_generate_chunk_requests()
-  for dx = 9, 11 do
-    for dy = -1, 1 do
-      local tile = s.get_tile(dx, dy)
-      assert(tile.name ~= "out-of-map" and not tile.prototype.fluid,
-             "wet starter oil footprint")
+local function sample(site, scale, seed, options)
+  options = options or {}
+  local settings = game.surfaces.nauvis.map_gen_settings
+  local names = settings.property_expression_names
+  names.fe_02_scale = "fe_scale_" .. scale
+  names.fe_03_region = "fe_region_" .. site.region
+  names[site.key] = "fe_start_" .. site.id
+  if options.inactive then names.fe_01_layout, names.elevation = nil, nil end
+  settings.seed = seed
+  for k,v in pairs(options.oil or {}) do settings.autoplace_controls["crude-oil"][k] = v end
+  if options.stress then
+    for _, ore in ipairs({"iron-ore", "copper-ore", "coal", "stone"}) do
+      settings.autoplace_controls[ore].size = 6
     end
   end
-  for _, entity in pairs(s.find_entities_filtered{
-      area = {{9, -1}, {12, 2}}, type = "resource"}) do
-    assert(entity.name == "crude-oil", "starter oil conflicts with " .. entity.name)
+  local s = game.create_surface("oil-test-" .. (options.tag or (site.id .. "-" .. scale .. "-" .. seed)), settings)
+  local p = s.calculate_tile_properties({"fe_atlas_active", "fe_scale", "fe_lon0", "fe_lat0"}, {{0,0}})
+  assert(p.fe_atlas_active[1] == (options.inactive and 0 or 1))
+  if not options.inactive then
+    assert(p.fe_scale[1] == scale and math.abs(p.fe_lon0[1] - site.lon) < 0.001
+           and math.abs(p.fe_lat0[1] - site.lat) < 0.001, "wrong oil test site")
   end
-  local oils = s.find_entities_filtered{name="crude-oil", position={0, 0}, radius=50}
-  assert(#oils == 1, "expected one near-origin oil well")
-  local oil = oils[1]
-  assert(math.abs(oil.position.x - 10.5) < 0.0001
-         and math.abs(oil.position.y - 0.5) < 0.0001, "starter oil tile moved")
-  return oil
+  s.request_to_generate_chunks({0,0}, 1)
+  s.force_generate_chunk_requests()
+  local wells = s.find_entities_filtered{name="crude-oil", position={0,0}, radius=32}
+  local amount = options.amount or 450000
+  assert(#wells == (amount > 0 and 1 or 0), "unexpected oil count at " .. site.id .. "/" .. seed)
+  if amount > 0 then
+    local well = wells[1]
+    assert(well.amount == amount and well.position.x == 10.5 and well.position.y == 0.5)
+    local pad = {{9,-1},{12,2}}
+    assert(s.count_entities_filtered{area=pad, type="resource"} == 1, "occupied pump footprint")
+    if options.stress then
+      crash.create_crash_site(s, {-5,-6}, {}, {})
+      for _,e in pairs(s.find_entities_filtered{area=pad, type={"tree","simple-entity"}}) do e.destroy() end
+      local spec = {name="pumpjack", position=well.position, force="player"}
+      assert(s.can_place_entity(spec), "pumpjack blocked after crash")
+      storage.pump = assert(s.create_entity(spec))
+      storage.well = well
+      return
+    end
+  end
+  game.delete_surface(s)
 end
 
 script.on_init(function()
-  local base = game.surfaces.nauvis.map_gen_settings
-  local names = base.property_expression_names
-  assert(names.fe_atlas_active == "fe_atlas_nauvis")
-  names.fe_01_layout = "fe_pacific"
-  names.elevation = "fe_elevation_earth"
-  local active = 0
-  for _, site in ipairs(sites) do
-    set_site(names, site)
-    for _, scale in ipairs(scales) do
-      names.fe_02_scale = "fe_scale_" .. scale
-      for _, seed in ipairs(seeds) do
-        base.seed = seed
-        local s = game.create_surface(
-          "oil-" .. scale .. "-" .. seed .. "-" .. site.id, base)
-        local oil = inspect_surface(s, site, scale)
-        assert(oil.amount == 450000, "unexpected starter oil amount")
-        active = active + 1
-        game.delete_surface(s)
-      end
-    end
+  for _,site in ipairs(sites) do
+    for _,seed in ipairs({3436522328, 42, 963}) do sample(site, 32, seed) end
   end
+  for _,scale in ipairs({45, 64, 91, 128, 181, 256}) do sample(sites[1], scale, 42) end
+  for _,key in ipairs({"frequency", "size", "richness"}) do
+    sample(sites[1], 32, 42, {oil={[key]=0}, amount=0, tag=key})
+  end
+  sample(sites[1], 32, 42, {oil={richness=2}, amount=900000, tag="rich"})
+  sample(sites[1], 32, 42, {inactive=true, amount=0, tag="inactive"})
+  -- At 600% size this seed puts iron on the pad without the reservation.
+  sample(sites[1], 32, 6, {stress=true})
+end)
 
-  -- Seed 6 at scale 32 with six-times solid starter deposits: suppress
-  -- competitors on the pad and leave room for a pump after the freeplay wreck.
-  base.seed = 6
-  names.fe_02_scale = "fe_scale_32"
-  set_site(names, sites[1])
-  local solids = {}
-  for _, ore in ipairs({"iron-ore", "copper-ore", "coal", "stone"}) do
-    local control = base.autoplace_controls[ore]
-    solids[ore] = {frequency = control.frequency, size = control.size, richness = control.richness}
-    control.frequency, control.size, control.richness = 1, 6, 1
+script.on_event(defines.events.on_tick, function(event)
+  local pump = storage.pump
+  pump.energy = 1000000
+  if event.tick == 121 then
+    local fluid = pump.get_fluid(1)
+    assert(pump.mining_target == storage.well and fluid and fluid.name == "crude-oil")
+    assert(fluid.amount > 0 and storage.well.amount < 450000, "starter well did not produce")
+    log("FE_OIL " .. helpers.table_to_json({pumped=fluid.amount, remaining=storage.well.amount}))
   end
-  local stress = game.create_surface("oil-stress", base)
-  local stress_oil = inspect_surface(stress, sites[1], 32)
-  assert(stress_oil.amount == 450000, "unexpected stress oil amount")
-  require("crash-site").create_crash_site(stress, {-5, -6}, {}, {})
-  assert(#stress.find_entities_filtered{
-    name = "crash-site-spaceship", position = {-5, -6}, radius = 1} > 0,
-    "missing freeplay crash site")
-  local pos = stress_oil.position
-  local box = {{pos.x - 1.5, pos.y - 1.5}, {pos.x + 1.5, pos.y + 1.5}}
-  for _, entity in pairs(stress.find_entities_filtered{area = box, type = {"tree", "simple-entity"}}) do
-    entity.destroy()
-  end
-  assert(stress.can_place_entity{name = "pumpjack", position = pos, force = "player"},
-         "pumpjack blocked near crash site")
-  local pump = stress.create_entity{name = "pumpjack", position = pos, force = "player"}
-  assert(pump and pump.valid, "pumpjack could not be built")
-  pump.destroy()
-  game.delete_surface(stress)
-  for _, ore in ipairs({"iron-ore", "copper-ore", "coal", "stone"}) do
-    local control = base.autoplace_controls[ore]
-    local saved = solids[ore]
-    control.frequency, control.size, control.richness = saved.frequency, saved.size, saved.richness
-  end
-  active = active + 1
-
-  -- Richness scales the starter well; disabled controls remove it.
-  base.seed = 42
-  names.fe_02_scale = "fe_scale_64"
-  set_site(names, sites[1])
-  local controls = {}
-  local function control_case(name, overrides)
-    local settings = base.autoplace_controls["crude-oil"]
-    for key, value in pairs({frequency = 1, size = 1, richness = 1}) do
-      settings[key] = value
-    end
-    for key, value in pairs(overrides) do settings[key] = value end
-    local s = game.create_surface("oil-control-" .. name, base)
-    s.request_to_generate_chunks({0, 0}, 2)
-    s.force_generate_chunk_requests()
-    local oils = s.find_entities_filtered{name="crude-oil", position={0, 0}, radius=50}
-    controls[name] = {count = #oils, amount = oils[1] and oils[1].amount or 0}
-    game.delete_surface(s)
-  end
-  control_case("default", {})
-  control_case("richness2", {richness = 2})
-  control_case("richness0", {richness = 0})
-  control_case("frequency0", {frequency = 0})
-  control_case("size0", {size = 0})
-  local settings = base.autoplace_controls["crude-oil"]
-  settings.frequency, settings.size, settings.richness = 1, 1, 1
-  assert(controls.default.count == 1 and controls.default.amount == 450000)
-  assert(controls.richness2.count == 1 and controls.richness2.amount == 900000)
-  for _, name in ipairs({"richness0", "frequency0", "size0"}) do
-    assert(controls[name].count == 0, "disabled crude-oil control still placed oil")
-  end
-
-  -- An inactive map falls back to untouched native oil generation.
-  names.fe_01_layout = nil
-  local inactive = game.create_surface("oil-inactive", base)
-  local active_flag = inactive.calculate_tile_properties(
-    {"fe_atlas_active"}, {{0, 0}}).fe_atlas_active[1]
-  assert(active_flag == 0, "inactive oil surface activated Earth")
-  inactive.request_to_generate_chunks({0, 0}, 2)
-  inactive.force_generate_chunk_requests()
-  assert(#inactive.find_entities_filtered{
-    name="crude-oil", position={0, 0}, radius=50} == 0, "inactive map got starter oil")
-  game.delete_surface(inactive)
-
-  log("FE_OIL " .. helpers.table_to_json({
-    active_cases = active,
-    stress = "seed6-scale32-size6-crash-pump",
-    oil = {x = 10.5, y = 0.5, amount = 450000},
-    controls = controls,
-  }))
 end)

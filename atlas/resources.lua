@@ -24,19 +24,35 @@ return function(props, define, starter)
   local resources = data.raw.resource or {}
   local oil = resources["crude-oil"]
   local ap = oil and oil.autoplace
-  local enable = ap ~= nil
+  -- Native wells normally lose placement conflicts to solid ore. Reserve
+  -- the pump footprint east of the freeplay wreck only if we own the oil rules.
+  local starter_oil = type(ap) == "table"
       and type(ap.probability_expression) == "string" and ap.probability_expression ~= ""
       and type(ap.richness_expression) == "string" and ap.richness_expression ~= ""
       and noise["default-crude-oil-patches"]
       and not (props["default-crude-oil-patches"]
                  or props["entity:crude-oil:probability"]
                  or props["entity:crude-oil:richness"])
-  if enable then
+  if starter_oil then
     define("fe_oil_start", "fe_atlas_active * (var('control:crude-oil:frequency') > 0)"
         .. " * (var('control:crude-oil:size') > 0) * (var('control:crude-oil:richness') > 0)")
     define("fe_well_tile", "fe_oil_start * (floor(x) == 10) * (floor(y) == 0)")
     define("fe_pump_pad", "fe_oil_start * (abs(floor(x) - 10) <= 1) * (abs(floor(y)) <= 1)")
+
+    -- A tree can be offset within its tile and overlap the well from outside
+    -- the 3x3 footprint. Leave one extra tile clear for trees and rocks.
+    define("fe_well_clearing", "fe_oil_start * (abs(floor(x) - 10) <= 2) * (abs(floor(y)) <= 2)")
+    for _, kind in ipairs({"tree", "simple-entity"}) do
+      for _, prototype in pairs(data.raw[kind] or {}) do
+        local place = prototype.autoplace
+        local probability = place and place.probability_expression
+        if type(probability) == "string" and probability ~= "" then
+          place.probability_expression = "if(fe_well_clearing, 0, " .. probability .. ")"
+        end
+      end
+    end
   end
+
   for _, row in ipairs(ores) do
     local id, ore, strength = row[1], row[2], row[3]
     local key = "default-" .. ore .. "-patches"
@@ -53,7 +69,8 @@ return function(props, define, starter)
         base = original.name,
       }
       local field = "base"
-      if starter and id ~= "oil" and id ~= "uranium" then
+      local start_solid = id ~= "oil" and id ~= "uranium"
+      if starter and start_solid then
         locals.base = starter(id, source.expression, locals) or original.name
       end
       if strength then
@@ -66,7 +83,7 @@ return function(props, define, starter)
         locals.enriched = "base + 0.35 * fe_ore_reach * district * max(0, base)"
         field = "if(core > 0, max(enriched, core), enriched)"
       end
-      if enable and id ~= "oil" and id ~= "uranium" then
+      if starter_oil and start_solid then
         field = "if(fe_pump_pad, 0, " .. field .. ")"
       end
       -- Passing zero frequency to the native spot generator can produce
@@ -82,7 +99,9 @@ return function(props, define, starter)
           local modifier = id == "stone" and "fe_quarry_yield" or "fe_mining_yield"
           local output = "fe_" .. id .. "_richness"
           local amount = "(" .. richness .. ") * if(fe_atlas_active, " .. modifier .. ", 1)"
-          if enable and id == "oil" then
+          if starter_oil and id == "oil" then
+            -- Bypass the random well draw on this one tile. At 100% richness
+            -- an unmodified pumpjack starts at 450,000 / 30,000 = 15 units/s.
             define("fe_oil_probability", "if(fe_well_tile, 1, " .. ap.probability_expression .. ")")
             props[entity .. ":probability"] = "fe_oil_probability"
             amount = "if(fe_well_tile, 450000 * var('control:crude-oil:richness'), " .. amount .. ")"

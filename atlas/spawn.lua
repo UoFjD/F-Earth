@@ -22,14 +22,12 @@ local function functions()
   local start = samples(starter, "x / fe_start_ratio", "y / fe_start_ratio")
   e.starting_patches = "(" .. start:gsub("blobs0", "fe_blobs") .. ") / fe_start_ratio ^ 2"
 
-  -- Move the land centre a third of the way back to spawn. Its inner
-  -- edge overlaps the dry core and the outer edge covers the deposit.
+  -- Sampling at fe_pull times the position puts the support centre at
+  -- 1 / fe_pull of the way to the ore. Compact maps need less land beside it.
   local land = table.deepcopy(ore)
   land.name = "fe_starter_land"
   -- The native quota can shrink the last spot. Apply it to the ore only.
   -- Shortening its land connection as well could leave the ore under water.
-  -- Pull the land center toward spawn at compact scales; r = 1 restores the
-  -- native offset and radius exactly.
   land.local_expressions.fe_pull = "1 + 0.5 * fe_start_ratio ^ 2"
   land.expression = samples(spot, "fe_pull * fe_start_x / fe_start_ratio",
                                   "fe_pull * fe_start_y / fe_start_ratio")
@@ -37,6 +35,8 @@ local function functions()
     :gsub("spot_radius_expression%s*=[^,]+,", "spot_radius_expression = fe_radius,")
     :gsub("maximum_spot_basement_radius%s*=[^}]+", "maximum_spot_basement_radius = 192")
     :gsub("basement_value%s*=%s*basement_value", "basement_value = 0")
+  -- The first bound reaches the dry core. The second covers the remaining
+  -- distance to the deposit, its radius and the edge displacement.
   land.local_expressions.fe_radius =
     "max(distance - 30 / fe_start_ratio, (fe_pull - 1) * distance + "
       .. "fe_pull / 1.5 * (1.7 * starting_rq_factor * starting_area_spot_quantity ^ (1/3) + 10))"
@@ -62,8 +62,7 @@ return function(define)
             .. " if(fe_start_ratio < 1, 1, 0.7 + 0.3 * fe_coarse_land))",
          {pond = "(x * fe_start_ratio - 44) ^ 2 + (y * fe_start_ratio - 12) ^ 2"})
 
-  -- Reuse the coastline's displacement so the new banks follow its grain.
-  -- Jitter tapers with the start ratio; r = 1 keeps the native offset.
+  -- Scale the shoreline displacement along with the starter patches.
   define("fe_start_x", "floor(x) + fe_start_ratio * (3 * fe_coast_noise + 200 * (fe_bend_u2 - fe_bend_u1))")
   define("fe_start_y", "floor(y) - fe_start_ratio * (3 * fe_coast_noise - 200 * (fe_bend_v2 - fe_bend_v1))")
   local fields = {}
@@ -80,11 +79,13 @@ return function(define)
     return (source:gsub(key .. "%s*{", "fe_starter_patches{fe_grid = " .. grid .. ", ", 1))
   end
   local function finish()
-    -- Core margin follows the compact start footprint; r = 1 gives 37 tiles.
+    -- Shoreline correction can replace the outer tiles after elevation is
+    -- sampled. Compact starts need two tiles of clearance around the dry core.
     define("fe_spawn_floor",
-      "if((fe_spawn_dist <= 184) * ((fe_spawn_dist <= 32) + (core < (27 + 10 * fe_start_ratio) ^ 2)"
+      "if((fe_spawn_dist <= 184) * ((fe_spawn_dist <= safe_radius) + (core < (27 + 10 * fe_start_ratio) ^ 2)"
         .. " + (deposits > 0)), 2.5, -100)",
-      {core = "fe_start_x ^ 2 + fe_start_y ^ 2",
+      {safe_radius = "if(fe_start_ratio < 1, 34, 32)",
+       core = "fe_start_x ^ 2 + fe_start_y ^ 2",
        deposits = #fields > 1 and ("max(" .. table.concat(fields, ", ") .. ")") or fields[1] or "0"})
   end
   return patch, finish

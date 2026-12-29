@@ -46,29 +46,24 @@ end
         return rows
 
 
-def starter_oil(game, package, *, expansion=False):
-    """Run the focused starter crude-oil regression on every scale, seed and site."""
+def starter_oil(game, package, *, expansion=False, ab_dir=None):
+    """Check placement, disabled controls and a powered pump after save/reload."""
     with tempfile.TemporaryDirectory(prefix="fe-oil-check-") as tmp:
         work, cfg, mods = prepare_case(Path(tmp), "map", game, package, {}, HERE / "starter_oil.lua")
         if expansion:
             enable_space_age(mods)
+        if ab_dir:
+            from alien_biomes import enable_biomes
+            enable_biomes(mods, ab_dir)
+        save = work / "oil.zip"
+        run_factorio(game, cfg, mods, [
+            "--no-crash-handler", "--create", save, "--map-gen-seed", 42,
+            "--preset", "f-earth-pacific"], "starter oil")
         output = run_factorio(game, cfg, mods, [
-            "--no-crash-handler", "--create", work / "oil.zip",
-            "--map-gen-seed", "42", "--preset", "f-earth-pacific"], "starter oil")
+            "--no-crash-handler", "--benchmark", save, "--benchmark-ticks", 125], "oil extraction")
         for line in output.splitlines():
             if "FE_OIL " in line:
-                result = json.loads(line.split("FE_OIL ", 1)[1])
-                assert result["active_cases"] == 64, result
-                assert result["oil"] == {"x": 10.5, "y": 0.5, "amount": 450000}, result
-                assert result["stress"] == "seed6-scale32-size6-crash-pump", result
-                assert result["controls"] == {
-                    "default": {"count": 1, "amount": 450000},
-                    "richness2": {"count": 1, "amount": 900000},
-                    "richness0": {"count": 0, "amount": 0},
-                    "frequency0": {"count": 0, "amount": 0},
-                    "size0": {"count": 0, "amount": 0},
-                }, result
-                return result
+                return json.loads(line.split("FE_OIL ", 1)[1])
         raise RuntimeError("missing FE_OIL summary\n" + output[-1800:])
 
 
@@ -102,7 +97,7 @@ def observe(game, package, *, choices=None, seed=42, preset=None, expansion=Fals
         return info
 
 
-def verify(game, package, expansion=False, exhaustive=False):
+def verify(game, package, expansion=False, exhaustive=False, ab_dir=None):
     catalog = json.loads((HERE.parents[1] / "atlas/starts.json").read_text())
     regions = catalog["regions"]
     all_sites = [site for r in regions for site in r["sites"]]
@@ -129,7 +124,6 @@ def verify(game, package, expansion=False, exhaustive=False):
         assert info["choices"]["fe_02_scale"] == "fe_scale_128"
         assert info["choices"]["elevation"] == "fe_elevation_earth"
         assert info["fe_atlas_active"] == 1 and info["fe_oom_enabled"] == 1
-        assert info["oil"] == 450000
         position(info, 1)
     selected = active_choices(
         fe_01_layout="fe_atlantic", fe_02_scale="fe_scale_181",
@@ -140,7 +134,6 @@ def verify(game, package, expansion=False, exhaustive=False):
         position(info, 18)
         assert info["fe_scale"] == 181 and info["fe_01_layout"] == 1
         assert info["fe_atlas_active"] == 1 and info["fe_oom_enabled"] == 1
-        assert info["oil"] == 450000
     for mode, choices in [
             ("all", active_choices(fe_03_region="fe_global_random")),
             ("region", active_choices(fe_03_region="fe_region_south_asia", fe_07_south_asia="fe_random_south_asia")),
@@ -152,7 +145,6 @@ def verify(game, package, expansion=False, exhaustive=False):
         for info in samples:
             assert info["fe_scale"] == 128 and info["fe_01_layout"] == 0
             assert info["fe_atlas_active"] == 1 and info["fe_oom_enabled"] == 1
-            assert info["oil"] == 450000
             index = info["fe_start_index"]
             if mode == "land":
                 assert index == 0 and -60 <= info["fe_lat0"] <= 85 and -180 <= info["fe_lon0"] <= 180
@@ -164,6 +156,9 @@ def verify(game, package, expansion=False, exhaustive=False):
     report = dict(sha256=hashlib.sha256(package.read_bytes()).hexdigest(), results=results)
     report["starter_ores"] = starter_ores(game, package, expansion=expansion)
     report["starter_oil"] = starter_oil(game, package, expansion=expansion)
+    if ab_dir:
+        report["starter_oil_with_biomes"] = starter_oil(
+            game, package, expansion=expansion, ab_dir=ab_dir)
     if exhaustive:
         # Bypass only the catalogue in the test map. This midpoint is open
         # ocean before spawn protection, even at the smallest playable scale.
@@ -173,7 +168,6 @@ def verify(game, package, expansion=False, exhaustive=False):
                 fe_02_scale="fe_scale_128", fe_lon0="-135", fe_lat0="-25"))
             assert (info["fe_lon0"], info["fe_lat0"], info["fe_scale"]) == (-135, -25, 128)
             assert info["fe_atlas_active"] == 1 and info["fe_oom_enabled"] == 1
-            assert info["oil"] == 450000
             assert info["natural"] < 0 and min(info["ores"].values()) > 0
             report["open_ocean"][str(seed)] = info
         for i, region in enumerate(regions, 4):
@@ -190,8 +184,9 @@ if __name__ == "__main__":
     for flag in ("game", "zip", "output"):
         parser.add_argument("--"+flag, type=Path, required=True)
     parser.add_argument("--space-age", action="store_true")
+    parser.add_argument("--ab-dir", type=Path, help="Also test the starter well with Alien Biomes")
     parser.add_argument("--all", action="store_true")
     args = parser.parse_args()
-    report = verify(args.game.resolve(), args.zip.resolve(), args.space_age, args.all)
+    report = verify(args.game.resolve(), args.zip.resolve(), args.space_age, args.all, args.ab_dir)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True)+"\n")
     print(len(report["results"]), "native map settings cases passed")

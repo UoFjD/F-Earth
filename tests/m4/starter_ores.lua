@@ -15,6 +15,15 @@ local function sample(settings, mode)
   s.request_to_generate_chunks({0,0}, math.ceil(184 * ratio / 32))
   s.force_generate_chunk_requests()
   local result = {ratio=ratio, scale=v.fe_scale[1], seed=settings.seed}
+  if mode == "ocean" then
+    -- Neighbour correction can still replace land after sampling elevation.
+    for y=-32,32 do for x=-32,32 do
+      if x*x+y*y <= 32*32 then
+        assert(not s.get_tile(x,y).prototype.fluid,
+          "water inside dry core at " .. x .. "," .. y .. " scale " .. result.scale)
+      end
+    end end
+  end
   local oil = s.find_entities_filtered{name="crude-oil", position={0,0}, radius=50}
   assert(#oil == 1 and oil[1].amount == 450000
          and math.abs(oil[1].position.x - 10.5) < 0.0001

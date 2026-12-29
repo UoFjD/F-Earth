@@ -34,6 +34,7 @@ def omit(mods, names):
             'local p=data.raw.planet.nauvis.map_gen_settings.property_expression_names']
     code.extend(EDITS[name] for name in sorted(removed))
     if "resources" in removed:
+        code.append('if n.fe_oil_start then n.fe_oil_start.expression="0" end')
         code.append('if p["entity:crude-oil:probability"]=="fe_oil_probability" then '
                     'p["entity:crude-oil:probability"]=nil end')
     with target.open("x", encoding="utf-8") as f:
