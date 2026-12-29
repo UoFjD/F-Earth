@@ -1,6 +1,6 @@
 # F-Earth
 
-[English](README.md) | **简体中文** | [下载 0.5.0](https://github.com/UoFjD/F-Earth/releases/download/v0.5.0/f-earth_0.5.0.zip)
+[English](README.md) | **简体中文** | [下载 0.5.1](https://github.com/UoFjD/F-Earth/releases/download/v0.5.1/f-earth_0.5.1.zip) | [模组门户](https://mods.factorio.com/mod/f-earth)
 
 在地球上建造工厂。从塔斯马尼亚出发，跨越巴斯海峡，沿尼罗河通往地中海，或在阿尔卑斯山间寻找铺设铁路的路线。
 

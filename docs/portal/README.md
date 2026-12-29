@@ -1,6 +1,6 @@
 # Mod Portal materials for 0.5.1
 
-These files are ready for review. Nothing in this directory publishes or uploads a mod.
+These files are for the [F-Earth listing](https://mods.factorio.com/mod/f-earth). Nothing in this directory publishes or uploads a mod.
 
 | Portal field | Value |
 |---|---|
@@ -11,9 +11,11 @@ These files are ready for review. Nothing in this directory publishes or uploads
 | Homepage and source URL | [UoFjD/F-Earth](https://github.com/UoFjD/F-Earth) |
 | Summary | Use the description in [atlas/info.json](../../atlas/info.json). The ZIP includes English and Simplified Chinese translations. |
 | Description / FAQ | [English description](description.md), [English FAQ](faq.md), [中文常见问题](faq.zh-CN.md) |
-| Release | Check the matching mod ZIP, source archive and checksums on [GitHub Releases](https://github.com/UoFjD/F-Earth/releases) before uploading. |
+| Release | [Mod ZIP, source archive and checksums](https://github.com/UoFjD/F-Earth/releases/tag/v0.5.1) |
 
 Set the license on the Portal. It is separate from [Factorio's mod metadata](https://lua-api.factorio.com/latest/auxiliary/mod-structure.html). The [Portal fields](https://wiki.factorio.com/Mod_details_API) use the identifiers above. Upload only the unmodified mod ZIP as a playable release. Keep the source link in the description.
+
+The Portal reads [the changelog](https://lua-api.factorio.com/latest/auxiliary/changelog-format.html) from the ZIP. For automated releases, the [upload API](https://wiki.factorio.com/Mod_upload_API) needs `ModPortal: Upload Mods`. Updating the listing or FAQ through the [details API](https://wiki.factorio.com/Mod_details_API) also needs `ModPortal: Edit Mods`.
 
 ## Gallery
 

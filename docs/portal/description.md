@@ -4,7 +4,7 @@ Build a factory on Earth. Plan a crossing from Tasmania to mainland Australia, f
 
 F-Earth generates Earth on Nauvis. Pick **F-Earth (Pacific centered)** or **F-Earth (Atlantic centered)** in the map generator. Under **Terrain**, choose a scale and starting region, then select a location in that region's row. Check the native preview before you start.
 
-Choose from [107 locations](https://github.com/UoFjD/F-Earth/blob/v0.5.0/docs/research/atlas.en.md#starting-locations) across 11 regions, or let the map seed pick a location. Seven scales range from 32 to 256 tiles per degree. Both presets start in Tasmania at 128. Try 64 for a shorter crossing to Australia.
+Choose from [107 locations](https://github.com/UoFjD/F-Earth/blob/v0.5.1/docs/research/atlas.en.md#starting-locations) across 11 regions, or let the map seed pick a location. Seven scales range from 32 to 256 tiles per degree. Both presets start in Tasmania at 128. Try 64 for a shorter crossing to Australia.
 
 ## Explore the map
 
@@ -26,6 +26,6 @@ In the [0.5.0 benchmark](https://github.com/UoFjD/F-Earth/blob/v0.5.0/docs/resea
 
 ## Credits and source
 
-Segment calculations are adapted from Jake Mismas's [Terra Nauvis](https://github.com/jakemismas/factorio-terra-nauvis). No additional Earth mod is required. See [geographic data and credits](https://github.com/UoFjD/F-Earth/blob/v0.5.0/data-src/NOTICE-atlas.md) for Natural Earth and the other sources.
+Segment calculations are adapted from Jake Mismas's [Terra Nauvis](https://github.com/jakemismas/factorio-terra-nauvis). No additional Earth mod is required. See [geographic data and credits](https://github.com/UoFjD/F-Earth/blob/v0.5.1/data-src/NOTICE-atlas.md) for Natural Earth and the other sources.
 
-[Source and releases](https://github.com/UoFjD/F-Earth/releases) under [GNU GPL version 3 only](https://github.com/UoFjD/F-Earth/blob/master/LICENSE). [Report an issue](https://github.com/UoFjD/F-Earth/issues).
+[Source for 0.5.1](https://github.com/UoFjD/F-Earth/releases/download/v0.5.1/f-earth_0.5.1-source.tar.gz) under [GNU GPL version 3 only](https://github.com/UoFjD/F-Earth/blob/v0.5.1/LICENSE). [Report an issue](https://github.com/UoFjD/F-Earth/issues).
