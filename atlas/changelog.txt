@@ -1,0 +1,12 @@
+---------------------------------------------------------------------------------------------------
+Version: 0.4.9
+Date: 2026-12-29
+  Changes:
+    - Clarified the GNU GPL version 3 license and Terra Nauvis attribution in NOTICE.md.
+    - Added SOURCE.txt to identify the matching source archive. Map generation is unchanged.
+---------------------------------------------------------------------------------------------------
+Version: 0.4.8
+Date: 2026-12-29
+  Features:
+    - Added a lighter band of coastal water with a target width of 5 to 10 tiles.
+      It stays impassable. River fords still allow crossings.

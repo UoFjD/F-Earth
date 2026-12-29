@@ -1,16 +1,28 @@
-# F-Earth source and data notices
+# F-Earth software license and credits
 
-F-Earth's original code is GPL-3.0-or-later. The default Atlas profile
-combines it with a GPL-3.0-only segment emitter extracted from Terra Nauvis
-v1.3.0 by Jake Mismas. See [the Atlas notice](data-src/NOTICE-atlas.md) for
-the exact origin, attribution and data transformations. The combined Atlas
-distribution is GPL version 3. See [LICENSE](LICENSE).
+SPDX-License-Identifier: GPL-3.0-only
 
-The earlier [10m](data-src/NOTICE-10m.md) and [vector shoreline](data-src/NOTICE-50m.md)
-profiles retain their historical notices and do not ship the Atlas additions.
-Their descriptions apply to those profiles. No Terra Nauvis geographic inputs,
-precomputed models, city tables, resource coordinates or artwork are used
-for any profile. The game is not included.
+F-Earth, Copyright (C) 2026 F-Earth contributors
 
-The screenshots in docs/research/atlas show the Factorio interface during local verification.
-Factorio is a trademark of Wube Software. This project is unaffiliated with Wube Software.
+You may redistribute and modify the current F-Earth software, including the
+Atlas mod and its build tools, under version 3 of the GNU General Public
+License as published by the Free Software Foundation. It comes without
+warranty, including any implied warranty of merchantability or fitness
+for a particular purpose. See [LICENSE](LICENSE) for the full terms.
+
+Terra Nauvis 1.3.0, Copyright (C) 2026 Jake Mismas, GNU GPL version 3.
+On 2026-12-28 F-Earth contributors extracted and adapted its segment
+calculations in [tools/terra_segments.py](tools/terra_segments.py).
+The [Atlas notice](data-src/NOTICE-atlas.md) identifies the upstream
+revision, changes, geographic sources and separate data licenses.
+
+Earlier grants remain in effect for the versions they cover. The historical
+[10m](data-src/NOTICE-10m.md) and [vector shoreline](data-src/NOTICE-50m.md)
+notices apply only to those research profiles. Neither uses the Atlas additions.
+All geographic inputs are sourced independently of Terra Nauvis.
+
+Factorio and its artwork belong to Wube Software. Some screenshots in
+`docs/research` also show art from [Alien Biomes](https://mods.factorio.com/mod/alien-biomes)
+by Earendel. The software license does not extend to that artwork.
+The mod ZIP contains no game or third-party artwork. F-Earth is
+unaffiliated with Wube Software.

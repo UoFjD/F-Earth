@@ -1,22 +1,32 @@
 # F-Earth Atlas
 
-## Software
+## Software license
 
-F-Earth code is available under GPL-3.0-or-later unless indicated otherwise.
-This Atlas distribution combines it with code under GPL-3.0-only and is
-distributed under GNU GPL version 3. See LICENSE. There is no warranty.
-Previous F-Earth profiles do not use this module.
+SPDX-License-Identifier: GPL-3.0-only
 
-The segment distance function, segment calls and min-reduction in
-`tools/terra_segments.py` come from the GPLv3 source of Terra Nauvis by
-Jake Mismas, Copyright (C) 2026 Jake Mismas. Source at version 1.3.0:
+F-Earth, Copyright (C) 2026 F-Earth contributors
+
+You may redistribute and modify this software under version 3 of the
+GNU General Public License as published by the Free Software Foundation.
+It comes without warranty, including any implied warranty of merchantability
+or fitness for a particular purpose. The full terms are in LICENSE.
+The data sources below retain their own terms.
+
+## Modified code from Terra Nauvis
+
+Terra Nauvis 1.3.0, Copyright (C) 2026 Jake Mismas, GNU GPL version 3.
+
+On 2026-12-28 F-Earth contributors extracted the segment distance function,
+segment calls, number formatting and minimum reduction from the following
+upstream file into `tools/terra_segments.py`:
 https://github.com/jakemismas/factorio-terra-nauvis/blob/b701cf97cd4a4ba1c851fb4c0d35bd097edf8cef/tools/build_waterways.py
 (SHA-256 d173a2321cc90dbee8685661f8601afaaf324515bc6f58f50310ad9344a44962).
-F-Earth extracted these routines on 2026-12-28 for use on global geographic
-coordinates with a continuous map scale. F-Earth subsequently adapted the
-projection for rivers and ridges using bounded slopes in a local orthogonal
-frame. The original projection is retained for canals. Terra Nauvis is a modified work
-based on EarthMaps by HySpeed, descended from Factorio World by TheOddler.
+On the same date F-Earth adapted the routines for global coordinates and
+added a bounded-slope projection in a local orthogonal frame for rivers
+and ridges. The original projection is retained for canals.
+
+Terra Nauvis is based on EarthMaps by HySpeed, descended from Factorio
+World by TheOddler. Both projects are licensed under GNU GPL version 3.
 No Terra Nauvis geographic data, art, game assets or precompiled maps are
 included or used to generate Atlas. Terra Nauvis is not a runtime dependency.
 

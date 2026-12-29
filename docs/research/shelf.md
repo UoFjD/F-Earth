@@ -25,13 +25,12 @@
 
 ## 复现
 
-按 [README](../../README.md) 准备数据。使用提交 `a7baea5` 构建 0.4.6，或使用对应发行包。令 `AB_DIR` 指向 AB 及图形依赖包所在目录，`SA` 指向 Space Age 安装根目录。
+按 [README](../../README.md) 准备数据。使用提交 `a7baea5` 构建 0.4.6，在 `716c38e` 构建 0.4.8，或使用对应发行包。0.4.9 只更新发布元数据，全部 17 个 Lua 文件与 0.4.8 逐字节一致。令 `AB_DIR` 指向 AB 及图形依赖包所在目录，`SA` 指向 Space Age 安装根目录。
 
 ```sh
 D=dist/atlas
 A=$D/f-earth_0.4.6.zip
 B=$D/f-earth_0.4.8.zip
-python tools/package_mod.py --data data-src/cache --out-dir "$D"
 python tests/m4/check_shelf.py --game factorio --baseline "$A" --candidate "$B" \
   --ab-dir "$AB_DIR" --output "$D/shore.json"
 python tests/m4/check_waterways.py --game "$SA" --space-age --zip "$B" \

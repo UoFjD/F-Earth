@@ -59,7 +59,7 @@ COAST_REFERENCE_PROFILE = "coast-022"
 COAST_REFERENCE_VERSION = "0.2.2"
 COAST_WARP_NOISE_CALLS = 8
 ATLAS_PROFILE = "atlas"
-ATLAS_VERSION = "0.4.8"
+ATLAS_VERSION = "0.4.9"
 ATLAS_VERTICES_PROFILE = "atlas-vertices"
 ATLAS_VERTICES_VERSION = "0.4.4"
 ATLAS_CELLS_PROFILE = "atlas-cells"
@@ -302,6 +302,17 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
             render_thumbnail(model["field"], THUMBNAIL_SIZE))
         if atlas is not None:
             _stage_atlas(build_root, root, atlas)
+            if version == ATLAS_VERSION:
+                shutil.copyfile(root / "atlas/changelog.txt", build_root / "changelog.txt")
+                (build_root / "SOURCE.txt").write_text(
+                    f"F-Earth {version} is distributed under GNU GPL version 3 only.\n"
+                    "See LICENSE for the terms and NOTICE.md for credits and data sources.\n\n"
+                    "This ZIP contains the Lua loaded by Factorio. The matching source archive\n"
+                    f"{root_name}-source.tar.gz accompanies {root_name}.zip.\n"
+                    "It includes the editable sources, generators and input manifests.\n"
+                    "See README.md in that archive for build instructions and how to fetch\n"
+                    "the external map data. The game does not need the source archive.\n",
+                    encoding="utf-8", newline="\n")
 
         entries = {}
         for path in sorted(build_root.rglob("*")):

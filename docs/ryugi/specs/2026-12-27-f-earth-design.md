@@ -1,5 +1,5 @@
 # F-Earth：Factorio 2.1 全球地球地图模组详细工程设计书
-> **2026-12-29 更新**　默认构建 [F-Earth 0.4.8](../../research/shelf.md)，自动识别可选的 Alien Biomes。在新建地图时选择世界展开方式、尺度、出生区域和地点。全球水系、气候、山脉、火山、矿产和出生保障随地球地图启用。旧存档不迁移。
+> **2026-12-29 更新**　默认构建 [F-Earth 0.4.9](../../../README.md#发布元数据)，自动识别可选的 Alien Biomes。在新建地图时选择世界展开方式、尺度、出生区域和地点。全球水系、气候、山脉、火山、矿产和出生保障随地球地图启用。旧存档不迁移。
 >
 > [M1 原型](../../research/m1-verification.md)、[混合模型](../../research/m2.md)和[矢量海岸基线](../../research/optimized.md)用于复现实验。
 >
@@ -26,7 +26,7 @@
 2. 利用粗粒度陆地掩码接管 `starting_resources_lake_mask`，建立 **Tile 噪声程序与 Entity 噪声程序之间的复杂度防火墙**；
 3. 让引擎随地图保存 `property_expression_names` 和种子。坐标参数通过原生表达式推导，预览、实际生成和读档扩图共用一套计算。
 
-F-Earth 原创部分采用 `GPL-3.0-or-later`。Atlas 在 [terra_segments.py](../../../tools/terra_segments.py) 复用 Terra Nauvis 1.3.0 的线段投影、常量导出和平衡归并代码，组合包按 GPL 第 3 版提供。[来源说明](../../../data-src/NOTICE-atlas.md)记录版本、修改和数据引用。全球输入独立获取，禁用上游的地名表、河线、资源位置、气候表、区域权重、贴图和预编译模型。旧版沿用各自的[发布说明](../../../NOTICE.md)。
+F-Earth 模组及构建工具采用 [GNU GPL 第 3 版](../../../LICENSE)（`GPL-3.0-only`）。Atlas 在 [terra_segments.py](../../../tools/terra_segments.py) 复用 Terra Nauvis 1.3.0 的线段投影、常量导出和平衡归并代码。[来源说明](../../../data-src/NOTICE-atlas.md)记录作者、版本、修改日期和数据引用。全球数据独立获取，各图层保留原许可。旧版沿用各自的[发布说明](../../../NOTICE.md)。
 
 按图层记录 Natural Earth 原始下载地址、版本、校验摘要和[发布方的公共领域声明](https://www.naturalearthdata.com/about/terms-of-use/)。其他数据逐项核对许可。
 
