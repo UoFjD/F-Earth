@@ -59,7 +59,7 @@ COAST_REFERENCE_PROFILE = "coast-022"
 COAST_REFERENCE_VERSION = "0.2.2"
 COAST_WARP_NOISE_CALLS = 8
 ATLAS_PROFILE = "atlas"
-ATLAS_VERSION = "0.4.6"
+ATLAS_VERSION = "0.4.8"
 ATLAS_VERTICES_PROFILE = "atlas-vertices"
 ATLAS_VERTICES_VERSION = "0.4.4"
 ATLAS_CELLS_PROFILE = "atlas-cells"
@@ -217,6 +217,11 @@ def _stage_atlas(build_root, root, atlas):
     atlas_dir = Path(root) / "atlas"
     for name in ("data.lua", "control.lua"):
         shutil.copyfile(atlas_dir / name, build_root / name)
+    if "shelf" in atlas:
+        (build_root / "prototypes/shelf.lua").write_text(
+            atlas["shelf"], encoding="utf-8", newline="\n")
+        with (build_root / "data.lua").open("a", encoding="utf-8", newline="\n") as handle:
+            handle.write('require("prototypes.shelf")\n')
     for name in ("atlas", "resources", "start_menu", "start_bounds", "start_random", "biomes"):
         output = "atlas_resources.lua" if name == "resources" else name + ".lua"
         shutil.copyfile(atlas_dir / f"{name}.lua", build_root / "prototypes" / output)
@@ -716,7 +721,8 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
     if not vertices:
         import cell_winding
         cell_program = cell_winding.compile_cells(
-            _atlas_coasts(model)[1], inline=(profile == ATLAS_CELLS_PROFILE))
+            _atlas_coasts(model)[1], inline=(profile == ATLAS_CELLS_PROFILE),
+            shelf=(profile == ATLAS_PROFILE))
         # Charge actual lookup calls as well as the original vector edges.
         index_calls = sum(len(re.findall(r"\bspot_noise\s*\{", expr))
                           for expr in cell_program.fields.values())
@@ -727,6 +733,10 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
                      "vertices": vertices}
     if cell_program is not None:
         staging_atlas["cell_program"] = cell_program
+    if profile == ATLAS_PROFILE:
+        import atlas_shelf
+        template = (root / "atlas/shelf.lua").read_text(encoding="utf-8")
+        staging_atlas["shelf"] = atlas_shelf.render(template, cell_program)
     report = _package_vector_model(
         model, out_dir, repo_root, profile=profile,
         version=ATLAS_VERSIONS[profile], bent=True,

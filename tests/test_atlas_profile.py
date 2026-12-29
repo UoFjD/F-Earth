@@ -126,10 +126,10 @@ class AtlasProfileTests(unittest.TestCase):
             before = snapshot()
             out_dir = Path(work) / "dist"
             geometry = model["coast_references"][1]
-            program = cell_winding.compile_cells(geometry)
+            program = cell_winding.compile_cells(geometry, shelf=True)
             with mock.patch.object(package_mod, "render_thumbnail", return_value=b"THUMB"):
                 report = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
-                path = out_dir / "f-earth_0.4.6.zip"
+                path = out_dir / "f-earth_0.4.8.zip"
                 content = path.read_bytes()
                 again = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
             self.assertEqual(report, again)
@@ -138,8 +138,8 @@ class AtlasProfileTests(unittest.TestCase):
             np.testing.assert_array_equal(model.pop("field"), original.pop("field"))
             self.assertEqual(model, original)
             self.assertEqual(report["profile"], "atlas")
-            self.assertEqual(report["version"], "0.4.6")
-            self.assertEqual(report["warp"], "atlas:0.4.6")
+            self.assertEqual(report["version"], "0.4.8")
+            self.assertEqual(report["warp"], "atlas:0.4.8")
             self.assertEqual(report["cells"], program.stats)
             self.assertEqual(report["index_noise_calls"], 2)
             self.assertEqual(sorted(program.columns),
@@ -162,7 +162,7 @@ class AtlasProfileTests(unittest.TestCase):
                 self.assertEqual(names, sorted(names))
                 self.assertTrue(all(k.startswith(path.stem + "/") for k in names))
                 meta = json.loads(read("info.json"))
-                self.assertEqual(meta["version"], "0.4.6")
+                self.assertEqual(meta["version"], "0.4.8")
                 self.assertEqual(meta["dependencies"], [
                     "base >= 2.1.24", "? alien-biomes >= 0.8.1"])
                 self.assertEqual(read("prototypes/biomes.lua"), (root / "atlas/biomes.lua").read_text())
@@ -187,7 +187,13 @@ class AtlasProfileTests(unittest.TestCase):
                 for src, dest in (("atlas", "atlas"),
                                   ("resources", "atlas_resources")):
                     self.assertEqual(read(f"prototypes/{dest}.lua"), (root/"atlas"/f"{src}.lua").read_text())
-                self.assertTrue(read("data.lua").endswith('require("prototypes.atlas")\n'))
+                self.assertTrue(read("data.lua").endswith(
+                    'require("prototypes.atlas")\nrequire("prototypes.shelf")\n'))
+                shelf = read("prototypes/shelf.lua")
+                self.assertIn("fe-coastal-water", shelf)
+                self.assertIn("fe_bend_u2-fe_bend_u1", shelf)
+                self.assertNotIn("@NEAR@", shelf)
+                self.assertNotIn("word2", shelf)  # Only two columns in this fixture.
                 self.assertNotIn(path.stem + "/settings.lua", names)
                 self.assertFalse(any("atlas_settings" in f or f.endswith("atlas.cfg") for f in names))
                 self.assertNotIn("settings.startup", read("prototypes/atlas.lua"))
@@ -209,9 +215,9 @@ class AtlasProfileTests(unittest.TestCase):
                 package_mod.package_atlas_model(
                     model, rivers, canals, layers, out_dir, root)
             self.assertEqual(info_path.read_bytes(), before)
-            with ZipFile(out_dir / "f-earth_0.4.6.zip") as archive:
-                meta = json.loads(archive.read("f-earth_0.4.6/info.json"))
-            self.assertEqual(meta["version"], "0.4.6")
+            with ZipFile(out_dir / "f-earth_0.4.8.zip") as archive:
+                meta = json.loads(archive.read("f-earth_0.4.8/info.json"))
+            self.assertEqual(meta["version"], "0.4.8")
             self.assertEqual(meta["dependencies"], [
                 "base >= 2.1.24", "existing-mod >= 1.2.3",
                 "? alien-biomes >= 0.8.1"])
@@ -336,7 +342,7 @@ class AtlasProfileTests(unittest.TestCase):
                     package_mod.main(["--help"])
             self.assertEqual(caught.exception.code, 0)
             text = help_output.getvalue()
-            for needle in ("atlas", "0.4.6", "atlas-vertices", "0.4.4",
+            for needle in ("atlas", "0.4.8", "atlas-vertices", "0.4.4",
                            "atlas-cells", "0.4.5", "rivers", "canals", "fords"):
                 self.assertIn(needle, text)
             self.assertNotIn("0.4.3", text)
@@ -477,6 +483,7 @@ class AtlasProfileTests(unittest.TestCase):
                     model["coarse_terms"], model["vector_edges"], bent=True,
                     optimized=True, rebase=True, cell_program=program))
                 self.assertNotIn('name = "fe_cell_column_', earth)
+                self.assertNotIn(path.stem + "/prototypes/shelf.lua", archive.namelist())
         with self.assertRaisesRegex(ValueError, "combine"):
             emit_earth.emit_vector_lua(
                 model["width"], model["height"], model["count"], model["digest"],

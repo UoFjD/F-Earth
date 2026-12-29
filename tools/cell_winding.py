@@ -144,7 +144,7 @@ def _pack(edges, slots):
     return words, direct
 
 
-def cell_data(geometry):
+def cell_data(geometry, *, shelf=False):
     land, protected = _prepare(geometry)
     index, direct = {}, {}
     clipped = _pieces(land)
@@ -162,6 +162,12 @@ def cell_data(geometry):
                  indexed_words=sum(map(len, index.values())),
                  direct_edges=sum(map(len, direct.values())),
                  symmetric_difference_deg2=geometry.symmetric_difference(reconstructed).area)
+    if shelf:
+        import atlas_shelf
+        index, hints = atlas_shelf.supplement(index, direct)
+        stats["shelf_pairs"] = hints
+        stats["winding_words"] = stats["indexed_words"]
+        stats["indexed_words"] = sum(map(len, index.values()))
     return index, direct, stats
 
 
@@ -223,9 +229,9 @@ def _direct(edges):
     return balanced_sum(terms)
 
 
-def compile_cells(geometry, *, inline=False):
+def compile_cells(geometry, *, inline=False, shelf=False):
     """Build independent table prototypes, or inline the 0.4.5 reference."""
-    index, direct, stats = cell_data(geometry)
+    index, direct, stats = cell_data(geometry, shelf=shelf)
     columns = None if inline else {}
     fields = {"cx": f"floor(u/{WIDTH})", "cy": f"floor(v/{WIDTH})",
               "ck": "x+360*y", "cid": "cx+180+360*(cy+90)",
