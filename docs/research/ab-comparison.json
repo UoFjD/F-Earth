@@ -1,0 +1,1228 @@
+{
+  "host": "Intel i9-13900H on Linux",
+  "game": "Base 2.1.24, headless, no Space Age",
+  "seed": 42,
+  "archive_sha256": {
+    "f-earth_0.4.6.zip": "8e18dd9fd36f1eda7f4db6f01647662cb9b764eda60af1ddd41670685799cb9b",
+    "terra-nauvis_1.3.0.zip": "4d7ee8889fa1df8d1ca74c4acbeb306f8dd4964009e58f091c2b5a776602abc4",
+    "alien-biomes_0.8.1.zip": "44b1f6136c30e1e5fa1a43e98ffb7b873ed238a671bdcc11c1c56aba7118f10c",
+    "alien-biomes-graphics_0.8.0.zip": "41cc6d322343a3c1365af495606adb4400d358c4f1dff97b66bd4ee95931fce3",
+    "benchmark.lua": "7f02e8b24d25954ff0ac5166f304496209298f11fbed4a9f32c58eb04004b3a2"
+  },
+  "test": "Base uses default AB terrain at the FE reference chunk positions. Terra Nauvis uses Atlantic London at scale 6, exact coastlines enabled. F-Earth uses Atlantic London 270 tiles/degree. They share geographic targets, not identical terrain.",
+  "startup": "Fresh --create in separate directories, no probe. OS caches retained. Wall times include process start, map creation, saving and exit. Init is the Factorio initialised log timestamp. Preview render time excludes process startup.",
+  "expansion": "Eight batches of 9 by 9 new requested chunks. The game completed all 648. Newly counted chunks also include partially generated surrounding chunks. Rates based on engine-count changes and on 648 are both shown. Exclude reload, probe setup, verification and first run in every process.",
+  "regions": [
+    "Sydney",
+    "Tokyo",
+    "Jakarta",
+    "Havana",
+    "Central Australia",
+    "South Pacific",
+    "Kyushu",
+    "Norway"
+  ],
+  "startup_order": [
+    [
+      "base",
+      "tn",
+      "fe"
+    ],
+    [
+      "fe",
+      "base",
+      "tn"
+    ],
+    [
+      "tn",
+      "fe",
+      "base"
+    ],
+    [
+      "base",
+      "fe",
+      "tn"
+    ],
+    [
+      "tn",
+      "base",
+      "fe"
+    ],
+    [
+      "fe",
+      "tn",
+      "base"
+    ]
+  ],
+  "expansion_order": [
+    [
+      "base",
+      "tn",
+      "fe"
+    ],
+    [
+      "fe",
+      "base",
+      "tn"
+    ],
+    [
+      "tn",
+      "fe",
+      "base"
+    ]
+  ],
+  "preview_order": [
+    [
+      "base",
+      "tn",
+      "fe"
+    ],
+    [
+      "fe",
+      "base",
+      "tn"
+    ],
+    [
+      "tn",
+      "fe",
+      "base"
+    ]
+  ],
+  "results": {
+    "base": {
+      "medians": {
+        "engine_count": 1890,
+        "requested_count": 648,
+        "init_s": 0.4905,
+        "create_process_s": 1.17475,
+        "after_init_s": 0.67395,
+        "map_compile_s": 0.006941,
+        "new_chunks_per_s": 758.771,
+        "requested_chunks_per_s": 260.15005,
+        "eight_batches_s": 2.491,
+        "range_new_chunks_per_s": [
+          744.094,
+          776.5
+        ],
+        "preview_512_s": 0.108,
+        "water_pct": 15.45
+      },
+      "runs": [
+        {
+          "warmup": {
+            "batch_s": [
+              0.321,
+              0.297,
+              0.301,
+              0.311,
+              0.338,
+              0.31,
+              0.298,
+              0.388
+            ],
+            "chunks": 1890,
+            "chunks_s": 737.129,
+            "elapsed_s": 2.564,
+            "requested_s": 252.7301
+          },
+          "timed": [
+            {
+              "batch_s": [
+                0.32,
+                0.289,
+                0.268,
+                0.319,
+                0.357,
+                0.315,
+                0.329,
+                0.343
+              ],
+              "chunks": 1890,
+              "chunks_s": 744.094,
+              "elapsed_s": 2.54,
+              "requested_s": 255.1181
+            },
+            {
+              "batch_s": [
+                0.316,
+                0.291,
+                0.266,
+                0.319,
+                0.371,
+                0.28,
+                0.3,
+                0.388
+              ],
+              "chunks": 1890,
+              "chunks_s": 746.74,
+              "elapsed_s": 2.531,
+              "requested_s": 256.0253
+            }
+          ]
+        },
+        {
+          "warmup": {
+            "batch_s": [
+              0.315,
+              0.318,
+              0.259,
+              0.315,
+              0.367,
+              0.313,
+              0.301,
+              0.359
+            ],
+            "chunks": 1890,
+            "chunks_s": 742.049,
+            "elapsed_s": 2.547,
+            "requested_s": 254.417
+          },
+          "timed": [
+            {
+              "batch_s": [
+                0.309,
+                0.287,
+                0.258,
+                0.309,
+                0.337,
+                0.281,
+                0.296,
+                0.357
+              ],
+              "chunks": 1890,
+              "chunks_s": 776.5,
+              "elapsed_s": 2.434,
+              "requested_s": 266.2284
+            },
+            {
+              "batch_s": [
+                0.307,
+                0.281,
+                0.266,
+                0.314,
+                0.33,
+                0.309,
+                0.293,
+                0.351
+              ],
+              "chunks": 1890,
+              "chunks_s": 771.114,
+              "elapsed_s": 2.451,
+              "requested_s": 264.3819
+            }
+          ]
+        },
+        {
+          "warmup": {
+            "batch_s": [
+              0.32,
+              0.288,
+              0.267,
+              0.333,
+              0.337,
+              0.28,
+              0.295,
+              0.363
+            ],
+            "chunks": 1890,
+            "chunks_s": 761.176,
+            "elapsed_s": 2.483,
+            "requested_s": 260.9746
+          },
+          "timed": [
+            {
+              "batch_s": [
+                0.318,
+                0.288,
+                0.266,
+                0.311,
+                0.336,
+                0.309,
+                0.296,
+                0.349
+              ],
+              "chunks": 1890,
+              "chunks_s": 764.254,
+              "elapsed_s": 2.473,
+              "requested_s": 262.0299
+            },
+            {
+              "batch_s": [
+                0.326,
+                0.323,
+                0.269,
+                0.31,
+                0.337,
+                0.279,
+                0.299,
+                0.366
+              ],
+              "chunks": 1890,
+              "chunks_s": 753.288,
+              "elapsed_s": 2.509,
+              "requested_s": 258.2702
+            }
+          ]
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.45,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "centers": [
+        [
+          1279,
+          720
+        ],
+        [
+          1183,
+          133
+        ],
+        [
+          905,
+          486
+        ],
+        [
+          -692,
+          239
+        ],
+        [
+          1142,
+          645
+        ],
+        [
+          -1262,
+          603
+        ],
+        [
+          1104,
+          151
+        ],
+        [
+          163,
+          -154
+        ]
+      ],
+      "mods": {
+        "alien-biomes": "0.8.1",
+        "alien-biomes-graphics": "0.8.0",
+        "base": "2.1.24"
+      },
+      "programs": {
+        "Cliff": {
+          "processed": 377,
+          "unique": 220,
+          "operations": 134,
+          "registers": 17,
+          "estimated_complexity": 287
+        },
+        "Entity": {
+          "processed": 8802,
+          "unique": 3549,
+          "operations": 3213,
+          "registers": 328,
+          "estimated_complexity": 46138
+        },
+        "Tile": {
+          "processed": 4071,
+          "unique": 1349,
+          "operations": 1125,
+          "registers": 213,
+          "estimated_complexity": 68924
+        }
+      },
+      "launches": [
+        {
+          "init_s": 0.529,
+          "wall_s": 1.2111,
+          "exit_s": 1.19,
+          "create_after_init_s": 0.6821,
+          "map_compile_s": 0.006803
+        },
+        {
+          "init_s": 0.465,
+          "wall_s": 1.1303,
+          "exit_s": 1.11,
+          "create_after_init_s": 0.6653,
+          "map_compile_s": 0.006874
+        },
+        {
+          "init_s": 0.471,
+          "wall_s": 1.1385,
+          "exit_s": 1.12,
+          "create_after_init_s": 0.6675,
+          "map_compile_s": 0.006704
+        },
+        {
+          "init_s": 0.5,
+          "wall_s": 1.2062,
+          "exit_s": 1.188,
+          "create_after_init_s": 0.7062,
+          "map_compile_s": 0.007289
+        },
+        {
+          "init_s": 0.533,
+          "wall_s": 1.2134,
+          "exit_s": 1.19,
+          "create_after_init_s": 0.6804,
+          "map_compile_s": 0.007987
+        },
+        {
+          "init_s": 0.481,
+          "wall_s": 1.1433,
+          "exit_s": 1.125,
+          "create_after_init_s": 0.6623,
+          "map_compile_s": 0.007008
+        }
+      ],
+      "previews": [
+        {
+          "init_s": 0.502,
+          "wall_s": 0.7012,
+          "exit_s": 0.673,
+          "render_s": 0.127,
+          "png": "d222a49cc4ded833fe811d9681feff1265a80189338b79d41cb2599b0bc980d3"
+        },
+        {
+          "init_s": 0.466,
+          "wall_s": 0.6355,
+          "exit_s": 0.615,
+          "render_s": 0.107,
+          "png": "d222a49cc4ded833fe811d9681feff1265a80189338b79d41cb2599b0bc980d3"
+        },
+        {
+          "init_s": 0.48,
+          "wall_s": 0.6488,
+          "exit_s": 0.627,
+          "render_s": 0.108,
+          "png": "d222a49cc4ded833fe811d9681feff1265a80189338b79d41cb2599b0bc980d3"
+        }
+      ],
+      "untimed_coverage": {
+        "regions": [
+          {
+            "cx": 1279,
+            "cy": 720,
+            "water": 0,
+            "tiles": 82944,
+            "entities": 2688
+          },
+          {
+            "cx": 1183,
+            "cy": 133,
+            "water": 2264,
+            "tiles": 82944,
+            "entities": 1725
+          },
+          {
+            "cx": 905,
+            "cy": 486,
+            "water": 82944,
+            "tiles": 82944,
+            "entities": 778
+          },
+          {
+            "cx": -692,
+            "cy": 239,
+            "water": 58,
+            "tiles": 82944,
+            "entities": 2774
+          },
+          {
+            "cx": 1142,
+            "cy": 645,
+            "water": 855,
+            "tiles": 82944,
+            "entities": 1646
+          },
+          {
+            "cx": -1262,
+            "cy": 603,
+            "water": 1081,
+            "tiles": 82944,
+            "entities": 506
+          },
+          {
+            "cx": 1104,
+            "cy": 151,
+            "water": 13096,
+            "tiles": 82944,
+            "entities": 1687
+          },
+          {
+            "cx": 163,
+            "cy": -154,
+            "water": 2253,
+            "tiles": 82944,
+            "entities": 1962
+          }
+        ],
+        "water_pct": 15.45,
+        "entities": 13766
+      }
+    },
+    "tn": {
+      "medians": {
+        "engine_count": 1853,
+        "requested_count": 648,
+        "init_s": 9.884,
+        "create_process_s": 11.2452,
+        "after_init_s": 1.34175,
+        "map_compile_s": 0.05103,
+        "new_chunks_per_s": 531.212,
+        "requested_chunks_per_s": 185.7665,
+        "eight_batches_s": 3.4885,
+        "range_new_chunks_per_s": [
+          495.057,
+          538.506
+        ],
+        "preview_512_s": 0.367,
+        "water_pct": 46.7
+      },
+      "runs": [
+        {
+          "warmup": {
+            "batch_s": [
+              0.416,
+              0.481,
+              0.415,
+              0.408,
+              0.406,
+              0.362,
+              0.42,
+              0.595
+            ],
+            "chunks": 1853,
+            "chunks_s": 528.975,
+            "elapsed_s": 3.503,
+            "requested_s": 184.9843
+          },
+          "timed": [
+            {
+              "batch_s": [
+                0.437,
+                0.458,
+                0.438,
+                0.389,
+                0.43,
+                0.389,
+                0.429,
+                0.548
+              ],
+              "chunks": 1853,
+              "chunks_s": 526.72,
+              "elapsed_s": 3.518,
+              "requested_s": 184.1956
+            },
+            {
+              "batch_s": [
+                0.409,
+                0.461,
+                0.407,
+                0.426,
+                0.439,
+                0.372,
+                0.418,
+                0.509
+              ],
+              "chunks": 1853,
+              "chunks_s": 538.506,
+              "elapsed_s": 3.441,
+              "requested_s": 188.3173
+            }
+          ]
+        },
+        {
+          "warmup": {
+            "batch_s": [
+              0.512,
+              0.508,
+              0.451,
+              0.406,
+              0.408,
+              0.362,
+              0.468,
+              0.513
+            ],
+            "chunks": 1853,
+            "chunks_s": 510.75,
+            "elapsed_s": 3.628,
+            "requested_s": 178.6108
+          },
+          "timed": [
+            {
+              "batch_s": [
+                0.427,
+                0.498,
+                0.404,
+                0.413,
+                0.432,
+                0.349,
+                0.468,
+                0.527
+              ],
+              "chunks": 1853,
+              "chunks_s": 526.72,
+              "elapsed_s": 3.518,
+              "requested_s": 184.1956
+            },
+            {
+              "batch_s": [
+                0.425,
+                0.509,
+                0.445,
+                0.416,
+                0.502,
+                0.429,
+                0.433,
+                0.584
+              ],
+              "chunks": 1853,
+              "chunks_s": 495.057,
+              "elapsed_s": 3.743,
+              "requested_s": 173.1232
+            }
+          ]
+        },
+        {
+          "warmup": {
+            "batch_s": [
+              0.421,
+              0.459,
+              0.397,
+              0.428,
+              0.416,
+              0.394,
+              0.421,
+              0.512
+            ],
+            "chunks": 1853,
+            "chunks_s": 537.413,
+            "elapsed_s": 3.448,
+            "requested_s": 187.935
+          },
+          "timed": [
+            {
+              "batch_s": [
+                0.434,
+                0.473,
+                0.413,
+                0.434,
+                0.398,
+                0.381,
+                0.414,
+                0.512
+              ],
+              "chunks": 1853,
+              "chunks_s": 535.704,
+              "elapsed_s": 3.459,
+              "requested_s": 187.3374
+            },
+            {
+              "batch_s": [
+                0.422,
+                0.484,
+                0.401,
+                0.419,
+                0.413,
+                0.35,
+                0.409,
+                0.551
+              ],
+              "chunks": 1853,
+              "chunks_s": 537.257,
+              "elapsed_s": 3.449,
+              "requested_s": 187.8805
+            }
+          ]
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "terra": "1.3.0",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": 0.25560000000001537,
+        "lat": 51.611133333333335,
+        "scale": 270
+      },
+      "centers": [
+        [
+          1273,
+          721
+        ],
+        [
+          1177,
+          134
+        ],
+        [
+          899,
+          486
+        ],
+        [
+          -698,
+          240
+        ],
+        [
+          1136,
+          646
+        ],
+        [
+          -1268,
+          604
+        ],
+        [
+          1098,
+          151
+        ],
+        [
+          157,
+          -153
+        ]
+      ],
+      "mods": {
+        "alien-biomes": "0.8.1",
+        "alien-biomes-graphics": "0.8.0",
+        "base": "2.1.24",
+        "terra-nauvis": "1.3.0"
+      },
+      "programs": {
+        "Cliff": {
+          "processed": 16906,
+          "unique": 10484,
+          "operations": 9647,
+          "registers": 947,
+          "estimated_complexity": 1484
+        },
+        "Entity": {
+          "processed": 39616,
+          "unique": 21348,
+          "operations": 15498,
+          "registers": 531,
+          "estimated_complexity": 72611
+        },
+        "Tile": {
+          "processed": 144149,
+          "unique": 91133,
+          "operations": 88856,
+          "registers": 1271,
+          "estimated_complexity": 174481
+        }
+      },
+      "launches": [
+        {
+          "init_s": 9.881,
+          "wall_s": 11.2451,
+          "exit_s": 11.21,
+          "create_after_init_s": 1.3641,
+          "map_compile_s": 0.05171
+        },
+        {
+          "init_s": 9.968,
+          "wall_s": 11.2853,
+          "exit_s": 11.251,
+          "create_after_init_s": 1.3173,
+          "map_compile_s": 0.054492
+        },
+        {
+          "init_s": 9.952,
+          "wall_s": 11.3237,
+          "exit_s": 11.289,
+          "create_after_init_s": 1.3717,
+          "map_compile_s": 0.058633
+        },
+        {
+          "init_s": 9.725,
+          "wall_s": 11.0502,
+          "exit_s": 11.016,
+          "create_after_init_s": 1.3252,
+          "map_compile_s": 0.05035
+        },
+        {
+          "init_s": 9.887,
+          "wall_s": 11.2453,
+          "exit_s": 11.205,
+          "create_after_init_s": 1.3583,
+          "map_compile_s": 0.045951
+        },
+        {
+          "init_s": 9.787,
+          "wall_s": 11.0575,
+          "exit_s": 11.023,
+          "create_after_init_s": 1.2705,
+          "map_compile_s": 0.044933
+        }
+      ],
+      "previews": [
+        {
+          "init_s": 10.016,
+          "wall_s": 10.8449,
+          "exit_s": 10.805,
+          "render_s": 0.449,
+          "png": "757e85976a284a5efc5da9d197dbbff2b416b84d83c1152828a241272a99b450"
+        },
+        {
+          "init_s": 9.723,
+          "wall_s": 10.4191,
+          "exit_s": 10.381,
+          "render_s": 0.367,
+          "png": "757e85976a284a5efc5da9d197dbbff2b416b84d83c1152828a241272a99b450"
+        },
+        {
+          "init_s": 9.801,
+          "wall_s": 10.5148,
+          "exit_s": 10.475,
+          "render_s": 0.363,
+          "png": "757e85976a284a5efc5da9d197dbbff2b416b84d83c1152828a241272a99b450"
+        }
+      ],
+      "untimed_coverage": {
+        "regions": [
+          {
+            "cx": 1273,
+            "cy": 721,
+            "water": 41705,
+            "tiles": 82944,
+            "entities": 3207
+          },
+          {
+            "cx": 1177,
+            "cy": 134,
+            "water": 13616,
+            "tiles": 82944,
+            "entities": 3579
+          },
+          {
+            "cx": 899,
+            "cy": 486,
+            "water": 42118,
+            "tiles": 82944,
+            "entities": 3995
+          },
+          {
+            "cx": -698,
+            "cy": 240,
+            "water": 51139,
+            "tiles": 82944,
+            "entities": 1142
+          },
+          {
+            "cx": 1136,
+            "cy": 646,
+            "water": 12,
+            "tiles": 82944,
+            "entities": 526
+          },
+          {
+            "cx": -1268,
+            "cy": 604,
+            "water": 82944,
+            "tiles": 82944,
+            "entities": 835
+          },
+          {
+            "cx": 1098,
+            "cy": 151,
+            "water": 37373,
+            "tiles": 82944,
+            "entities": 747
+          },
+          {
+            "cx": 157,
+            "cy": -153,
+            "water": 40944,
+            "tiles": 82944,
+            "entities": 578
+          }
+        ],
+        "water_pct": 46.7,
+        "entities": 14609
+      }
+    },
+    "fe": {
+      "medians": {
+        "engine_count": 1853,
+        "requested_count": 648,
+        "init_s": 0.735,
+        "create_process_s": 1.5938,
+        "after_init_s": 0.854,
+        "map_compile_s": 0.0722,
+        "new_chunks_per_s": 777.2685,
+        "requested_chunks_per_s": 271.8133,
+        "eight_batches_s": 2.384,
+        "range_new_chunks_per_s": [
+          747.479,
+          794.256
+        ],
+        "preview_512_s": 0.219,
+        "water_pct": 40.19
+      },
+      "runs": [
+        {
+          "warmup": {
+            "batch_s": [
+              0.292,
+              0.291,
+              0.287,
+              0.28,
+              0.315,
+              0.314,
+              0.321,
+              0.324
+            ],
+            "chunks": 1853,
+            "chunks_s": 764.439,
+            "elapsed_s": 2.424,
+            "requested_s": 267.3267
+          },
+          "timed": [
+            {
+              "batch_s": [
+                0.293,
+                0.291,
+                0.286,
+                0.28,
+                0.323,
+                0.282,
+                0.284,
+                0.294
+              ],
+              "chunks": 1853,
+              "chunks_s": 794.256,
+              "elapsed_s": 2.333,
+              "requested_s": 277.754
+            },
+            {
+              "batch_s": [
+                0.331,
+                0.312,
+                0.305,
+                0.288,
+                0.325,
+                0.286,
+                0.307,
+                0.325
+              ],
+              "chunks": 1853,
+              "chunks_s": 747.479,
+              "elapsed_s": 2.479,
+              "requested_s": 261.3957
+            }
+          ]
+        },
+        {
+          "warmup": {
+            "batch_s": [
+              0.295,
+              0.299,
+              0.289,
+              0.279,
+              0.351,
+              0.284,
+              0.285,
+              0.298
+            ],
+            "chunks": 1853,
+            "chunks_s": 778.571,
+            "elapsed_s": 2.38,
+            "requested_s": 272.2689
+          },
+          "timed": [
+            {
+              "batch_s": [
+                0.295,
+                0.298,
+                0.286,
+                0.287,
+                0.316,
+                0.313,
+                0.289,
+                0.295
+              ],
+              "chunks": 1853,
+              "chunks_s": 778.899,
+              "elapsed_s": 2.379,
+              "requested_s": 272.3834
+            },
+            {
+              "batch_s": [
+                0.32,
+                0.319,
+                0.285,
+                0.282,
+                0.318,
+                0.284,
+                0.286,
+                0.295
+              ],
+              "chunks": 1853,
+              "chunks_s": 775.638,
+              "elapsed_s": 2.389,
+              "requested_s": 271.2432
+            }
+          ]
+        },
+        {
+          "warmup": {
+            "batch_s": [
+              0.291,
+              0.292,
+              0.284,
+              0.283,
+              0.324,
+              0.287,
+              0.288,
+              0.297
+            ],
+            "chunks": 1853,
+            "chunks_s": 789.855,
+            "elapsed_s": 2.346,
+            "requested_s": 276.2148
+          },
+          "timed": [
+            {
+              "batch_s": [
+                0.294,
+                0.3,
+                0.291,
+                0.292,
+                0.348,
+                0.314,
+                0.292,
+                0.293
+              ],
+              "chunks": 1853,
+              "chunks_s": 764.439,
+              "elapsed_s": 2.424,
+              "requested_s": 267.3267
+            },
+            {
+              "batch_s": [
+                0.292,
+                0.292,
+                0.291,
+                0.282,
+                0.323,
+                0.306,
+                0.283,
+                0.292
+              ],
+              "chunks": 1853,
+              "chunks_s": 784.837,
+              "elapsed_s": 2.361,
+              "requested_s": 274.46
+            }
+          ]
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.6",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "centers": [
+        [
+          1279,
+          720
+        ],
+        [
+          1183,
+          133
+        ],
+        [
+          905,
+          486
+        ],
+        [
+          -692,
+          239
+        ],
+        [
+          1142,
+          645
+        ],
+        [
+          -1262,
+          603
+        ],
+        [
+          1104,
+          151
+        ],
+        [
+          163,
+          -154
+        ]
+      ],
+      "mods": {
+        "alien-biomes": "0.8.1",
+        "alien-biomes-graphics": "0.8.0",
+        "base": "2.1.24",
+        "f-earth": "0.4.6"
+      },
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 89649,
+          "unique": 56176,
+          "operations": 55674,
+          "registers": 515,
+          "estimated_complexity": 1210343
+        }
+      },
+      "launches": [
+        {
+          "init_s": 0.722,
+          "wall_s": 1.5979,
+          "exit_s": 1.573,
+          "create_after_init_s": 0.8759,
+          "map_compile_s": 0.070844
+        },
+        {
+          "init_s": 0.77,
+          "wall_s": 1.6042,
+          "exit_s": 1.579,
+          "create_after_init_s": 0.8342,
+          "map_compile_s": 0.071785
+        },
+        {
+          "init_s": 0.737,
+          "wall_s": 1.5897,
+          "exit_s": 1.568,
+          "create_after_init_s": 0.8527,
+          "map_compile_s": 0.074354
+        },
+        {
+          "init_s": 0.733,
+          "wall_s": 1.5678,
+          "exit_s": 1.545,
+          "create_after_init_s": 0.8348,
+          "map_compile_s": 0.072615
+        },
+        {
+          "init_s": 0.71,
+          "wall_s": 1.5653,
+          "exit_s": 1.543,
+          "create_after_init_s": 0.8553,
+          "map_compile_s": 0.06997
+        },
+        {
+          "init_s": 0.806,
+          "wall_s": 1.7022,
+          "exit_s": 1.68,
+          "create_after_init_s": 0.8962,
+          "map_compile_s": 0.096571
+        }
+      ],
+      "previews": [
+        {
+          "init_s": 0.784,
+          "wall_s": 1.1808,
+          "exit_s": 1.155,
+          "render_s": 0.22,
+          "png": "be072021aa7e2bd1604f734d487f006d942fe8108d145457c932112e478504ec"
+        },
+        {
+          "init_s": 0.713,
+          "wall_s": 1.0893,
+          "exit_s": 1.067,
+          "render_s": 0.212,
+          "png": "be072021aa7e2bd1604f734d487f006d942fe8108d145457c932112e478504ec"
+        },
+        {
+          "init_s": 0.744,
+          "wall_s": 1.1214,
+          "exit_s": 1.099,
+          "render_s": 0.219,
+          "png": "be072021aa7e2bd1604f734d487f006d942fe8108d145457c932112e478504ec"
+        }
+      ],
+      "untimed_coverage": {
+        "regions": [
+          {
+            "cx": 1279,
+            "cy": 720,
+            "water": 40196,
+            "tiles": 82944,
+            "entities": 3114
+          },
+          {
+            "cx": 1183,
+            "cy": 133,
+            "water": 10398,
+            "tiles": 82944,
+            "entities": 5446
+          },
+          {
+            "cx": 905,
+            "cy": 486,
+            "water": 31280,
+            "tiles": 82944,
+            "entities": 4372
+          },
+          {
+            "cx": -692,
+            "cy": 239,
+            "water": 48191,
+            "tiles": 82944,
+            "entities": 3446
+          },
+          {
+            "cx": 1142,
+            "cy": 645,
+            "water": 0,
+            "tiles": 82944,
+            "entities": 1574
+          },
+          {
+            "cx": -1262,
+            "cy": 603,
+            "water": 82944,
+            "tiles": 82944,
+            "entities": 804
+          },
+          {
+            "cx": 1104,
+            "cy": 151,
+            "water": 26727,
+            "tiles": 82944,
+            "entities": 4133
+          },
+          {
+            "cx": 163,
+            "cy": -154,
+            "water": 26934,
+            "tiles": 82944,
+            "entities": 4004
+          }
+        ],
+        "water_pct": 40.19,
+        "entities": 26893
+      }
+    }
+  }
+}
