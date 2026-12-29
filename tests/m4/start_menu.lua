@@ -31,6 +31,7 @@ end
 
 local function catalog()
   return {
+    default_scale = 128,
     regions = {
       {id = "alpha", sites = {
         {id = "a1", lon = 10, lat = 20},
@@ -45,7 +46,7 @@ local function catalog()
         {id = "c3", lon = 52, lat = 62},
       }},
     },
-    scales = {900, 30, 270, 450},
+    scales = {256, 32, 128, 45, 181, 64, 91},
   }
 end
 
@@ -122,7 +123,7 @@ for name, prototype in pairs(noise) do
   end
 end
 local expected_fallbacks = {
-  fe_01_layout = "0", fe_02_scale = "450", fe_03_region = "1",
+  fe_01_layout = "0", fe_02_scale = "128", fe_03_region = "1",
   fe_04_alpha = "1", fe_05_beta = "3", fe_06_gamma = "4",
 }
 for name, expression in pairs(expected_fallbacks) do
@@ -139,10 +140,13 @@ ok(fallback_count == 6, "unexpected fallback count")
 local expected_options = {
   fe_pacific = {"fe_01_layout", "0"},
   fe_atlantic = {"fe_01_layout", "1"},
-  fe_scale_450 = {"fe_02_scale", "450"},
-  fe_scale_30 = {"fe_02_scale", "30"},
-  fe_scale_270 = {"fe_02_scale", "270"},
-  fe_scale_900 = {"fe_02_scale", "900"},
+  fe_scale_32 = {"fe_02_scale", "32"},
+  fe_scale_45 = {"fe_02_scale", "45"},
+  fe_scale_64 = {"fe_02_scale", "64"},
+  fe_scale_91 = {"fe_02_scale", "91"},
+  fe_scale_128 = {"fe_02_scale", "128"},
+  fe_scale_181 = {"fe_02_scale", "181"},
+  fe_scale_256 = {"fe_02_scale", "256"},
   fe_region_alpha = {"fe_03_region", "1"},
   fe_region_beta = {"fe_03_region", "2"},
   fe_region_gamma = {"fe_03_region", "3"},
@@ -160,7 +164,8 @@ local expected_options = {
 }
 local option_count = 0
 for _ in pairs(options) do option_count = option_count + 1 end
-ok(option_count == 20, "unexpected option count")
+ok(option_count == 23, "unexpected option count")
+ok(options.fe_scale_450 == nil, "450 must not be inserted implicitly")
 for name, expected in pairs(expected_options) do
   local prototype = options[name]
   ok(prototype ~= nil, "missing option " .. name)
@@ -178,7 +183,8 @@ end
 
 local order_groups = {
   {"fe_pacific", "fe_atlantic"},
-  {"fe_scale_450", "fe_scale_30", "fe_scale_270", "fe_scale_900"},
+  {"fe_scale_32", "fe_scale_45", "fe_scale_64", "fe_scale_91",
+   "fe_scale_128", "fe_scale_181", "fe_scale_256"},
   {"fe_region_alpha", "fe_region_beta", "fe_region_gamma",
    "fe_global_random", "fe_global_land"},
   {"fe_start_a1", "fe_start_a2", "fe_random_alpha"},
@@ -221,9 +227,9 @@ local function value(name, values)
   return eval_expression(noise, values or {}, noise[name].expression)
 end
 
-ok(value("fe_requested_scale", {fe_02_scale = 900}) == 900,
+ok(value("fe_requested_scale", {fe_02_scale = 64}) == 64,
    "requested scale follows option")
-ok(value("fe_requested_scale") == 450, "default requested scale")
+ok(value("fe_requested_scale") == 128, "default requested scale")
 ok(value("fe_start_index") == 1, "default first site")
 ok(value("fe_lon0") == 10 and value("fe_lat0") == 20, "default coordinates")
 
@@ -264,7 +270,7 @@ ok(value("fe_start_index", {fe_03_region = 1, fe_04_alpha = 1,
 ok(value("fe_lon0", {fe_03_region = 1, fe_04_alpha = 1,
   fe_05_beta = 6, fe_06_gamma = 6}) == 10, "inactive region coords ignored")
 
-ok(option_count + fallback_count + 4 == 30, "contract prototype count")
+ok(option_count + fallback_count + 4 == 33, "contract prototype count")
 
 ok(presets["default"] == default_before, "default preset untouched")
 ok(presets["rich-resources"] == rich_before, "vanilla preset untouched")
@@ -279,7 +285,11 @@ for name, layout in pairs({["f-earth-pacific"] = "fe_pacific",
      name .. " directly after default")
   local names = preset.basic_settings.property_expression_names
   ok(names.fe_01_layout == layout, name .. " layout")
+  ok(names.fe_02_scale == "fe_scale_128", name .. " default scale")
   ok(names.elevation == "fe_elevation_earth", name .. " must show the actual earth generator")
+  local property_count = 0
+  for _ in pairs(names) do property_count = property_count + 1 end
+  ok(property_count == 3, name .. " leaves other property keys intact")
   for key in pairs(preset) do
     ok(key == "order" or key == "basic_settings",
        name .. " extra preset field " .. key)
@@ -319,8 +329,8 @@ for r = 1, #counts do
   regions[r] = {id = string.format("region_%02d", r), sites = sites}
 end
 local large_data = make_data()
-register(large_data, {regions = regions,
-  scales = {30, 90, 150, 270, 450, 600, 900, 1800, 2700, 5500}})
+register(large_data, {default_scale = 128, regions = regions,
+  scales = {256, 32, 128, 45, 181, 64, 91}})
 ok(total == 107, "large fixture sites")
 local large_noise = large_data.raw["noise-expression"]
 ok(max_if_depth(large_noise.fe_lon0.expression) <= 9,
@@ -328,7 +338,7 @@ ok(max_if_depth(large_noise.fe_lon0.expression) <= 9,
 ok(max_if_depth(large_noise.fe_lat0.expression) <= 9,
    "large balanced lat lookup")
 ok(eval_expression(large_noise,
-  {fe_03_region = 0, fe_seed_fraction = 0.5, fe_02_scale = 450},
+  {fe_03_region = 0, fe_seed_fraction = 0.5, fe_02_scale = 128},
   large_noise.fe_lon0.expression) == 54, "global random large fixture")
 
 -- Invalid catalogues fail closed.
@@ -339,5 +349,14 @@ ok(not pcall(register, bad_data, bad), "duplicate site id rejected")
 bad = catalog()
 bad.regions[1].id = "Bad-Id"
 ok(not pcall(register, bad_data, bad), "invalid id rejected")
+bad = catalog()
+bad.default_scale = nil
+ok(not pcall(register, bad_data, bad), "missing default scale rejected")
+bad = catalog()
+bad.default_scale = 450
+ok(not pcall(register, bad_data, bad), "default scale outside choices rejected")
+bad = catalog()
+bad.default_scale = 128.5
+ok(not pcall(register, bad_data, bad), "non-integer default scale rejected")
 
 print(string.format("start menu tests passed: %d assertions", passed))

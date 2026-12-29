@@ -69,7 +69,14 @@ class StartCatalogTest(unittest.TestCase):
             self.assertEqual(len([k for k in options if k.startswith("fe_random_")]), 11)
             self.assertNotEqual(options["fe_global_land"], options["fe_global_random"])
             self.assertTrue(options["fe_start_tasmania"])
-            self.assertIn("5500", options["fe_scale_5500"])
+            scales = [32, 45, 64, 91, 128, 181, 256]
+            self.assertEqual(
+                [key for key in options if key.startswith("fe_scale_")],
+                [f"fe_scale_{scale}" for scale in scales])
+            for scale in scales:
+                self.assertIn(str(scale), options[f"fe_scale_{scale}"])
+            self.assertNotIn("fe_scale_450", options)
+            self.assertNotIn("fe_scale_5500", options)
             self.assertIn("[img=info]", cfg["map-gen-preset-description"]["f-earth-pacific"])
             if lang == "zh-CN":
                 self.assertEqual(dict(cfg["map-gen-preset-name"]), {
@@ -88,6 +95,52 @@ class StartCatalogTest(unittest.TestCase):
         self.assertEqual(len({s["id"] for s in sites}), 107)
         self.assertEqual(len({(s["lon"], s["lat"]) for s in sites}), 107)
         self.assertEqual((sites[0]["id"], sites[0]["lon"], sites[0]["lat"]), ("tasmania", 147.33, -42.88))
+
+    def test_catalog_has_expected_scales_and_default(self):
+        data = json.loads((ROOT / "atlas" / "starts.json").read_text())
+        self.assertEqual(data["scales"], [32, 45, 64, 91, 128, 181, 256])
+        self.assertEqual(data["default_scale"], 128)
+
+    def test_emit_exports_default_scale_for_lua(self):
+        data = atlas_starts.catalog(ROOT / "atlas" / "starts.json")
+        lua = atlas_starts.emit(data, [])
+        self.assertIn("  default_scale = 128,", lua)
+        self.assertIn("  scales = {32, 45, 64, 91, 128, 181, 256},", lua)
+
+    def test_reject_invalid_default_scale(self):
+        source = json.loads((ROOT / "atlas" / "starts.json").read_text())
+        cases = (
+            ("missing", lambda data: data.pop("default_scale")),
+            ("outside scale choices", lambda data: data.__setitem__("default_scale", 450)),
+            ("float", lambda data: data.__setitem__("default_scale", 128.0)),
+            ("boolean", lambda data: data.__setitem__("default_scale", True)),
+        )
+        for label, mutate in cases:
+            with self.subTest(label):
+                data = json.loads(json.dumps(source))
+                mutate(data)
+                with tempfile.TemporaryDirectory() as folder:
+                    path = Path(folder) / "starts.json"
+                    path.write_text(json.dumps(data))
+                    with self.assertRaisesRegex(ValueError, "default scale"):
+                        atlas_starts.catalog(path)
+
+    def test_reject_invalid_scale_choices(self):
+        source = json.loads((ROOT / "atlas" / "starts.json").read_text())
+        cases = (
+            ("unsorted", [32, 45, 64, 91, 181, 128, 256]),
+            ("duplicate", [32, 32, 64, 91, 128, 181, 256]),
+            ("out of range", [32, 45, 64, 91, 128, 181, 5501]),
+        )
+        for label, scales in cases:
+            with self.subTest(label):
+                data = json.loads(json.dumps(source))
+                data["scales"] = scales
+                with tempfile.TemporaryDirectory() as folder:
+                    path = Path(folder) / "starts.json"
+                    path.write_text(json.dumps(data))
+                    with self.assertRaisesRegex(ValueError, "scale choices"):
+                        atlas_starts.catalog(path)
 
     def test_reject_site_that_would_shift_the_integer_world_bounds(self):
         data = json.loads((ROOT / "atlas" / "starts.json").read_text())

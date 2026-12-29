@@ -26,8 +26,8 @@ local function register(data, catalog)
     fail("data:extend is required")
   end
   if type(catalog) ~= "table" or type(catalog.regions) ~= "table"
-      or type(catalog.scales) ~= "table" then
-    fail("catalog requires regions and scales")
+      or type(catalog.scales) ~= "table" or catalog.default_scale == nil then
+    fail("catalog requires regions, scales and default_scale")
   end
 
   local prototypes = {}
@@ -94,11 +94,13 @@ local function register(data, catalog)
       scales[#scales + 1] = value
     end
   end
-  if not seen_scale[450] then scales[#scales + 1] = 450 end
   table.sort(scales)
-  local ordered_scales = {450}
-  for _, value in ipairs(scales) do
-    if value ~= 450 then ordered_scales[#ordered_scales + 1] = value end
+  local default_scale = finite(catalog.default_scale, "default scale")
+  if default_scale <= 0 or math.floor(default_scale) ~= default_scale then
+    fail("default scale must be a positive integer")
+  end
+  if not seen_scale[default_scale] then
+    fail("default scale must be one of catalog.scales")
   end
 
   local layout_property = "fe_01_layout"
@@ -107,8 +109,8 @@ local function register(data, catalog)
   option("fe_atlantic", layout_property, 1, 2)
 
   local scale_property = "fe_02_scale"
-  fallback(scale_property, 450)
-  for order, value in ipairs(ordered_scales) do
+  fallback(scale_property, default_scale)
+  for order, value in ipairs(scales) do
     option("fe_scale_" .. number(value), scale_property, value, order)
   end
 
@@ -195,12 +197,17 @@ local function register(data, catalog)
   local base = presets["default"]
   local base_order = type(base) == "table" and type(base.order) == "string"
     and base.order ~= "" and base.order or "a"
+  local default_scale_option = "fe_scale_" .. number(default_scale)
   local function preset(name, layout, suffix)
     if presets[name] ~= nil then fail("preset already exists: " .. name) end
     presets[name] = {
       order = base_order .. "-" .. suffix,
       basic_settings = {
-        property_expression_names = {fe_01_layout = layout, elevation = "fe_elevation_earth"},
+        property_expression_names = {
+          fe_01_layout = layout,
+          fe_02_scale = default_scale_option,
+          elevation = "fe_elevation_earth",
+        },
       },
     }
   end

@@ -46,8 +46,11 @@ def land_windows(field, waterways, limit=192):
 
 def catalog(path):
     data = json.loads(path.read_text(encoding="utf-8"))
+    regions = data.get("regions")
+    if not isinstance(regions, list) or not regions:
+        raise ValueError("Invalid regions or scale choices")
     seen = set()
-    for region in data["regions"]:
+    for region in regions:
         if not region["sites"]:
             raise ValueError("Empty start region")
         for record in (region, *region["sites"]):
@@ -62,16 +65,21 @@ def catalog(path):
             if (not -180 <= site["lon"] < 180 or not -85 <= site["lat"] <= 85 or
                     any(round(site[key], 2) != site[key] for key in ("lon", "lat"))):
                 raise ValueError(f"Invalid start coordinates: {site['id']}")
-    scales = data["scales"]
-    if not data["regions"] or 450 not in scales or sorted(set(scales)) != scales or any(
-            type(s) is not int or not 30 <= s <= 5500 for s in scales):
+    scales = data.get("scales")
+    default_scale = data.get("default_scale")
+    if (not isinstance(scales, list) or not scales or
+            any(type(s) is not int or not 30 <= s <= 5500 for s in scales) or
+            any(a >= b for a, b in zip(scales, scales[1:]))):
         raise ValueError("Invalid regions or scale choices")
+    if type(default_scale) is not int or default_scale not in scales:
+        raise ValueError("Invalid default scale")
     return data
 
 
 def emit(data, windows):
     # IDs are checked above. Only include game data in the Lua module.
-    lines = ["return {", "  scales = {" + ", ".join(map(str, data["scales"])) + "},",
+    lines = ["return {", f"  default_scale = {data['default_scale']},",
+             "  scales = {" + ", ".join(map(str, data["scales"])) + "},",
              "  regions = {"]
     for region in data["regions"]:
         lines.append('    {id = "%s", sites = {' % region["id"])
