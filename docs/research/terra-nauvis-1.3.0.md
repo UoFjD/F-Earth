@@ -1,20 +1,20 @@
 # Terra Nauvis 1.3.0 源码核查
 
-参考 [上游 v1.3.0](https://github.com/jakemismas/factorio-terra-nauvis/tree/v1.3.0)。本文记录前期架构调研。后续 [Atlas 0.3.1](atlas.md) 提取通用几何算法，全球地理输入独立取材。[代码与数据来源](../../data-src/NOTICE-atlas.md)。
+参考 [上游 v1.3.0](https://github.com/jakemismas/factorio-terra-nauvis/tree/v1.3.0)。本文记录前期架构调研。当前 Atlas 发行版的安装和玩法见[中文指南](../../README.zh-CN.md)。后续 [Atlas 0.3.1](atlas.md) 提取通用几何算法，全球地理输入独立取材。[代码与数据来源](../../data-src/NOTICE-atlas.md)。
 
-后续已用两个发行包实测补矿、寻路与巴斯海峡地形。见[上游对照与 M2 方案](m2-comparison/README.md)和[塔斯马尼亚尺度建议](m2-comparison/scale.md)。
+后续已用两个发行包实测补矿、寻路与巴斯海峡地形。见[上游对照与 M2 方案](m2-comparison/README.md)和[塔斯马尼亚比例尺建议](m2-comparison/scale.md)。
 
 ## 海岸模型
 
 [build_geo.py](https://github.com/jakemismas/factorio-terra-nauvis/blob/v1.3.0/tools/build_geo.py) 支持分阶段增长、断点续算、剪枝、局部重拟合、离线指标和重复导出检查。输出复用行列因子，按行组织平衡求和树。粗模型来自同一拟合过程的早期检查点。F-Earth 可以先实现一套可保存中间结果的拟合流程，比较各检查点的误差与引擎成本，再决定粗细模型的项数。
 
-上游 Atlantic v3 文件记录 11,000 项，适用于尺度大于 6 的场景。此前本机创世日志确认的是尺度 6、开启 Exact coastlines。该次 11.086 秒包含引擎启动，不能用于推断 v3 在游玩中的区块吞吐。上游打包脚本采用 ZIP 存储模式，比较包体时需统一压缩方式。
+上游 Atlantic v3 文件记录 11,000 项，适用于比例尺大于 6 的场景。此前本机创世日志确认的是比例尺 6、开启 Exact coastlines。该次 11.086 秒包含引擎启动，不能用于推断 v3 在游玩中的区块生成速率。上游打包脚本采用 ZIP 存储模式，比较包体时需统一压缩方式。
 
 ## 水系与开局
 
-[build_waterways.py](https://github.com/jakemismas/factorio-terra-nauvis/blob/v1.3.0/tools/build_waterways.py) 从底图水域计算路径，分尺度重采样、平滑、简化并检查急弯，必要时加宽转向区域。按宽度与深度等属性分组计算线段距离。这里没有验证 F-Earth 规划的 BVH 性能。建议先用相同河段比较平铺和 BVH，再对尺度上下限及中间值检查航道宽度和转弯空间。
+[build_waterways.py](https://github.com/jakemismas/factorio-terra-nauvis/blob/v1.3.0/tools/build_waterways.py) 从底图水域计算路径，按比例尺重采样、平滑、简化并检查急弯，必要时加宽转向区域。按宽度与深度等属性分组计算线段距离。这里没有验证 F-Earth 规划的 BVH 性能。建议先用相同河段比较平铺和 BVH，再对比例尺上下限及中间值检查航道宽度和转弯空间。
 
-[start_ore.lua](https://github.com/jakemismas/factorio-terra-nauvis/blob/v1.3.0/terra-nauvis/scripts/start_ore.lua) 在初始化时统计出生点所在干地上的矿量并按需补矿。浅水和障碍物会使干地连通性与人物实际通行能力出现差异。F-Earth 优先改进原版起始矿的候选位置，另用寻路和实际开采验证。
+[start_ore.lua](https://github.com/jakemismas/factorio-terra-nauvis/blob/v1.3.0/terra-nauvis/scripts/start_ore.lua) 在初始化时统计出生地点所在干地上的矿量并按需补矿。浅水和障碍物会使干地连通性与人物实际通行能力出现差异。F-Earth 优先改进原版起始矿的候选位置，另用寻路和实际开采验证。
 
 ## 验证顺序
 
