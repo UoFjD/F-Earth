@@ -59,11 +59,17 @@ COAST_REFERENCE_PROFILE = "coast-022"
 COAST_REFERENCE_VERSION = "0.2.2"
 COAST_WARP_NOISE_CALLS = 8
 ATLAS_PROFILE = "atlas"
-ATLAS_VERSION = "0.4.3"
+ATLAS_VERSION = "0.4.6"
 ATLAS_VERTICES_PROFILE = "atlas-vertices"
 ATLAS_VERTICES_VERSION = "0.4.4"
 ATLAS_CELLS_PROFILE = "atlas-cells"
 ATLAS_CELLS_VERSION = "0.4.5"
+ATLAS_PROFILES = (ATLAS_PROFILE, ATLAS_VERTICES_PROFILE, ATLAS_CELLS_PROFILE)
+ATLAS_VERSIONS = {
+    ATLAS_PROFILE: ATLAS_VERSION,
+    ATLAS_VERTICES_PROFILE: ATLAS_VERTICES_VERSION,
+    ATLAS_CELLS_PROFILE: ATLAS_CELLS_VERSION,
+}
 ATLAS_OPTIONAL_DEPENDENCY = "? alien-biomes >= 0.8.1"
 
 
@@ -344,7 +350,7 @@ def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
     profile, base, residual, rank = _validate_profile_options(
         profile, ranking, base_terms, residual_terms)
     if profile in (VECTOR_PROFILE, COAST_PROFILE, COAST_REFERENCE_PROFILE,
-                   ATLAS_PROFILE, ATLAS_VERTICES_PROFILE, ATLAS_CELLS_PROFILE):
+                   *ATLAS_PROFILES):
         if (width != WIDTH or terms != TERMS
                 or iterations != ITERATIONS):
             raise ValueError(
@@ -352,17 +358,10 @@ def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
         if profile == VECTOR_PROFILE:
             return build_vector_package(
                 data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root)
-        if profile == ATLAS_PROFILE:
-            return build_atlas_package(
-                data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root)
-        if profile == ATLAS_VERTICES_PROFILE:
+        if profile in ATLAS_PROFILES:
             return build_atlas_package(
                 data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root,
-                vertices=True)
-        if profile == ATLAS_CELLS_PROFILE:
-            return build_atlas_package(
-                data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root,
-                cells=True)
+                profile=profile)
         return build_coast_package(
             data_dir, out_dir=out_dir, fetch=fetch, repo_root=repo_root,
             reference=profile == COAST_REFERENCE_PROFILE)
@@ -381,8 +380,7 @@ def build_package(data_dir, out_dir="dist", fetch=False, width=WIDTH,
 
 def _validate_profile_options(profile, ranking, base_terms, residual_terms):
     if profile in ("m1", VECTOR_PROFILE, COAST_PROFILE,
-                   COAST_REFERENCE_PROFILE, ATLAS_PROFILE,
-                   ATLAS_VERTICES_PROFILE, ATLAS_CELLS_PROFILE):
+                   COAST_REFERENCE_PROFILE, *ATLAS_PROFILES):
         overrides = [name for name, value in (
             ("--ranking", ranking), ("--base-terms", base_terms),
             ("--residual-terms", residual_terms)) if value is not None]
@@ -668,12 +666,22 @@ def _atlas_layers(data_dir, model, land, *, fetch=False):
 
 
 def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root=None,
-                        *, vertices=False, cell_program=None):
+                        *, profile=ATLAS_PROFILE):
     """Count the full geographic budget before staging a new-world Atlas ZIP."""
-    if vertices and cell_program is not None:
-        raise ValueError("cannot combine vertices and cells winding")
+    if profile not in ATLAS_PROFILES:
+        raise ValueError(f"Unknown Atlas profile: {profile}")
     import atlas_water
 
+    vertices = profile == ATLAS_VERTICES_PROFILE
+    cell_program = None
+    if not vertices:
+        references = model.get("coast_references")
+        if (not isinstance(references, (tuple, list)) or len(references) != 2
+                or references[1] is None):
+            raise ValueError("Atlas requires final coast_references geometry")
+        import cell_winding
+        cell_program = cell_winding.compile_cells(
+            references[1], inline=(profile == ATLAS_CELLS_PROFILE))
     terms, coarse_count, _ = _validate_vector_model(
         model, warp_noise_calls=COAST_WARP_NOISE_CALLS)
     if set(layers) != {"climate", "relief", "ores", "volcanoes"}:
@@ -712,19 +720,14 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
         total += index_calls
     if total >= 20000:
         raise ValueError("Atlas combined terms must be below 20000")
-    if vertices:
-        profile, version = ATLAS_VERTICES_PROFILE, ATLAS_VERTICES_VERSION
-    elif cell_program is not None:
-        profile, version = ATLAS_CELLS_PROFILE, ATLAS_CELLS_VERSION
-    else:
-        profile, version = ATLAS_PROFILE, ATLAS_VERSION
     staging_atlas = {"generated": generated, "catalog": catalog,
                      "vertices": vertices}
     if cell_program is not None:
         staging_atlas["cell_program"] = cell_program
     report = _package_vector_model(
-        model, out_dir, repo_root, profile=profile, version=version,
-        bent=True, warp_noise_calls=COAST_WARP_NOISE_CALLS, optimized=True,
+        model, out_dir, repo_root, profile=profile,
+        version=ATLAS_VERSIONS[profile], bent=True,
+        warp_noise_calls=COAST_WARP_NOISE_CALLS, optimized=True,
         atlas=staging_atlas)
     report.update(atlas=details, atlas_terms=atlas_terms, hook_noise_calls=hook_calls,
                   start_sites=sites, land_windows=len(windows), combined_terms=total)
@@ -734,28 +737,22 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
     return report
 
 
-def build_atlas_package(data_dir, out_dir="dist", fetch=False, repo_root=None,
-                        *, vertices=False, cells=False):
-    if vertices and cells:
-        raise ValueError("cannot combine vertices and cells winding")
+def build_atlas_package(data_dir, out_dir="dist", fetch=False, repo_root=None, *,
+                        profile=ATLAS_PROFILE):
+    if profile not in ATLAS_PROFILES:
+        raise ValueError(f"Unknown Atlas profile: {profile}")
     model = vector_model.build_playable_model(
         data_dir, fetch=fetch, refine_triangles=True, include_geometries=True)
-    coasts = model.pop("coast_references")
-    cell_program = None
-    if cells:
-        import cell_winding
-        cell_program = cell_winding.compile_cells(coasts[1], inline=True)
+    coasts = model.get("coast_references")
+    if (not isinstance(coasts, (tuple, list)) or len(coasts) != 2
+            or coasts[1] is None):
+        raise ValueError("Atlas requires coast_references geometry")
     rivers, stats = build_waterways.build_network(data_dir, coasts, fetch=fetch)
     canals = atlas_canals.load_canals(data_dir, model["vector_edges"], fetch=fetch)
     layers = _atlas_layers(data_dir, model, coasts[1], fetch=fetch)
-    kwargs = {}
-    if vertices:
-        kwargs["vertices"] = True
-    if cell_program is not None:
-        kwargs["cell_program"] = cell_program
     report = package_atlas_model(
         model, rivers, canals, layers, out_dir=out_dir, repo_root=repo_root,
-        **kwargs)
+        profile=profile)
     report["atlas"]["water"].update(stats)
     return report
 
@@ -840,17 +837,10 @@ def main(argv=None):
             report = build_coast_package(
                 args.data, out_dir=args.out_dir, fetch=args.fetch,
                 reference=profile == COAST_REFERENCE_PROFILE)
-        elif profile == ATLAS_PROFILE:
-            report = build_atlas_package(
-                args.data, out_dir=args.out_dir, fetch=args.fetch)
-        elif profile == ATLAS_VERTICES_PROFILE:
+        elif profile in ATLAS_PROFILES:
             report = build_atlas_package(
                 args.data, out_dir=args.out_dir, fetch=args.fetch,
-                vertices=True)
-        elif profile == ATLAS_CELLS_PROFILE:
-            report = build_atlas_package(
-                args.data, out_dir=args.out_dir, fetch=args.fetch,
-                cells=True)
+                profile=profile)
         else:
             report = build_m2_package(
                 args.data, out_dir=args.out_dir, fetch=args.fetch,

@@ -13,11 +13,12 @@ from unittest import mock
 from zipfile import ZipFile
 
 import numpy as np
+import shapely as sh
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "tools"))
 import atlas_water  # noqa: E402
-from cell_winding import CellProgram
+import cell_winding  # noqa: E402
 import emit_earth  # noqa: E402
 import package_mod  # noqa: E402
 
@@ -70,6 +71,7 @@ def synthetic_model():
     ys, xs = np.mgrid[0:16, 0:32]
     field = (np.sin(xs / 32.0 * 2.0 * np.pi)
              + np.cos(ys / 16.0 * np.pi) - 0.2).astype(np.float32)
+    geometry = sh.box(-1.0, -1.0, 1.0, 1.0)
     return {
         "width": 32,
         "height": 16,
@@ -79,6 +81,7 @@ def synthetic_model():
         "digest": hashlib.sha256(b"atlas-synthetic-digest").hexdigest(),
         "sign_error": 0.125,
         "field": field,
+        "coast_references": (geometry, geometry),
         "detail": {
             "removed_islands": 1,
             "added_lakes": 2,
@@ -122,9 +125,11 @@ class AtlasProfileTests(unittest.TestCase):
 
             before = snapshot()
             out_dir = Path(work) / "dist"
+            geometry = model["coast_references"][1]
+            program = cell_winding.compile_cells(geometry)
             with mock.patch.object(package_mod, "render_thumbnail", return_value=b"THUMB"):
                 report = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
-                path = out_dir / "f-earth_0.4.3.zip"
+                path = out_dir / "f-earth_0.4.6.zip"
                 content = path.read_bytes()
                 again = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
             self.assertEqual(report, again)
@@ -133,7 +138,12 @@ class AtlasProfileTests(unittest.TestCase):
             np.testing.assert_array_equal(model.pop("field"), original.pop("field"))
             self.assertEqual(model, original)
             self.assertEqual(report["profile"], "atlas")
-            self.assertEqual(report["version"], "0.4.3")
+            self.assertEqual(report["version"], "0.4.6")
+            self.assertEqual(report["warp"], "atlas:0.4.6")
+            self.assertEqual(report["cells"], program.stats)
+            self.assertEqual(report["index_noise_calls"], 2)
+            self.assertEqual(sorted(program.columns),
+                             ["fe_cell_column_0", "fe_cell_column_1"])
             self.assertEqual(report["sha256"], hashlib.sha256(content).hexdigest())
             self.assertEqual(report["digest"], model["digest"])
             self.assertAlmostEqual(report["agreement"], .875)
@@ -142,7 +152,8 @@ class AtlasProfileTests(unittest.TestCase):
             self.assertEqual(report["atlas_terms"], 5 + 4 + 3)
             self.assertEqual(report["start_sites"], 107)
             self.assertGreater(report["land_windows"], 0)
-            self.assertEqual(report["combined_terms"], 2 + 2 + 8 + 12 + 107 + report["land_windows"])
+            self.assertEqual(report["combined_terms"],
+                             2 + 2 + 8 + 12 + 107 + report["land_windows"] + 2)
             json.dumps(report)
             with ZipFile(path) as archive:
                 def read(name):
@@ -151,7 +162,7 @@ class AtlasProfileTests(unittest.TestCase):
                 self.assertEqual(names, sorted(names))
                 self.assertTrue(all(k.startswith(path.stem + "/") for k in names))
                 meta = json.loads(read("info.json"))
-                self.assertEqual(meta["version"], "0.4.3")
+                self.assertEqual(meta["version"], "0.4.6")
                 self.assertEqual(meta["dependencies"], [
                     "base >= 2.1.24", "? alien-biomes >= 0.8.1"])
                 self.assertEqual(read("prototypes/biomes.lua"), (root / "atlas/biomes.lua").read_text())
@@ -160,9 +171,13 @@ class AtlasProfileTests(unittest.TestCase):
                 self.assertEqual(read("NOTICE.md"), "FIXTURE ATLAS NOTICE\n")
                 self.assertEqual(read("LICENSE"), "FIXTURE LICENSE\n")
                 self.assertEqual(read("thumbnail.png"), "THUMB")
-                self.assertEqual(read("prototypes/generated/earth.lua"), emit_earth.emit_vector_lua(
+                earth = read("prototypes/generated/earth.lua")
+                self.assertEqual(earth, emit_earth.emit_vector_lua(
                     model["width"], model["height"], model["count"], model["digest"],
-                    model["coarse_terms"], model["vector_edges"], bent=True, optimized=True, rebase=True))
+                    model["coarse_terms"], model["vector_edges"], bent=True,
+                    optimized=True, rebase=True, cell_program=program))
+                for column in program.columns:
+                    self.assertIn(f'name = "{column}"', earth)
                 expected = {key: value[0] for key, value in layers.items()}
                 expected["water"] = atlas_water.emit_waterways(rivers, canals)
                 for name, text in expected.items():
@@ -194,9 +209,9 @@ class AtlasProfileTests(unittest.TestCase):
                 package_mod.package_atlas_model(
                     model, rivers, canals, layers, out_dir, root)
             self.assertEqual(info_path.read_bytes(), before)
-            with ZipFile(out_dir / "f-earth_0.4.3.zip") as archive:
-                meta = json.loads(archive.read("f-earth_0.4.3/info.json"))
-            self.assertEqual(meta["version"], "0.4.3")
+            with ZipFile(out_dir / "f-earth_0.4.6.zip") as archive:
+                meta = json.loads(archive.read("f-earth_0.4.6/info.json"))
+            self.assertEqual(meta["version"], "0.4.6")
             self.assertEqual(meta["dependencies"], [
                 "base >= 2.1.24", "existing-mod >= 1.2.3",
                 "? alien-biomes >= 0.8.1"])
@@ -205,26 +220,45 @@ class AtlasProfileTests(unittest.TestCase):
         with mock.patch.object(package_mod,"build_atlas_package",return_value={}) as build:
             with contextlib.redirect_stdout(io.StringIO()):
                 package_mod.main(["--data", "cache"])
-            build.assert_called_once_with(Path("cache"), out_dir=Path("dist"), fetch=False)
+            build.assert_called_once_with(
+                Path("cache"), out_dir=Path("dist"), fetch=False, profile="atlas")
             package_mod.build_package(Path("cache"))
             self.assertEqual(build.call_count, 2)
 
     def test_build_atlas_package_calls_expected_inputs(self):
         model = synthetic_model()
         rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
+        expected_model = dict(model, coast_references=("original", "playable"))
         with (mock.patch.object(package_mod.vector_model, "build_playable_model",
-                                side_effect=lambda *a, **k: dict(model, coast_references=("original", "playable"))) as build,
+                                side_effect=lambda *a, **k: expected_model) as build,
               mock.patch.object(package_mod.build_waterways, "build_network", return_value=(rivers, {})) as river_reader,
               mock.patch.object(package_mod.atlas_canals, "load_canals", return_value=canals) as canal_reader,
               mock.patch.object(package_mod, "_atlas_layers", return_value=layers) as rest,
               mock.patch.object(package_mod, "package_atlas_model") as package):
-            for fetch in (False, True):
-                package_mod.build_atlas_package("data", "out", fetch, repo_root="repo")
-                build.assert_called_with("data", fetch=fetch, refine_triangles=True, include_geometries=True)
-                river_reader.assert_called_with("data", ("original", "playable"), fetch=fetch)
-                canal_reader.assert_called_with("data", model["vector_edges"], fetch=fetch)
-                rest.assert_called_with("data", model, "playable", fetch=fetch)
-                package.assert_called_with(model, rivers, canals, layers, out_dir="out", repo_root="repo")
+            for profile in package_mod.ATLAS_PROFILES:
+                for fetch in (False, True):
+                    package_mod.build_atlas_package(
+                        "data", "out", fetch, repo_root="repo", profile=profile)
+                    build.assert_called_with(
+                        "data", fetch=fetch, refine_triangles=True,
+                        include_geometries=True)
+                    river_reader.assert_called_with(
+                        "data", ("original", "playable"), fetch=fetch)
+                    canal_reader.assert_called_with(
+                        "data", model["vector_edges"], fetch=fetch)
+                    rest.assert_called_with(
+                        "data", expected_model, "playable", fetch=fetch)
+                    package.assert_called_with(
+                        expected_model, rivers, canals, layers,
+                        out_dir="out", repo_root="repo", profile=profile)
+            with self.assertRaisesRegex(ValueError, "Unknown Atlas profile"):
+                package_mod.build_atlas_package("data", "out", profile="bogus")
+        without = dict(model)
+        without.pop("coast_references")
+        with mock.patch.object(package_mod.vector_model, "build_playable_model",
+                               return_value=without):
+            with self.assertRaisesRegex(ValueError, "coast_references"):
+                package_mod.build_atlas_package("data", "out")
 
     def test_cli_profile_separation_and_validation(self):
         report = {"profile": "atlas", "sentinel": True}
@@ -252,7 +286,7 @@ class AtlasProfileTests(unittest.TestCase):
                     ])
                 self.assertEqual(status, 0)
                 atlas.assert_called_once_with(
-                    data_dir, out_dir=out_dir, fetch=True)
+                    data_dir, out_dir=out_dir, fetch=True, profile="atlas")
                 self.assertEqual(json.loads(stdout.getvalue()), report)
                 for extra in (
                         ["--ranking", "exact"],
@@ -287,7 +321,8 @@ class AtlasProfileTests(unittest.TestCase):
                     profile="atlas", repo_root=root)
                 self.assertIs(result, report)
                 atlas.assert_called_once_with(
-                    data_dir, out_dir=out_dir, fetch=True, repo_root=root)
+                    data_dir, out_dir=out_dir, fetch=True, repo_root=root,
+                    profile="atlas")
                 for kwargs in (
                         {"width": 2048}, {"terms": 11000},
                         {"iterations": 10}):
@@ -301,20 +336,21 @@ class AtlasProfileTests(unittest.TestCase):
                     package_mod.main(["--help"])
             self.assertEqual(caught.exception.code, 0)
             text = help_output.getvalue()
-            for needle in ("atlas", "0.4.3", "atlas-vertices", "0.4.4",
+            for needle in ("atlas", "0.4.6", "atlas-vertices", "0.4.4",
                            "atlas-cells", "0.4.5", "rivers", "canals", "fords"):
                 self.assertIn(needle, text)
+            self.assertNotIn("0.4.3", text)
 
     def test_atlas_research_profiles_cli_routing_and_m2_rejection(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             data_dir = root / "data"
             data_dir.mkdir()
-            for profile, flag in (("atlas-vertices", "vertices"),
-                                  ("atlas-cells", "cells")):
+            for profile in (package_mod.ATLAS_VERTICES_PROFILE,
+                            package_mod.ATLAS_CELLS_PROFILE):
                 report = {"profile": profile, "sentinel": True}
                 out_dir = root / ("dist-" + profile)
-                expected = {flag: True}
+                expected = {"profile": profile}
                 with mock.patch.object(
                         package_mod, "build_atlas_package",
                         return_value=report) as atlas, \
@@ -375,12 +411,13 @@ class AtlasProfileTests(unittest.TestCase):
                                       return_value=b"THUMB"):
                 report = package_mod.package_atlas_model(
                     model, rivers, canals, layers, out_dir, root,
-                    vertices=True)
+                    profile=package_mod.ATLAS_VERTICES_PROFILE)
             path = out_dir / "f-earth_0.4.4.zip"
             self.assertTrue(path.is_file())
             self.assertEqual(report["profile"], "atlas-vertices")
             self.assertEqual(report["version"], "0.4.4")
             self.assertEqual(report["warp"], "atlas-vertices:0.4.4")
+            self.assertNotIn("cells", report)
             stub.winding_expression.assert_called_once_with(
                 model["vector_edges"])
             with ZipFile(path) as archive:
@@ -410,9 +447,8 @@ class AtlasProfileTests(unittest.TestCase):
     def test_atlas_cells_profile_archive_and_winding(self):
         model = synthetic_model()
         rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
-        program = CellProgram(
-            {"cell_a": "cell_expr", "word0": "floor(spot_noise{x=1})", "u": "BAD"},
-            "CELL_WINDING", {"cells": 2})
+        geometry = model["coast_references"][1]
+        program = cell_winding.compile_cells(geometry, inline=True)
         with tempfile.TemporaryDirectory() as work:
             root = make_fake_repo(Path(work) / "repo")
             out_dir = Path(work) / "dist"
@@ -420,30 +456,27 @@ class AtlasProfileTests(unittest.TestCase):
                                    return_value=b"THUMB"):
                 report = package_mod.package_atlas_model(
                     model, rivers, canals, layers, out_dir, root,
-                    cell_program=program)
+                    profile=package_mod.ATLAS_CELLS_PROFILE)
             path = out_dir / "f-earth_0.4.5.zip"
             self.assertTrue(path.is_file())
             self.assertEqual(report["profile"], "atlas-cells")
             self.assertEqual(report["version"], "0.4.5")
             self.assertEqual(report["warp"], "atlas-cells:0.4.5")
-            self.assertEqual(report["cells"], {"cells": 2})
-            self.assertEqual(report["index_noise_calls"], 1)
+            self.assertEqual(report["cells"], program.stats)
+            self.assertEqual(report["index_noise_calls"], 2)
             self.assertEqual(report["atlas_terms"], 5 + 4 + 3)
             self.assertEqual(report["combined_terms"],
-                             2 + 2 + 8 + 12 + 107 + report["land_windows"] + 1)
+                             2 + 2 + 8 + 12 + 107 + report["land_windows"] + 2)
             with ZipFile(path) as archive:
                 meta = json.loads(archive.read("f-earth_0.4.5/info.json"))
                 self.assertEqual(meta["version"], "0.4.5")
                 earth = archive.read(
                     "f-earth_0.4.5/prototypes/generated/earth.lua").decode()
-                self.assertIn('vector_winding = "CELL_WINDING",', earth)
-                self.assertIn('cell_a = "cell_expr",', earth)
-                self.assertIn('u = "fe_bend_fe_lon",', earth)
-                self.assertNotIn('u = "BAD"', earth)
-        with self.assertRaisesRegex(ValueError, "combine"):
-            package_mod.package_atlas_model(
-                model, rivers, canals, layers, out_dir=Path("unused"),
-                vertices=True, cell_program=program)
+                self.assertEqual(earth, emit_earth.emit_vector_lua(
+                    model["width"], model["height"], model["count"], model["digest"],
+                    model["coarse_terms"], model["vector_edges"], bent=True,
+                    optimized=True, rebase=True, cell_program=program))
+                self.assertNotIn('name = "fe_cell_column_', earth)
         with self.assertRaisesRegex(ValueError, "combine"):
             emit_earth.emit_vector_lua(
                 model["width"], model["height"], model["count"], model["digest"],
@@ -456,36 +489,50 @@ class AtlasProfileTests(unittest.TestCase):
                 model["coarse_terms"], model["vector_edges"],
                 bent=True, optimized=True, rebase=False, cell_program=program)
 
-    def test_build_atlas_package_compiles_cells_lazily(self):
+    def test_atlas_profile_validation_and_lazy_cell_compilation(self):
         model = synthetic_model()
         rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
-        program = CellProgram({"cell": "x"}, "CELLS", {"n": 1})
+        geometry = model["coast_references"][1]
+        program = cell_winding.compile_cells(geometry)
         stub = types.ModuleType("cell_winding")
         stub.compile_cells = mock.Mock(return_value=program)
-        report = {"atlas": {"water": {}}}
-        with mock.patch.dict(sys.modules, {"cell_winding": stub}), \
-                mock.patch.object(
-                    package_mod.vector_model, "build_playable_model",
-                    side_effect=lambda *a, **k: dict(
-                        model, coast_references=("raw", "final"))), \
-                mock.patch.object(package_mod.build_waterways, "build_network",
-                                  return_value=(rivers, {})), \
-                mock.patch.object(package_mod.atlas_canals, "load_canals",
-                                  return_value=canals), \
-                mock.patch.object(package_mod, "_atlas_layers",
-                                  return_value=layers), \
-                mock.patch.object(package_mod, "package_atlas_model",
-                                  return_value=report) as package:
-            result = package_mod.build_atlas_package(
-                "data", "out", repo_root="repo", cells=True)
-        self.assertIs(result, report)
-        stub.compile_cells.assert_called_once_with("final", inline=True)
-        package.assert_called_once_with(
-            model, rivers, canals, layers, out_dir="out", repo_root="repo",
-            cell_program=program)
-        with self.assertRaisesRegex(ValueError, "combine"):
-            package_mod.build_atlas_package(
-                "data", "out", vertices=True, cells=True)
+        with tempfile.TemporaryDirectory() as work:
+            root = make_fake_repo(Path(work) / "repo")
+            with mock.patch.dict(sys.modules, {"cell_winding": stub}), \
+                    mock.patch.object(package_mod, "_package_vector_model",
+                                      side_effect=lambda *a, **k: {"atlas": {"water": {}}}):
+                report = package_mod.package_atlas_model(
+                    model, rivers, canals, layers, out_dir=Path("out"),
+                    repo_root=root, profile=package_mod.ATLAS_CELLS_PROFILE)
+            self.assertEqual(report["cells"], program.stats)
+            stub.compile_cells.assert_called_once_with(geometry, inline=True)
+            stub.compile_cells.reset_mock()
+            with mock.patch.dict(sys.modules, {"cell_winding": stub}), \
+                    mock.patch.object(package_mod, "_package_vector_model",
+                                      return_value={"atlas": {"water": {}}}):
+                package_mod.package_atlas_model(
+                    model, rivers, canals, layers, out_dir=Path("out"),
+                    repo_root=root)
+            stub.compile_cells.assert_called_once_with(geometry, inline=False)
+            stub.compile_cells.reset_mock()
+            with mock.patch.dict(sys.modules, {"cell_winding": stub}), \
+                    mock.patch.object(package_mod, "_package_vector_model",
+                                      return_value={"atlas": {"water": {}}}):
+                report = package_mod.package_atlas_model(
+                    model, rivers, canals, layers, out_dir=Path("out"),
+                    repo_root=root, profile=package_mod.ATLAS_VERTICES_PROFILE)
+            self.assertNotIn("cells", report)
+            stub.compile_cells.assert_not_called()
+            missing = dict(model)
+            missing.pop("coast_references")
+            with self.assertRaisesRegex(ValueError, "coast_references"):
+                package_mod.package_atlas_model(
+                    missing, rivers, canals, layers, out_dir=Path("out"),
+                    repo_root=root)
+            with self.assertRaisesRegex(ValueError, "Unknown Atlas profile"):
+                package_mod.package_atlas_model(
+                    model, rivers, canals, layers, out_dir=Path("out"),
+                    repo_root=root, profile="atlas-nope")
 
     def test_atlas_budget_and_nonempty_layers_before_staging(self):
         model = synthetic_model()
@@ -495,33 +542,46 @@ class AtlasProfileTests(unittest.TestCase):
             root = make_fake_repo(Path(work) / "repo")
             out_dir = Path(work) / "dist"
             report = {"profile": "atlas", "sentinel": True}
+            vertices_report = {"profile": "atlas-vertices", "sentinel": True}
             with mock.patch.object(
                     package_mod, "_stage_and_write_archive") as stage, \
                     mock.patch.object(
                         package_mod, "_package_vector_model",
-                        return_value=report) as shared:
+                        side_effect=[report, vertices_report]) as shared:
                 under = dict(model)
                 import atlas_starts
                 slots = len(atlas_starts.land_windows(model["field"], rivers + canals))
-                room = 19977 - 107 - slots
+                calls = sum(expr.count("spot_noise{")
+                            for expr in cell_winding.compile_cells(
+                                model["coast_references"][1]).fields.values())
+                self.assertEqual(calls, 2)
+                room = 19999 - (2 + 8 + 12 + 107 + calls) - slots
                 under["vector_edges"] = [(0.0, 0.0, 0.0, 1.0)] * room
                 under["count"] = room
                 result = package_mod.package_atlas_model(
                     under, rivers, canals, synthetic_layers(), out_dir=out_dir, repo_root=root)
                 self.assertIs(result, report)
                 self.assertEqual(result["combined_terms"], 19999)
-                with self.assertRaisesRegex(ValueError, "below 20000"):
-                    package_mod.package_atlas_model(
-                        under, rivers, canals, synthetic_layers(), out_dir=out_dir, repo_root=root,
-                        cell_program=CellProgram({"word0": "spot_noise{x=1}"}, "word0", {}))
-                shared.assert_called_once()
+                self.assertEqual(result["index_noise_calls"], calls)
+                self.assertEqual(shared.call_count, 1)
                 over = dict(model)
                 over["vector_edges"] = [(0.0, 0.0, 0.0, 1.0)] * (room + 1)
                 over["count"] = room + 1
-                with self.assertRaises(ValueError):
+                with self.assertRaisesRegex(ValueError, "below 20000"):
                     package_mod.package_atlas_model(
                         over, rivers, canals, synthetic_layers(), out_dir=out_dir,
                         repo_root=root)
+                # Without cell lookups the same edge budget would still fit.
+                without_calls = dict(model)
+                without_calls["vector_edges"] = [(0.0, 0.0, 0.0, 1.0)] * (room + calls)
+                without_calls["count"] = room + calls
+                vertices = package_mod.package_atlas_model(
+                    without_calls, rivers, canals, synthetic_layers(),
+                    out_dir=out_dir, repo_root=root,
+                    profile=package_mod.ATLAS_VERTICES_PROFILE)
+                self.assertEqual(vertices["combined_terms"], 19999)
+                self.assertNotIn("cells", vertices)
+                self.assertEqual(shared.call_count, 2)
                 for layers in ({}, {k: v for k, v in synthetic_layers().items() if k != "volcanoes"},
                                {**synthetic_layers(), "ores": ("", {"terms": 2})}):
                     with self.assertRaises(ValueError):
@@ -540,7 +600,7 @@ class AtlasProfileTests(unittest.TestCase):
                         package_mod.package_atlas_model(
                             model, bad_rivers, bad_canals, synthetic_layers(),
                             out_dir=out_dir, repo_root=root)
-                shared.assert_called_once()
+                self.assertEqual(shared.call_count, 2)
                 stage.assert_not_called()
             self.assertFalse(out_dir.exists())
 
