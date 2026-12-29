@@ -61,7 +61,7 @@
 
 ## 复现
 
-按 [README](../../README.md) 准备数据。将提交 `266f07c` 和当前源码的构建结果分别放在 `dist/before` 和 `dist/atlas`。两个 ZIP 文件名相同。`AB_DIR` 包含已安装的两个 AB 发行包。基准使用仓库根目录下的 `factorio/` 和 GNU time，需单独串行运行。
+按 [README](../../README.md) 准备数据。将提交 `266f07c` 和 `e476df2` 的构建结果分别放在 `dist/before` 和 `dist/atlas`。两个 ZIP 文件名相同。`AB_DIR` 包含已安装的两个 AB 发行包。基准使用仓库根目录下的 `factorio/` 和 GNU time，需单独串行运行。
 
 ```sh
 A=dist/before/f-earth_0.4.3.zip

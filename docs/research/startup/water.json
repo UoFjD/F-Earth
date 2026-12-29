@@ -1,0 +1,195 @@
+{
+  "sha256": "8e18dd9fd36f1eda7f4db6f01647662cb9b764eda60af1ddd41670685799cb9b",
+  "canals": [
+    {
+      "site": "suez",
+      "scale": 30,
+      "seed": 42,
+      "open_water": true,
+      "square_clearance": 2,
+      "restored_land": true,
+      "opened": 120,
+      "shore_corrections": 0
+    },
+    {
+      "site": "panama",
+      "scale": 30,
+      "seed": 42,
+      "open_water": true,
+      "square_clearance": 2,
+      "restored_land": true,
+      "opened": 42,
+      "shore_corrections": 4
+    },
+    {
+      "site": "kiel",
+      "scale": 30,
+      "seed": 42,
+      "open_water": true,
+      "square_clearance": 2,
+      "restored_land": true,
+      "opened": 118,
+      "shore_corrections": 10
+    },
+    {
+      "site": "corinth",
+      "scale": 30,
+      "seed": 42,
+      "open_water": true,
+      "square_clearance": 2,
+      "restored_land": true,
+      "opened": 12,
+      "shore_corrections": 13
+    },
+    {
+      "site": "suez",
+      "scale": 270,
+      "seed": 42,
+      "open_water": true,
+      "square_clearance": 5,
+      "restored_land": true,
+      "opened": 3059,
+      "shore_corrections": 0
+    },
+    {
+      "site": "panama",
+      "scale": 270,
+      "seed": 42,
+      "open_water": true,
+      "square_clearance": 5,
+      "restored_land": true,
+      "opened": 977,
+      "shore_corrections": 67
+    },
+    {
+      "site": "kiel",
+      "scale": 270,
+      "seed": 42,
+      "open_water": true,
+      "square_clearance": 5,
+      "restored_land": true,
+      "opened": 2614,
+      "shore_corrections": 7
+    },
+    {
+      "site": "corinth",
+      "scale": 270,
+      "seed": 42,
+      "open_water": true,
+      "square_clearance": 5,
+      "restored_land": true,
+      "opened": 329,
+      "shore_corrections": 3
+    },
+    {
+      "site": "suez",
+      "scale": 450,
+      "seed": 42,
+      "open_water": true,
+      "square_clearance": 8,
+      "restored_land": true,
+      "opened": 7513,
+      "shore_corrections": 23
+    },
+    {
+      "site": "panama",
+      "scale": 450,
+      "seed": 42,
+      "open_water": true,
+      "square_clearance": 8,
+      "restored_land": true,
+      "opened": 2389,
+      "shore_corrections": 14
+    },
+    {
+      "site": "kiel",
+      "scale": 450,
+      "seed": 42,
+      "open_water": true,
+      "square_clearance": 8,
+      "restored_land": true,
+      "opened": 6369,
+      "shore_corrections": 4
+    },
+    {
+      "site": "corinth",
+      "scale": 450,
+      "seed": 42,
+      "open_water": true,
+      "square_clearance": 8,
+      "restored_land": true,
+      "opened": 820,
+      "shore_corrections": 16
+    }
+  ],
+  "rivers": [
+    {
+      "site": "nile",
+      "seed": 42,
+      "scale": 450,
+      "pump_placeable": true,
+      "expansion": "2.1.25",
+      "base": "2.1.25",
+      "version": "0.4.6",
+      "alien-biomes": "0.8.1",
+      "alien-biomes-graphics": "0.8.0",
+      "crossings": 3,
+      "foot": 3,
+      "car": 3,
+      "shallow_tiles": 192,
+      "shallow_when_disabled": 0,
+      "exposed_without_rivers": 6975
+    },
+    {
+      "site": "amazon",
+      "seed": 42,
+      "scale": 450,
+      "pump_placeable": true,
+      "expansion": "2.1.25",
+      "base": "2.1.25",
+      "version": "0.4.6",
+      "alien-biomes": "0.8.1",
+      "alien-biomes-graphics": "0.8.0",
+      "crossings": 3,
+      "foot": 3,
+      "car": 3,
+      "shallow_tiles": 269,
+      "shallow_when_disabled": 0,
+      "exposed_without_rivers": 10481
+    },
+    {
+      "site": "murray",
+      "seed": 42,
+      "scale": 450,
+      "pump_placeable": true,
+      "expansion": "2.1.25",
+      "base": "2.1.25",
+      "version": "0.4.6",
+      "alien-biomes": "0.8.1",
+      "alien-biomes-graphics": "0.8.0",
+      "crossings": 3,
+      "foot": 3,
+      "car": 3,
+      "shallow_tiles": 141,
+      "shallow_when_disabled": 0,
+      "exposed_without_rivers": 5785
+    },
+    {
+      "site": "yangtze",
+      "seed": 42,
+      "scale": 450,
+      "pump_placeable": true,
+      "expansion": "2.1.25",
+      "base": "2.1.25",
+      "version": "0.4.6",
+      "alien-biomes": "0.8.1",
+      "alien-biomes-graphics": "0.8.0",
+      "crossings": 4,
+      "foot": 4,
+      "car": 4,
+      "shallow_tiles": 357,
+      "shallow_when_disabled": 0,
+      "exposed_without_rivers": 12432
+    }
+  ]
+}

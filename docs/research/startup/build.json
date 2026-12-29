@@ -1,0 +1,224 @@
+{
+  "agreement": 0.9949954748153687,
+  "agreement_note": "Agreement is 4096-vs-50m (4096x2048 simplified vs original Natural Earth 1:50m raster), not the independent high-res score.",
+  "atlas": {
+    "climate": {
+      "moisture": {
+        "height": 25,
+        "terms": 822,
+        "width": 48
+      },
+      "sha256": "3b5cdb2ffde41db4f3c39893980fea28ffb4749333ffc07fb75167fcbcbcf962",
+      "temperature": {
+        "height": 19,
+        "terms": 626,
+        "width": 36
+      },
+      "terms": 1448
+    },
+    "ores": {
+      "sha256": "5b3faa9202634c050270361d793e8b7d0914d88108ccc81a8a8edd175e4aae59",
+      "sites": {
+        "coal": {
+          "centres": 125,
+          "north": 101,
+          "source_sites": 3660,
+          "south": 24
+        },
+        "copper": {
+          "centres": 135,
+          "north": 100,
+          "source_sites": 2327,
+          "south": 35
+        },
+        "iron": {
+          "centres": 125,
+          "north": 101,
+          "source_sites": 610,
+          "south": 24
+        },
+        "oil": {
+          "centres": 135,
+          "north": 112,
+          "source_sites": 3874,
+          "south": 23
+        },
+        "uranium": {
+          "centres": 80,
+          "north": 58,
+          "source_sites": 157,
+          "south": 22
+        }
+      },
+      "terms": 600
+    },
+    "relief": {
+      "hemispheres": {
+        "north": 456,
+        "south": 164
+      },
+      "segments": 620,
+      "sha256": "ddedb488bfee90e9941758fbf7d9a64cb7a2d14259bd96d7790465cf465da3ac",
+      "snow_segments": 457,
+      "strong": 207,
+      "terms": 622,
+      "weak": 413
+    },
+    "volcanoes": {
+      "centres": 80,
+      "gvp_ids": [
+        211060,
+        223020,
+        261230,
+        263300,
+        300260,
+        341090,
+        342030,
+        351020,
+        352010,
+        354006,
+        355100,
+        357070,
+        222120,
+        261140,
+        234010,
+        345040,
+        261080,
+        351060,
+        332020,
+        311360,
+        272020,
+        263200,
+        300060,
+        357120,
+        341040,
+        285050,
+        255020,
+        312070,
+        264030,
+        343100,
+        264180,
+        283110,
+        282090,
+        311160,
+        257030,
+        290360,
+        268010,
+        353010,
+        352090,
+        313030,
+        266030,
+        273083,
+        241100,
+        373030,
+        221101,
+        321050,
+        357040,
+        224010,
+        233010,
+        358057,
+        263090,
+        344100,
+        261030,
+        261170,
+        355040,
+        358041,
+        358060,
+        300130,
+        252080,
+        312030,
+        311290,
+        263340,
+        261270,
+        354020,
+        283260,
+        351080,
+        304030,
+        345020,
+        357090,
+        251050,
+        352050,
+        264071,
+        358020,
+        357010,
+        312260,
+        300010,
+        264020,
+        355020,
+        290030,
+        342110
+      ],
+      "sha256": "f95d8485e863e19f7d4ca19e610910488cfa3a7f9502ec589992985b9479e193",
+      "source_sites": 1206,
+      "terms": 82
+    },
+    "water": {
+      "canal_segments": 39,
+      "canals": 4,
+      "junctions": {
+        "added": 51,
+        "broken_after": 0,
+        "broken_before": 52,
+        "supported": 218
+      },
+      "outlets": {
+        "added": 74,
+        "routed": 18,
+        "routed_segments": 46,
+        "unresolved": 10
+      },
+      "river_pieces": 454,
+      "river_segments": 1929,
+      "sha256": "531844cf4153e9ace52eb0d025bafd75799b172698657788e8da5590a891ea4d",
+      "source_labels": 145,
+      "terms": 1969
+    }
+  },
+  "atlas_terms": 4724,
+  "cells": {
+    "clipped_edges": 50415,
+    "direct_edges": 820,
+    "indexed_words": 79330,
+    "intervals": 1023,
+    "occupied": 24842,
+    "polygons": 966,
+    "protected_vertices": 290,
+    "rings": 1691,
+    "slots": 17,
+    "symmetric_difference_deg2": 1.6847740674936156,
+    "width_deg": 1
+  },
+  "coarse_terms": 544,
+  "combined_terms": 19999,
+  "detail": {
+    "accepted_pairs": 187,
+    "added_edges": 235,
+    "added_lakes": 328,
+    "eligible_pairs": 266,
+    "refined_triangles": 288,
+    "rejections": {
+      "area": 1,
+      "blocked": 1,
+      "gap": 12,
+      "intersecting": 69,
+      "invalid": 1,
+      "same_low": 113,
+      "too_far": 8,
+      "unmatched": 62
+    },
+    "removed_islands": 524,
+    "triangle_added_edges": 761
+  },
+  "digest": "f7bfff4da8cb0b0d3d4fc387f76d607a37b5a4ccafcb61318d94595de4c57e3a",
+  "hook_noise_calls": 3,
+  "index_noise_calls": 17,
+  "land_windows": 192,
+  "path": "f-earth_0.4.6.zip",
+  "profile": "atlas",
+  "sha256": "8e18dd9fd36f1eda7f4db6f01647662cb9b764eda60af1ddd41670685799cb9b",
+  "start_sites": 107,
+  "terms": 14407,
+  "version": "0.4.6",
+  "warp": "atlas:0.4.6",
+  "warp_noise_calls": 8
+}

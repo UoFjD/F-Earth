@@ -1,0 +1,356 @@
+{
+  "baseline": "0cb6cd822e7744ccebdb54543d13e1a0af9f67c410f73eb2d66212c243cb8cf9",
+  "candidate": "8e18dd9fd36f1eda7f4db6f01647662cb9b764eda60af1ddd41670685799cb9b",
+  "cases": [
+    {
+      "scale": 270,
+      "seed": 42,
+      "ab": false,
+      "windows": {
+        "jp": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 1,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 83812
+          },
+          "after": {
+            "islands": 1,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 83812
+          },
+          "connectivity": [],
+          "before_sha256": "c1ed3211591ffc56fa1a258aabd06722525384ce487e18ab21dff3ad74eb22a1",
+          "after_sha256": "c1ed3211591ffc56fa1a258aabd06722525384ce487e18ab21dff3ad74eb22a1"
+        },
+        "bc": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 81447
+          },
+          "after": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 81447
+          },
+          "connectivity": [],
+          "before_sha256": "09a07180f351126b6f60cc58e91a11f78d599051a3725d4aa0dcc259a4002056",
+          "after_sha256": "09a07180f351126b6f60cc58e91a11f78d599051a3725d4aa0dcc259a4002056"
+        },
+        "it": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 47866
+          },
+          "after": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 47866
+          },
+          "connectivity": [],
+          "before_sha256": "63cfa9630e4c14e0626fc8c2857b7e6f18b210850c01eb5dcad74838a52529af",
+          "after_sha256": "63cfa9630e4c14e0626fc8c2857b7e6f18b210850c01eb5dcad74838a52529af"
+        },
+        "gl": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 76105
+          },
+          "after": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 76105
+          },
+          "connectivity": [],
+          "before_sha256": "0fee2993e0cce1d99ab47d79e23ab70ca2d4af88b08e55306afd5e83b792fe56",
+          "after_sha256": "0fee2993e0cce1d99ab47d79e23ab70ca2d4af88b08e55306afd5e83b792fe56"
+        },
+        "bass": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 31584
+          },
+          "after": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 31584
+          },
+          "connectivity": [],
+          "before_sha256": "510d014bcecf3e4b78f3a9620f7ac472e886a0a86423f05a4a4e46dad22e0bff",
+          "after_sha256": "510d014bcecf3e4b78f3a9620f7ac472e886a0a86423f05a4a4e46dad22e0bff"
+        },
+        "id": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 30207
+          },
+          "after": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 30207
+          },
+          "connectivity": [],
+          "before_sha256": "9724a6a1430697771135aa16e5a7bb9836f7e1d7079112c4e251f26f61725e4d",
+          "after_sha256": "9724a6a1430697771135aa16e5a7bb9836f7e1d7079112c4e251f26f61725e4d"
+        },
+        "cook": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 1,
+            "tiny_islands": 1,
+            "enclosed_water": 1,
+            "buildable_32": 32811
+          },
+          "after": {
+            "islands": 1,
+            "tiny_islands": 1,
+            "enclosed_water": 1,
+            "buildable_32": 32811
+          },
+          "connectivity": [],
+          "before_sha256": "fd26f08f8ac10c079397debab182009e74f5e51d818364ea41feed947f2cc93b",
+          "after_sha256": "fd26f08f8ac10c079397debab182009e74f5e51d818364ea41feed947f2cc93b"
+        },
+        "carib": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 3,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 1100
+          },
+          "after": {
+            "islands": 3,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 1100
+          },
+          "connectivity": [],
+          "before_sha256": "3a8dc491012b80cb3283a40a31dfbeafc63ae93a4f874bd0c6c9b574fc805c93",
+          "after_sha256": "3a8dc491012b80cb3283a40a31dfbeafc63ae93a4f874bd0c6c9b574fc805c93"
+        }
+      }
+    },
+    {
+      "scale": 450,
+      "seed": 963,
+      "ab": true,
+      "windows": {
+        "jp": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 64696
+          },
+          "after": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 64696
+          },
+          "connectivity": [],
+          "before_sha256": "86ff19e8c4c22fdcaaf00e4d44c07345609444cd0148f739c455c85998e820f2",
+          "after_sha256": "86ff19e8c4c22fdcaaf00e4d44c07345609444cd0148f739c455c85998e820f2"
+        },
+        "bc": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 116274
+          },
+          "after": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 116274
+          },
+          "connectivity": [],
+          "before_sha256": "d1bc8b748d64bbc2b81f71ef8bcfb084a4e61dfc7c5a2e9f05f77a7bf63a7744",
+          "after_sha256": "d1bc8b748d64bbc2b81f71ef8bcfb084a4e61dfc7c5a2e9f05f77a7bf63a7744"
+        },
+        "it": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 53582
+          },
+          "after": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 53582
+          },
+          "connectivity": [],
+          "before_sha256": "5334bad5f53ef8f3d0f09da7ac74ba11177728b3f7f4ef5168db43ea3cebc3d1",
+          "after_sha256": "5334bad5f53ef8f3d0f09da7ac74ba11177728b3f7f4ef5168db43ea3cebc3d1"
+        },
+        "gl": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 122516
+          },
+          "after": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 122516
+          },
+          "connectivity": [],
+          "before_sha256": "ce5a389c0dcea59206495cdbd7a42c7caaa15529bec1a1d3ad3ce57692ba69cc",
+          "after_sha256": "ce5a389c0dcea59206495cdbd7a42c7caaa15529bec1a1d3ad3ce57692ba69cc"
+        },
+        "bass": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 6598
+          },
+          "after": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 6598
+          },
+          "connectivity": [],
+          "before_sha256": "1dbb7474a24cb10f6c1aa7098332f31ff1459abea8fdd887ce03d3b71ae93bc1",
+          "after_sha256": "1dbb7474a24cb10f6c1aa7098332f31ff1459abea8fdd887ce03d3b71ae93bc1"
+        },
+        "id": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 73785
+          },
+          "after": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 73785
+          },
+          "connectivity": [],
+          "before_sha256": "caf9f543322b83cf2759da99dede3c8180f9420727a394e510ceab758a893973",
+          "after_sha256": "caf9f543322b83cf2759da99dede3c8180f9420727a394e510ceab758a893973"
+        },
+        "cook": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 19243
+          },
+          "after": {
+            "islands": 0,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 19243
+          },
+          "connectivity": [],
+          "before_sha256": "48e1dbc31b0aab38eafba8b99ccb649a3e4ecb80e9d19dc94539ba29f1e51950",
+          "after_sha256": "48e1dbc31b0aab38eafba8b99ccb649a3e4ecb80e9d19dc94539ba29f1e51950"
+        },
+        "carib": {
+          "tiles": 163840,
+          "changed": 0,
+          "away_from_coast": 0,
+          "max_steps_from_fringe": 0,
+          "before": {
+            "islands": 1,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 5027
+          },
+          "after": {
+            "islands": 1,
+            "tiny_islands": 0,
+            "enclosed_water": 0,
+            "buildable_32": 5027
+          },
+          "connectivity": [],
+          "before_sha256": "6ef34ad8595424af0f44822cdd275a1cf112c4f01e15efe9aabd53749bdedb75",
+          "after_sha256": "6ef34ad8595424af0f44822cdd275a1cf112c4f01e15efe9aabd53749bdedb75"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,713 @@
+{
+  "requested": 648,
+  "runs_per_order": 3,
+  "order": [
+    "candidate",
+    "previous",
+    "previous_ab",
+    "candidate_ab"
+  ],
+  "reverse_second": true,
+  "results": {
+    "candidate": {
+      "archive": "f-earth_0.4.6.zip",
+      "sha256": "8e18dd9fd36f1eda7f4db6f01647662cb9b764eda60af1ddd41670685799cb9b",
+      "version": "0.4.6",
+      "kind": "fe",
+      "ab": false,
+      "launch": {
+        "create_s": 1.424,
+        "create_kib": 296588,
+        "init_s": 0.553,
+        "preview_s": 0.866,
+        "preview_kib": 254420
+      },
+      "render_s": 0.161,
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 18463,
+          "unique": 11321,
+          "operations": 10784,
+          "registers": 204,
+          "estimated_complexity": 29401
+        },
+        "Tile": {
+          "processed": 73773,
+          "unique": 47380,
+          "operations": 47061,
+          "registers": 172,
+          "estimated_complexity": 1187707
+        }
+      },
+      "runs": [
+        {
+          "peak_kib": 279248,
+          "warmup": {
+            "batch_s": [
+              0.31,
+              0.308,
+              0.272,
+              0.275,
+              0.277,
+              0.265,
+              0.279,
+              0.28
+            ],
+            "chunks": 1851,
+            "chunks_s": 816.858
+          },
+          "measured": [
+            {
+              "batch_s": [
+                0.279,
+                0.311,
+                0.271,
+                0.274,
+                0.28,
+                0.296,
+                0.285,
+                0.282
+              ],
+              "chunks": 1851,
+              "chunks_s": 812.555
+            },
+            {
+              "batch_s": [
+                0.279,
+                0.278,
+                0.273,
+                0.279,
+                0.282,
+                0.298,
+                0.281,
+                0.315
+              ],
+              "chunks": 1851,
+              "chunks_s": 810.066
+            },
+            {
+              "batch_s": [
+                0.289,
+                0.281,
+                0.273,
+                0.317,
+                0.312,
+                0.28,
+                0.314,
+                0.309
+              ],
+              "chunks": 1851,
+              "chunks_s": 779.368
+            }
+          ]
+        },
+        {
+          "peak_kib": 277884,
+          "warmup": {
+            "batch_s": [
+              0.279,
+              0.278,
+              0.302,
+              0.274,
+              0.279,
+              0.267,
+              0.278,
+              0.279
+            ],
+            "chunks": 1851,
+            "chunks_s": 827.818
+          },
+          "measured": [
+            {
+              "batch_s": [
+                0.28,
+                0.314,
+                0.272,
+                0.275,
+                0.308,
+                0.267,
+                0.28,
+                0.278
+              ],
+              "chunks": 1851,
+              "chunks_s": 813.984
+            },
+            {
+              "batch_s": [
+                0.28,
+                0.281,
+                0.276,
+                0.272,
+                0.278,
+                0.269,
+                0.309,
+                0.28
+              ],
+              "chunks": 1851,
+              "chunks_s": 824.499
+            },
+            {
+              "batch_s": [
+                0.283,
+                0.282,
+                0.276,
+                0.275,
+                0.279,
+                0.269,
+                0.283,
+                0.284
+              ],
+              "chunks": 1851,
+              "chunks_s": 829.673
+            }
+          ]
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.6",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "median_chunks_s": 813.27,
+      "median_batch_total_s": 2.276,
+      "requested_chunks_s": 284.71,
+      "median_peak_mib": 272.04
+    },
+    "previous": {
+      "archive": "f-earth_0.4.5.zip",
+      "sha256": "0cb6cd822e7744ccebdb54543d13e1a0af9f67c410f73eb2d66212c243cb8cf9",
+      "version": "0.4.5",
+      "kind": "fe",
+      "ab": false,
+      "launch": {
+        "create_s": 3.721,
+        "create_kib": 303628,
+        "init_s": 2.893,
+        "preview_s": 3.074,
+        "preview_kib": 265160
+      },
+      "render_s": 0.166,
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 18463,
+          "unique": 11321,
+          "operations": 10784,
+          "registers": 204,
+          "estimated_complexity": 29401
+        },
+        "Tile": {
+          "processed": 73773,
+          "unique": 47380,
+          "operations": 47061,
+          "registers": 172,
+          "estimated_complexity": 1187707
+        }
+      },
+      "runs": [
+        {
+          "peak_kib": 289580,
+          "warmup": {
+            "batch_s": [
+              0.292,
+              0.315,
+              0.303,
+              0.28,
+              0.292,
+              0.305,
+              0.29,
+              0.293
+            ],
+            "chunks": 1851,
+            "chunks_s": 781.013
+          },
+          "measured": [
+            {
+              "batch_s": [
+                0.317,
+                0.284,
+                0.28,
+                0.281,
+                0.29,
+                0.281,
+                0.28,
+                0.283
+              ],
+              "chunks": 1851,
+              "chunks_s": 806.185
+            },
+            {
+              "batch_s": [
+                0.281,
+                0.282,
+                0.299,
+                0.317,
+                0.319,
+                0.267,
+                0.284,
+                0.311
+              ],
+              "chunks": 1851,
+              "chunks_s": 784.322
+            },
+            {
+              "batch_s": [
+                0.281,
+                0.281,
+                0.276,
+                0.273,
+                0.278,
+                0.3,
+                0.312,
+                0.308
+              ],
+              "chunks": 1851,
+              "chunks_s": 801.646
+            }
+          ]
+        },
+        {
+          "peak_kib": 286624,
+          "warmup": {
+            "batch_s": [
+              0.281,
+              0.287,
+              0.303,
+              0.28,
+              0.285,
+              0.267,
+              0.31,
+              0.288
+            ],
+            "chunks": 1851,
+            "chunks_s": 804.433
+          },
+          "measured": [
+            {
+              "batch_s": [
+                0.28,
+                0.283,
+                0.272,
+                0.303,
+                0.281,
+                0.269,
+                0.281,
+                0.308
+              ],
+              "chunks": 1851,
+              "chunks_s": 812.912
+            },
+            {
+              "batch_s": [
+                0.287,
+                0.28,
+                0.274,
+                0.274,
+                0.309,
+                0.271,
+                0.303,
+                0.285
+              ],
+              "chunks": 1851,
+              "chunks_s": 810.775
+            },
+            {
+              "batch_s": [
+                0.29,
+                0.284,
+                0.275,
+                0.275,
+                0.305,
+                0.27,
+                0.313,
+                0.281
+              ],
+              "chunks": 1851,
+              "chunks_s": 807.239
+            }
+          ]
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.5",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "median_chunks_s": 806.71,
+      "median_batch_total_s": 2.295,
+      "requested_chunks_s": 282.41,
+      "median_peak_mib": 281.35
+    },
+    "previous_ab": {
+      "archive": "f-earth_0.4.5.zip",
+      "sha256": "0cb6cd822e7744ccebdb54543d13e1a0af9f67c410f73eb2d66212c243cb8cf9",
+      "version": "0.4.5",
+      "kind": "fe",
+      "ab": true,
+      "launch": {
+        "create_s": 4.075,
+        "create_kib": 476564,
+        "init_s": 3.131,
+        "preview_s": 3.723,
+        "preview_kib": 409584
+      },
+      "render_s": 0.213,
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 89649,
+          "unique": 56176,
+          "operations": 55674,
+          "registers": 515,
+          "estimated_complexity": 1210343
+        }
+      },
+      "runs": [
+        {
+          "peak_kib": 487868,
+          "warmup": {
+            "batch_s": [
+              0.296,
+              0.291,
+              0.287,
+              0.29,
+              0.318,
+              0.284,
+              0.288,
+              0.297
+            ],
+            "chunks": 1853,
+            "chunks_s": 788.175
+          },
+          "measured": [
+            {
+              "batch_s": [
+                0.293,
+                0.296,
+                0.295,
+                0.317,
+                0.326,
+                0.276,
+                0.287,
+                0.295
+              ],
+              "chunks": 1853,
+              "chunks_s": 776.939
+            },
+            {
+              "batch_s": [
+                0.295,
+                0.321,
+                0.315,
+                0.324,
+                0.345,
+                0.312,
+                0.322,
+                0.303
+              ],
+              "chunks": 1853,
+              "chunks_s": 730.39
+            },
+            {
+              "batch_s": [
+                0.324,
+                0.301,
+                0.281,
+                0.285,
+                0.333,
+                0.311,
+                0.288,
+                0.323
+              ],
+              "chunks": 1853,
+              "chunks_s": 757.563
+            }
+          ]
+        },
+        {
+          "peak_kib": 485776,
+          "warmup": {
+            "batch_s": [
+              0.295,
+              0.323,
+              0.315,
+              0.283,
+              0.326,
+              0.284,
+              0.294,
+              0.295
+            ],
+            "chunks": 1853,
+            "chunks_s": 767.288
+          },
+          "measured": [
+            {
+              "batch_s": [
+                0.292,
+                0.292,
+                0.286,
+                0.291,
+                0.344,
+                0.289,
+                0.294,
+                0.347
+              ],
+              "chunks": 1853,
+              "chunks_s": 760.986
+            },
+            {
+              "batch_s": [
+                0.301,
+                0.295,
+                0.291,
+                0.293,
+                0.353,
+                0.285,
+                0.295,
+                0.303
+              ],
+              "chunks": 1853,
+              "chunks_s": 766.97
+            },
+            {
+              "batch_s": [
+                0.304,
+                0.322,
+                0.317,
+                0.302,
+                0.329,
+                0.324,
+                0.299,
+                0.326
+              ],
+              "chunks": 1853,
+              "chunks_s": 734.443
+            }
+          ]
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.5",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "median_chunks_s": 759.27,
+      "median_batch_total_s": 2.441,
+      "requested_chunks_s": 265.52,
+      "median_peak_mib": 475.41
+    },
+    "candidate_ab": {
+      "archive": "f-earth_0.4.6.zip",
+      "sha256": "8e18dd9fd36f1eda7f4db6f01647662cb9b764eda60af1ddd41670685799cb9b",
+      "version": "0.4.6",
+      "kind": "fe",
+      "ab": true,
+      "launch": {
+        "create_s": 1.667,
+        "create_kib": 451572,
+        "init_s": 0.739,
+        "preview_s": 1.269,
+        "preview_kib": 429652
+      },
+      "render_s": 0.236,
+      "programs": {
+        "Cliff": {
+          "processed": 14860,
+          "unique": 7992,
+          "operations": 7828,
+          "registers": 399,
+          "estimated_complexity": 1231
+        },
+        "Entity": {
+          "processed": 23826,
+          "unique": 13378,
+          "operations": 12874,
+          "registers": 344,
+          "estimated_complexity": 61386
+        },
+        "Tile": {
+          "processed": 89649,
+          "unique": 56176,
+          "operations": 55674,
+          "registers": 515,
+          "estimated_complexity": 1210343
+        }
+      },
+      "runs": [
+        {
+          "peak_kib": 479448,
+          "warmup": {
+            "batch_s": [
+              0.322,
+              0.292,
+              0.314,
+              0.291,
+              0.324,
+              0.281,
+              0.31,
+              0.302
+            ],
+            "chunks": 1853,
+            "chunks_s": 760.673
+          },
+          "measured": [
+            {
+              "batch_s": [
+                0.304,
+                0.292,
+                0.286,
+                0.287,
+                0.34,
+                0.31,
+                0.285,
+                0.295
+              ],
+              "chunks": 1853,
+              "chunks_s": 772.405
+            },
+            {
+              "batch_s": [
+                0.293,
+                0.292,
+                0.294,
+                0.296,
+                0.326,
+                0.284,
+                0.348,
+                0.332
+              ],
+              "chunks": 1853,
+              "chunks_s": 751.724
+            },
+            {
+              "batch_s": [
+                0.302,
+                0.29,
+                0.286,
+                0.278,
+                0.324,
+                0.283,
+                0.333,
+                0.31
+              ],
+              "chunks": 1853,
+              "chunks_s": 770.158
+            }
+          ]
+        },
+        {
+          "peak_kib": 468184,
+          "warmup": {
+            "batch_s": [
+              0.297,
+              0.292,
+              0.286,
+              0.317,
+              0.321,
+              0.286,
+              0.287,
+              0.296
+            ],
+            "chunks": 1853,
+            "chunks_s": 777.918
+          },
+          "measured": [
+            {
+              "batch_s": [
+                0.298,
+                0.294,
+                0.289,
+                0.312,
+                0.319,
+                0.285,
+                0.326,
+                0.326
+              ],
+              "chunks": 1853,
+              "chunks_s": 756.635
+            },
+            {
+              "batch_s": [
+                0.319,
+                0.294,
+                0.32,
+                0.283,
+                0.343,
+                0.283,
+                0.344,
+                0.315
+              ],
+              "chunks": 1853,
+              "chunks_s": 740.904
+            },
+            {
+              "batch_s": [
+                0.307,
+                0.329,
+                0.312,
+                0.333,
+                0.337,
+                0.328,
+                0.336,
+                0.32
+              ],
+              "chunks": 1853,
+              "chunks_s": 712.145
+            }
+          ]
+        }
+      ],
+      "map": {
+        "base": "2.1.24",
+        "fe": "0.4.6",
+        "ab": "0.8.1",
+        "gfx": "0.8.0",
+        "seed": 42,
+        "lon": -0.44999998807907104,
+        "lat": 51.5,
+        "scale": 270
+      },
+      "median_chunks_s": 754.18,
+      "median_batch_total_s": 2.457,
+      "requested_chunks_s": 263.74,
+      "median_peak_mib": 462.71
+    }
+  }
+}

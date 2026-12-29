@@ -1,0 +1,235 @@
+{
+  "previous": {
+    "archive": "f-earth_0.4.5.zip",
+    "version": "0.4.5",
+    "sha256": "0cb6cd822e7744ccebdb54543d13e1a0af9f67c410f73eb2d66212c243cb8cf9"
+  },
+  "candidate": {
+    "archive": "f-earth_0.4.6.zip",
+    "version": "0.4.6",
+    "sha256": "8e18dd9fd36f1eda7f4db6f01647662cb9b764eda60af1ddd41670685799cb9b"
+  },
+  "runs": 4,
+  "seed": 42,
+  "order": [
+    "candidate",
+    "previous",
+    "previous_ab",
+    "candidate_ab",
+    "candidate_ab",
+    "previous_ab",
+    "previous",
+    "candidate",
+    "candidate",
+    "previous",
+    "previous_ab",
+    "candidate_ab",
+    "candidate_ab",
+    "previous_ab",
+    "previous",
+    "candidate"
+  ],
+  "engine_version": "2.1.24",
+  "ab_versions": {
+    "alien-biomes": "0.8.1",
+    "alien-biomes-graphics": "0.8.0"
+  },
+  "results": {
+    "candidate": {
+      "runs": [
+        {
+          "init_s": 0.54,
+          "core_checksum_s": 0.166,
+          "prototype_s": 0.362,
+          "map_compile_s": 0.066544,
+          "goodbye_s": 1.352,
+          "create_s": 1.417,
+          "create_kib": 297704
+        },
+        {
+          "init_s": 0.553,
+          "core_checksum_s": 0.168,
+          "prototype_s": 0.37,
+          "map_compile_s": 0.075185,
+          "goodbye_s": 1.372,
+          "create_s": 1.418,
+          "create_kib": 293444
+        },
+        {
+          "init_s": 0.532,
+          "core_checksum_s": 0.162,
+          "prototype_s": 0.355,
+          "map_compile_s": 0.072571,
+          "goodbye_s": 1.368,
+          "create_s": 1.418,
+          "create_kib": 290140
+        },
+        {
+          "init_s": 0.499,
+          "core_checksum_s": 0.158,
+          "prototype_s": 0.328,
+          "map_compile_s": 0.068071,
+          "goodbye_s": 1.296,
+          "create_s": 1.318,
+          "create_kib": 292700
+        }
+      ],
+      "medians": {
+        "init_s": 0.536,
+        "core_checksum_s": 0.164,
+        "prototype_s": 0.3585,
+        "map_compile_s": 0.070321,
+        "create_s": 1.4175,
+        "create_kib": 293072.0,
+        "goodbye_s": 1.36
+      }
+    },
+    "previous": {
+      "runs": [
+        {
+          "init_s": 2.832,
+          "core_checksum_s": 0.152,
+          "prototype_s": 2.664,
+          "map_compile_s": 0.068363,
+          "goodbye_s": 3.612,
+          "create_s": 3.671,
+          "create_kib": 304788
+        },
+        {
+          "init_s": 2.991,
+          "core_checksum_s": 0.15,
+          "prototype_s": 2.828,
+          "map_compile_s": 0.074868,
+          "goodbye_s": 3.793,
+          "create_s": 3.823,
+          "create_kib": 300444
+        },
+        {
+          "init_s": 3.114,
+          "core_checksum_s": 0.164,
+          "prototype_s": 2.935,
+          "map_compile_s": 0.076959,
+          "goodbye_s": 3.97,
+          "create_s": 4.023,
+          "create_kib": 298664
+        },
+        {
+          "init_s": 2.746,
+          "core_checksum_s": 0.152,
+          "prototype_s": 2.58,
+          "map_compile_s": 0.069962,
+          "goodbye_s": 3.562,
+          "create_s": 3.623,
+          "create_kib": 297900
+        }
+      ],
+      "medians": {
+        "init_s": 2.9115,
+        "core_checksum_s": 0.152,
+        "prototype_s": 2.746,
+        "map_compile_s": 0.07241500000000001,
+        "create_s": 3.747,
+        "create_kib": 299554.0,
+        "goodbye_s": 3.7025
+      }
+    },
+    "previous_ab": {
+      "runs": [
+        {
+          "init_s": 3.101,
+          "core_checksum_s": 0.283,
+          "prototype_s": 2.791,
+          "map_compile_s": 0.080204,
+          "goodbye_s": 3.953,
+          "create_s": 4.022,
+          "create_kib": 458936
+        },
+        {
+          "init_s": 3.037,
+          "core_checksum_s": 0.273,
+          "prototype_s": 2.74,
+          "map_compile_s": 0.097262,
+          "goodbye_s": 3.898,
+          "create_s": 3.923,
+          "create_kib": 458524
+        },
+        {
+          "init_s": 3.419,
+          "core_checksum_s": 0.31,
+          "prototype_s": 3.084,
+          "map_compile_s": 0.085299,
+          "goodbye_s": 4.301,
+          "create_s": 4.375,
+          "create_kib": 468724
+        },
+        {
+          "init_s": 3.134,
+          "core_checksum_s": 0.274,
+          "prototype_s": 2.838,
+          "map_compile_s": 0.07959,
+          "goodbye_s": 3.966,
+          "create_s": 4.024,
+          "create_kib": 468564
+        }
+      ],
+      "medians": {
+        "init_s": 3.1174999999999997,
+        "core_checksum_s": 0.27849999999999997,
+        "prototype_s": 2.8145,
+        "map_compile_s": 0.0827515,
+        "create_s": 4.023,
+        "create_kib": 463750.0,
+        "goodbye_s": 3.9595000000000002
+      }
+    },
+    "candidate_ab": {
+      "runs": [
+        {
+          "init_s": 0.76,
+          "core_checksum_s": 0.279,
+          "prototype_s": 0.461,
+          "map_compile_s": 0.076976,
+          "goodbye_s": 1.586,
+          "create_s": 1.618,
+          "create_kib": 461668
+        },
+        {
+          "init_s": 0.759,
+          "core_checksum_s": 0.283,
+          "prototype_s": 0.452,
+          "map_compile_s": 0.074971,
+          "goodbye_s": 1.591,
+          "create_s": 1.619,
+          "create_kib": 465180
+        },
+        {
+          "init_s": 0.723,
+          "core_checksum_s": 0.264,
+          "prototype_s": 0.436,
+          "map_compile_s": 0.099898,
+          "goodbye_s": 1.609,
+          "create_s": 1.671,
+          "create_kib": 466468
+        },
+        {
+          "init_s": 0.771,
+          "core_checksum_s": 0.297,
+          "prototype_s": 0.451,
+          "map_compile_s": 0.076557,
+          "goodbye_s": 1.627,
+          "create_s": 1.668,
+          "create_kib": 459576
+        }
+      ],
+      "medians": {
+        "init_s": 0.7595000000000001,
+        "core_checksum_s": 0.281,
+        "prototype_s": 0.4515,
+        "map_compile_s": 0.0767665,
+        "create_s": 1.6435,
+        "create_kib": 463424.0,
+        "goodbye_s": 1.6
+      }
+    }
+  }
+}

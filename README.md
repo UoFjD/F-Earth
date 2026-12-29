@@ -4,7 +4,7 @@
 
 ## 安装与建图
 
-将 `dist/atlas/f-earth_0.4.3.zip` 原样放进 Factorio 的 `mods` 目录，启用 F-Earth，**新建地图**。最低版本为 2.1.24。无需安装 Terra Nauvis 或另下地理数据。面向新地图，不提供旧存档迁移。
+将 `dist/atlas/f-earth_0.4.6.zip` 原样放进 Factorio 的 `mods` 目录，启用 F-Earth，**新建地图**。最低版本为 2.1.24。无需安装 Terra Nauvis 或另下地理数据。面向新地图，不提供旧存档迁移。
 
 1. 在地图生成器顶部选 **F-Earth(太平洋中心)** 或 **F-Earth(大西洋中心)**。默认开局为太平洋中心、塔斯马尼亚、450 格/度。
 2. 打开 **地貌设定**，选择地图比例尺和出生区域。11 个区域各有一行，选中的区域决定哪一行生效。例如，先将出生区域设为东亚，再把东亚一行改为大阪。其他行可以保持原样。
@@ -37,13 +37,13 @@ python -m pip install -r tools/requirements.txt
 python tools/package_mod.py --data data-src/cache --out-dir dist/atlas --fetch
 ```
 
-默认构建仍为 0.4.3。想试用更快的海岸生成，可用 `--profile atlas-cells --out-dir dist/atlas-cells` 构建 [0.4.5 试验包](docs/research/cells.md)。它会增加启动耗时，部分岸边格子会变化。上一轮[端点配对试验](docs/research/shore-study.md)可用 `--profile atlas-vertices` 复现。
+默认构建 [0.4.6](docs/research/startup.md) 使用分区矢量海岸。引擎加载时分别处理 17 列索引，扩图时按经纬度查询。无需额外配置。
 
-默认构建完整地球。开发用的 `--profile` 可复现[矢量海岸](docs/research/optimized.md)、[混合模型](docs/research/m2.md)和 [M1 原型](docs/research/m1-verification.md)。分层成本测量在独立的临时测试模组内执行。
+开发对照可用 `--profile atlas-cells` 复现 [0.4.5 内联索引](docs/research/cells.md)，或用 `--profile atlas-vertices` 复现 [0.4.4 端点配对](docs/research/shore-study.md)。其他开发用的 `--profile` 可复现[矢量海岸](docs/research/optimized.md)、[混合模型](docs/research/m2.md)和 [M1 原型](docs/research/m1-verification.md)。分层成本测量在独立的临时测试模组内执行。
 
 ## English quick start
 
-Install `dist/atlas/f-earth_0.4.3.zip` in the Factorio 2.1.24+ mods directory and create a new game. Choose the Pacific or Atlantic F-Earth preset. Under **Terrain**, pick a map scale, a starting region and a location in that region's row. Other regions' rows have no effect. Change the map seed to reroll a random start. The host's map carries these choices. No separate download or startup configuration is required. For the optional biomes, enable Alien Biomes and its graphics dependency before creating the map. F-Earth adapts the climate, retains control of waterways and maps 80 real volcanic sites to volcanic ground. Without Alien Biomes, these sites use dark dirt and red desert. Volcanoes are terrain features without eruptions or fluid production.
+Install `dist/atlas/f-earth_0.4.6.zip` in the Factorio 2.1.24+ mods directory and create a new game. Choose the Pacific or Atlantic F-Earth preset. Under **Terrain**, pick a map scale, a starting region and a location in that region's row. Other regions' rows have no effect. Change the map seed to reroll a random start. The host's map carries these choices. No separate download or startup configuration is required. For the optional biomes, enable Alien Biomes and its graphics dependency before creating the map. F-Earth adapts the climate, retains control of waterways and maps 80 real volcanic sites to volcanic ground. Without Alien Biomes, these sites use dark dirt and red desert. Volcanoes are terrain features without eruptions or fluid production.
 
 ## 许可与致谢
 
