@@ -3,7 +3,9 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "m2"))
 from check_shoreline import SITES
 from check_waterways import sample
 import shelf_metrics

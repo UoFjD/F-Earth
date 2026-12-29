@@ -51,6 +51,9 @@ script.on_event(defines.events.on_tick, function(event)
       local shallow = t.name == "water-shallow"
       local code
       if w.shelf then
+        if t.name == "fe-coastal-water" then
+          assert(t.prototype.fluid and t.prototype.fluid.name == "water")
+        end
         if shallow then
           code = 3
         elseif t.name == "deepwater" then

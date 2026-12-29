@@ -2,6 +2,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -18,6 +19,10 @@ import check_waterways
 
 
 class ShelfCaptureTests(unittest.TestCase):
+    def test_standalone_command_imports_its_dependencies(self):
+        subprocess.run([sys.executable, "-B", str(HERE / "m4/check_shelf.py"), "--help"],
+                       check=True, stdout=subprocess.DEVNULL)
+
     def test_sample_sets_shelf_flag_only_when_requested(self):
         captured = []
 
