@@ -1,0 +1,69 @@
+"""Spatial packing must preserve directed edges, including sub-cell holes."""
+from pathlib import Path
+import sys
+import unittest
+
+import shapely as sh
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import cell_winding as cells
+
+
+class CellWindingTests(unittest.TestCase):
+    def test_grid_preserves_nearby_banks_and_hole_orientation(self):
+        land = sh.Polygon([(-2, -2), (2, -2), (2, 2), (-2, 2)],
+                          holes=[[(-1, -.0001), (1, -.0001), (1, .0001), (-1, .0001)]])
+        snapped, protected = cells._prepare(land)
+        self.assertTrue(snapped.is_valid)
+        self.assertGreater(protected, 0)
+        self.assertFalse(snapped.contains(sh.Point(0, 0)))
+        self.assertTrue(snapped.contains(sh.Point(0, .5)))
+        self.assertEqual(len(snapped.geoms[0].interiors), 1)
+
+    def test_independent_chains_never_invent_a_connection(self):
+        edges = [(1, 1, 3, 5), (100, 0, 100, 1023), (3, 5, 4, 6)]
+        words, direct = cells._pack(edges, 32)
+        self.assertFalse(direct)
+        self.assertEqual(len(words), 5)
+        self.assertEqual(sum(bool(w & (1 << 20)) for w in words), 3)
+        self.assertCountEqual(self.decode(words), edges)
+        self.assertTrue(all(0 <= w < (1 << 21) for w in words))
+
+    def test_unpacked_tail_and_close_edges_are_not_lost(self):
+        edges = [(0, 0, 3, 5), (3, 5, 3, 7), (3, 7, 1, 1),
+                 (.1, .2, .3, .4), (1023, 0, 1023, 1023)]
+        for slots in (1, 2, 3, 5, 28):
+            words, direct = cells._pack(edges, slots)
+            self.assertLessEqual(len(words), slots)
+            self.assertCountEqual(self.decode(words) + direct, edges)
+
+    @staticmethod
+    def decode(words):
+        previous, edges = None, []
+        for word in words:
+            point = (word % 1024, (word // 1024) % 1024)
+            if word >= 1 << 20:
+                if previous is None:
+                    raise AssertionError("Missing start point")
+                edges.append((*previous, *point))
+            previous = point
+        return edges
+
+    def test_negative_cells_and_distant_empty_cells_are_distinct(self):
+        land = sh.MultiPolygon([sh.box(-3, -3, -1, -1), sh.box(1, 1, 3, 3)])
+        index, direct, stats = cells.cell_data(land)
+        self.assertTrue(index)
+        self.assertTrue(any(x < 0 and y < 0 for x, y in index))
+        self.assertNotIn((12, 13), index)
+        self.assertFalse(direct)
+        self.assertEqual(stats["polygons"], 2)
+        fields, expr, report = cells.compile_cells(land)
+        self.assertEqual(stats, report)
+        self.assertTrue(expr)
+        self.assertIn("spot_noise", fields["word0"])
+        self.assertNotIn("u", fields)
+
+    def test_bad_polygon_never_emits_a_partial_program(self):
+        for shape in (sh.Polygon(), sh.Polygon([(0, 0), (1, 1), (0, 1), (1, 0)])):
+            with self.assertRaises(ValueError):
+                cells.compile_cells(shape)
