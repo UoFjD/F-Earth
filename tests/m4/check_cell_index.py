@@ -162,7 +162,7 @@ def verify(game, data, package):
     geometry = vector_model.build_playable_model(
         data, refine_triangles=True, include_geometries=True
     )["coast_references"][1]
-    if archive_version in ("0.4.7", "0.4.8"):
+    if archive_version in ("0.4.7", "0.4.8", "0.4.9"):
         index, _direct, stats = cell_winding.cell_data(geometry, shelf=True)
     else:
         index, _direct, stats = cell_winding.cell_data(geometry)
