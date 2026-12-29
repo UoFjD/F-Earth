@@ -32,6 +32,22 @@ class CellWindingTests(unittest.TestCase):
                              {"ck": ck, "choose": lambda p, a, b: a if p else b})
                 self.assertEqual(value, dict(row).get(ck, 0))
 
+    def test_queries_stay_local_across_both_sides_of_the_dateline(self):
+        address = cells._read("1", 0).split("spot_noise{", 1)[1].split(",seed0=", 1)[0]
+        xexpr, yexpr = [part.split("=", 1)[1] for part in address.split(",")]
+        for direction in (-1, 1):
+            prior = None
+            for raw in range(-370, 371):
+                lon = direction*raw
+                cx = (lon+180) % 360 - 180
+                env = dict(cx=cx, cy=-15, fe_lon_raw=lon+.25, floor=math.floor)
+                x, y = [eval(expr, {"__builtins__": {}}, env) for expr in (xexpr, yexpr)]
+                self.assertEqual(x + 360*y, cells._key((cx, -15)))
+                if prior:
+                    self.assertEqual(x-prior[0], direction)
+                    self.assertLessEqual(abs(y-prior[1]), 1)
+                prior = x, y
+
     def test_grid_preserves_nearby_banks_and_hole_orientation(self):
         land = sh.Polygon([(-2, -2), (2, -2), (2, 2), (-2, 2)],
                           holes=[[(-1, -.0001), (1, -.0001), (1, .0001), (-1, .0001)]])

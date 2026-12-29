@@ -108,6 +108,9 @@ data:extend({
             script += """
 local p = data.raw["noise-expression"]
 local locals = p.qa_b.local_expressions
+-- These are synthetic geographic points, not positions on the actual
+-- projected surface. Keep the unwrapped longitude in their own frame.
+locals.fe_lon_raw = "qa_x"
 for key, value in pairs(p.fe_earth_fine.local_expressions) do
   if key ~= "vector_winding" and locals[key] == nil then locals[key] = value end
 end

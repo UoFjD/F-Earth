@@ -158,7 +158,7 @@ def cell_data(geometry):
 
 def _key(pos):
     x, y = pos
-    return x + 180 + 512*(y+90)
+    return x + 180 + 360*(y+90)
 
 
 def _column(items):
@@ -190,7 +190,11 @@ def _read(code, slot):
     # At region_size=1 the sole candidate is at integer coordinates. Query
     # its centre. At radius one, neighbours contribute zero. The engine
     # divides the quantity by approximately 1.0472. Reserve zero for blanks.
-    return (f"floor(spot_noise{{x=cx+180,y=cy+90,seed0=1234,seed1={752+slot},"
+    # One world turn moves the query by (360,-1). Its x + 360*y key is
+    # unchanged, but a chunk spanning the date line visits adjacent columns
+    # instead of covering the entire longitude range.
+    turn = "floor((fe_lon_raw-cx+180)/360)"
+    return (f"floor(spot_noise{{x=cx+180+360*{turn},y=cy+90-{turn},seed0=1234,seed1={752+slot},"
             "candidate_point_count=1,region_size=1,suggested_minimum_candidate_point_spacing=1,"
             "basement_value=0,maximum_spot_basement_radius=1,density_expression=1e8,"
             f"spot_radius_expression=1,spot_quantity_expression=(1+({code}))*1.0472,"
@@ -213,7 +217,7 @@ def _direct(edges):
 def compile_cells(geometry):
     index, direct, stats = cell_data(geometry)
     fields = {"cx": f"floor(u/{WIDTH})", "cy": f"floor(v/{WIDTH})",
-              "ck": "x+512*y", "cid": "cx+180+512*(cy+90)",
+              "ck": "x+360*y", "cid": "cx+180+360*(cy+90)",
               "fx": f"(u-cx*{WIDTH})*{LAST/WIDTH}", "fy": f"(v-cy*{WIDTH})*{LAST/WIDTH}"}
     terms = []
     for i in range(max(map(len, index.values()), default=0)):
