@@ -64,12 +64,12 @@ ATLAS_VERTICES_PROFILE = "atlas-vertices"
 ATLAS_VERTICES_VERSION = "0.4.4"
 ATLAS_CELLS_PROFILE = "atlas-cells"
 ATLAS_CELLS_VERSION = "0.4.5"
-ATLAS_PROFILES = (ATLAS_PROFILE, ATLAS_VERTICES_PROFILE, ATLAS_CELLS_PROFILE)
 ATLAS_VERSIONS = {
     ATLAS_PROFILE: ATLAS_VERSION,
     ATLAS_VERTICES_PROFILE: ATLAS_VERTICES_VERSION,
     ATLAS_CELLS_PROFILE: ATLAS_CELLS_VERSION,
 }
+ATLAS_PROFILES = tuple(ATLAS_VERSIONS)
 ATLAS_OPTIONAL_DEPENDENCY = "? alien-biomes >= 0.8.1"
 
 
@@ -665,6 +665,14 @@ def _atlas_layers(data_dir, model, land, *, fetch=False):
     }
 
 
+def _atlas_coasts(model):
+    coasts = model.get("coast_references")
+    if (not isinstance(coasts, (tuple, list)) or len(coasts) != 2
+            or coasts[1] is None):
+        raise ValueError("Atlas requires coast_references geometry")
+    return coasts
+
+
 def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root=None,
                         *, profile=ATLAS_PROFILE):
     """Count the full geographic budget before staging a new-world Atlas ZIP."""
@@ -672,16 +680,6 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
         raise ValueError(f"Unknown Atlas profile: {profile}")
     import atlas_water
 
-    vertices = profile == ATLAS_VERTICES_PROFILE
-    cell_program = None
-    if not vertices:
-        references = model.get("coast_references")
-        if (not isinstance(references, (tuple, list)) or len(references) != 2
-                or references[1] is None):
-            raise ValueError("Atlas requires final coast_references geometry")
-        import cell_winding
-        cell_program = cell_winding.compile_cells(
-            references[1], inline=(profile == ATLAS_CELLS_PROFILE))
     terms, coarse_count, _ = _validate_vector_model(
         model, warp_noise_calls=COAST_WARP_NOISE_CALLS)
     if set(layers) != {"climate", "relief", "ores", "volcanoes"}:
@@ -713,7 +711,12 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
     generated["starts"] = atlas_starts.emit(catalog, windows)
     # Count every fixed point and land square even though selection is map-constant.
     total = terms + coarse_count + COAST_WARP_NOISE_CALLS + atlas_terms + sites + len(windows)
-    if cell_program is not None:
+    vertices = profile == ATLAS_VERTICES_PROFILE
+    cell_program = None
+    if not vertices:
+        import cell_winding
+        cell_program = cell_winding.compile_cells(
+            _atlas_coasts(model)[1], inline=(profile == ATLAS_CELLS_PROFILE))
         # Charge actual lookup calls as well as the original vector edges.
         index_calls = sum(len(re.findall(r"\bspot_noise\s*\{", expr))
                           for expr in cell_program.fields.values())
@@ -743,10 +746,7 @@ def build_atlas_package(data_dir, out_dir="dist", fetch=False, repo_root=None, *
         raise ValueError(f"Unknown Atlas profile: {profile}")
     model = vector_model.build_playable_model(
         data_dir, fetch=fetch, refine_triangles=True, include_geometries=True)
-    coasts = model.get("coast_references")
-    if (not isinstance(coasts, (tuple, list)) or len(coasts) != 2
-            or coasts[1] is None):
-        raise ValueError("Atlas requires coast_references geometry")
+    coasts = _atlas_coasts(model)
     rivers, stats = build_waterways.build_network(data_dir, coasts, fetch=fetch)
     canals = atlas_canals.load_canals(data_dir, model["vector_edges"], fetch=fetch)
     layers = _atlas_layers(data_dir, model, coasts[1], fetch=fetch)
@@ -796,18 +796,17 @@ def _parse_args(argv=None):
                         help="download missing approved layers with sha256 verification")
     parser.add_argument("--profile",
                         choices=("m1", "m2", "vector", "coast",
-                                 "coast-022", "atlas", "atlas-vertices",
-                                 "atlas-cells"),
+                                 "coast-022", *ATLAS_PROFILES),
                         default=ATLAS_PROFILE,
                         help="package profile: m1 (prototype 0.1.0), "
                              "m2 (experimental 0.2.0; use only with fresh "
                              "maps), vector (experimental 0.2.1 vector "
                              "shoreline profile using 1:50m + 1:10m inputs), "
                              "coast (optional 0.2.3 native optimized shore "
-                             "preview), coast-022 (0.2.2 reference), or "
-                             f"atlas (default {ATLAS_VERSION} map menu, rivers, canals, fords, climate, ridges, volcanoes and deposits), "
+                             "preview), coast-022 (0.2.2 reference), "
+                             f"atlas (default {ATLAS_VERSION} indexed coast, map menu, rivers, canals, fords, climate, ridges, volcanoes and deposits), "
                              f"atlas-vertices (experimental {ATLAS_VERTICES_VERSION} vertex winding), "
-                             f"or atlas-cells (experimental {ATLAS_CELLS_VERSION} cell winding)")
+                             f"or atlas-cells ({ATLAS_CELLS_VERSION} inline index reference)")
     parser.add_argument("--ranking", choices=M2_RANKINGS, default=None,
                         help="M2 only: candidate ranking mode "
                              "(default: exact); rejected with --profile m1")

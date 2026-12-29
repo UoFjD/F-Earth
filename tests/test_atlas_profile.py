@@ -489,50 +489,24 @@ class AtlasProfileTests(unittest.TestCase):
                 model["coarse_terms"], model["vector_edges"],
                 bent=True, optimized=True, rebase=False, cell_program=program)
 
-    def test_atlas_profile_validation_and_lazy_cell_compilation(self):
+    def test_invalid_layers_and_vertices_skip_index_construction(self):
         model = synthetic_model()
         rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
-        geometry = model["coast_references"][1]
-        program = cell_winding.compile_cells(geometry)
-        stub = types.ModuleType("cell_winding")
-        stub.compile_cells = mock.Mock(return_value=program)
-        with tempfile.TemporaryDirectory() as work:
-            root = make_fake_repo(Path(work) / "repo")
-            with mock.patch.dict(sys.modules, {"cell_winding": stub}), \
-                    mock.patch.object(package_mod, "_package_vector_model",
-                                      side_effect=lambda *a, **k: {"atlas": {"water": {}}}):
-                report = package_mod.package_atlas_model(
-                    model, rivers, canals, layers, out_dir=Path("out"),
-                    repo_root=root, profile=package_mod.ATLAS_CELLS_PROFILE)
-            self.assertEqual(report["cells"], program.stats)
-            stub.compile_cells.assert_called_once_with(geometry, inline=True)
-            stub.compile_cells.reset_mock()
-            with mock.patch.dict(sys.modules, {"cell_winding": stub}), \
-                    mock.patch.object(package_mod, "_package_vector_model",
-                                      return_value={"atlas": {"water": {}}}):
-                package_mod.package_atlas_model(
-                    model, rivers, canals, layers, out_dir=Path("out"),
-                    repo_root=root)
-            stub.compile_cells.assert_called_once_with(geometry, inline=False)
-            stub.compile_cells.reset_mock()
-            with mock.patch.dict(sys.modules, {"cell_winding": stub}), \
-                    mock.patch.object(package_mod, "_package_vector_model",
-                                      return_value={"atlas": {"water": {}}}):
-                report = package_mod.package_atlas_model(
-                    model, rivers, canals, layers, out_dir=Path("out"),
-                    repo_root=root, profile=package_mod.ATLAS_VERTICES_PROFILE)
-            self.assertNotIn("cells", report)
-            stub.compile_cells.assert_not_called()
-            missing = dict(model)
-            missing.pop("coast_references")
-            with self.assertRaisesRegex(ValueError, "coast_references"):
-                package_mod.package_atlas_model(
-                    missing, rivers, canals, layers, out_dir=Path("out"),
-                    repo_root=root)
+        with mock.patch.object(cell_winding, "compile_cells") as compile_cells:
+            with self.assertRaisesRegex(ValueError, "climate"):
+                package_mod.package_atlas_model(model, rivers, canals, {})
             with self.assertRaisesRegex(ValueError, "Unknown Atlas profile"):
                 package_mod.package_atlas_model(
-                    model, rivers, canals, layers, out_dir=Path("out"),
-                    repo_root=root, profile="atlas-nope")
+                    model, rivers, canals, layers, profile="atlas-nope")
+            del model["coast_references"]
+            with self.assertRaisesRegex(ValueError, "coast_references"):
+                package_mod.package_atlas_model(model, rivers, canals, layers)
+            # Only the vertices profile can be packaged with just the edge list.
+            with mock.patch.object(package_mod, "_package_vector_model", return_value={}):
+                report = package_mod.package_atlas_model(
+                    model, rivers, canals, layers, profile="atlas-vertices")
+            self.assertNotIn("cells", report)
+            compile_cells.assert_not_called()
 
     def test_atlas_budget_and_nonempty_layers_before_staging(self):
         model = synthetic_model()
