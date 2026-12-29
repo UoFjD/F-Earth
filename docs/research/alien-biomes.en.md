@@ -2,7 +2,7 @@
 
 **English** | [简体中文](alien-biomes.md)
 
-[Installation](../../README.md#optional-alien-biomes) | [Map presets and starts](atlas.en.md) | [Adapter](../../atlas/biomes.lua) | [Compatibility results](biomes/compatibility.json)
+[Installation](../../README.md#getting-started) | [Map presets and starts](atlas.en.md) | [Adapter](../../atlas/biomes.lua) | [Compatibility results](biomes/compatibility.json)
 
 **Optional installation.** Enable [Alien Biomes](https://mods.factorio.com/mod/alien-biomes) and its graphics dependency in the mod manager before creating a new map. The tested pair is Alien Biomes 0.8.1 with Alien Biomes Graphics 0.8.0. F-Earth bundles neither mod and adds no startup settings. Multiplayer clients need matching mods and settings.
 

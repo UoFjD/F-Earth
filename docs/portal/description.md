@@ -1,0 +1,31 @@
+Build a factory on Earth. Plan a crossing from Tasmania to mainland Australia, follow the Nile to the Mediterranean or take a railway through the Alps.
+
+## Choose where to start
+
+F-Earth generates Earth on Nauvis. Pick **F-Earth (Pacific centered)** or **F-Earth (Atlantic centered)** in the map generator. Under **Terrain**, choose a scale and starting region, then select a location in that region's row. Check the native preview before you start.
+
+Choose from [107 locations](https://github.com/UoFjD/F-Earth/blob/v0.5.0/docs/research/atlas.en.md#starting-locations) across 11 regions, or let the map seed pick a location. There are ten scales, from 30 to 5500 tiles per degree. The default is Tasmania at 450. Try 150 or 270 for shorter journeys.
+
+## Explore the map
+
+Major rivers have shallow fords. The Suez, Panama, Kiel and Corinth canals link adjacent waters. A lighter band along the coast still blocks travel. Cliffs follow mountain ridges and leave gaps for passes.
+
+Some mining and drilling districts have extra ore patches and richer deposits. Ordinary resources still spawn elsewhere. Stone patches hold twice as much stone for landfill.
+
+## Compatibility and limits
+
+Requires Factorio 2.1.24 or later in the 2.1 series. Start a new map. The base game is sufficient. Space Age and Elevated Rails are optional. Other planets keep their terrain.
+
+The first world view and regional previews use [Alien Biomes](https://mods.factorio.com/mod/alien-biomes) 0.8.1 and [Alien Biomes Graphics](https://mods.factorio.com/mod/alien-biomes-graphics) 0.8.0. The second world view shows the same map with base terrain. If you use Alien Biomes, enable version 0.8.1 or later.
+
+The map has fixed edges. Small islands and channels may disappear. The dry starting area can close a nearby strait on a small map. If the requested scale exceeds the coordinate limits, the game shows the adjusted value when you join.
+
+## Performance
+
+In the [0.5.0 benchmark](https://github.com/UoFjD/F-Earth/blob/v0.5.0/docs/research/benchmark.md), F-Earth generated a median 810 chunks/s without Alien Biomes and 774 with it, including partially generated neighbors. Six runs used headless Factorio 2.1.24 on Linux, an i9-13900H, London, 270 tiles per degree and seed 42. Launch through map creation and exit took 1.37 s and 1.67 s respectively.
+
+## Credits and source
+
+Segment calculations are adapted from Jake Mismas's [Terra Nauvis](https://github.com/jakemismas/factorio-terra-nauvis). No additional Earth mod is required. See [geographic data and credits](https://github.com/UoFjD/F-Earth/blob/v0.5.0/data-src/NOTICE-atlas.md) for Natural Earth and the other sources.
+
+[Source for 0.5.0](https://github.com/UoFjD/F-Earth/releases/download/v0.5.0/f-earth_0.5.0-source.tar.gz) under [GNU GPL version 3 only](https://github.com/UoFjD/F-Earth/blob/v0.5.0/LICENSE). [Report an issue](https://github.com/UoFjD/F-Earth/issues).

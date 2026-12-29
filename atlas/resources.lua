@@ -1,5 +1,5 @@
--- Keep the native probability, ore-specific richness and collision rules downstream.
--- Stone only needs the imported-map guard and has no geographic multiplier.
+-- Stone has no site list. Increase its yield for landfill without changing
+-- the probability of a patch or which resource wins a placement collision.
 local ores = {
   {"iron", "iron-ore", 680}, {"copper", "copper-ore", 680}, {"coal", "coal", 620},
   {"oil", "crude-oil", 820}, {"uranium", "uranium-ore", 360}, {"stone", "stone"},
@@ -43,6 +43,15 @@ return function(props, define)
       -- non-finite positions on imported maps. Guard the original field too.
       define(name, "if((freq > 0) * (sz > 0), " .. field .. ", 0)", locals)
       props[key] = name
+      if id == "stone" and not props["entity:stone:richness"]
+          and not props["entity:stone:probability"] then
+        local stone = data.raw.resource.stone
+        local richness = stone and stone.autoplace and stone.autoplace.richness_expression
+        if type(richness) == "string" and richness ~= "" then
+          define("fe_stone_richness", "(" .. richness .. ") * if(fe_atlas_active, 2, 1)")
+          props["entity:stone:richness"] = "fe_stone_richness"
+        end
+      end
     end
   end
 end

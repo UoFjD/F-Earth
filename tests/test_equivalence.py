@@ -128,7 +128,7 @@ class EquivalenceTests(unittest.TestCase):
             for version, ok in (("0.4.1", True), ("0.4.2", True),
                                 ("0.2.3", True), ("0.4.0", True),
                                 ("0.3.1", True), ("0.4", False),
-                                ("0.5.0", False), ("0.4.x", False)):
+                                ("0.5.0", True), ("0.6.0", False), ("0.4.x", False)):
                 path = Path(work) / f"f-earth_{version}.zip"
                 with ZipFile(path, "w") as archive:
                     archive.writestr(f"{path.stem}/info.json", json.dumps(
@@ -136,7 +136,7 @@ class EquivalenceTests(unittest.TestCase):
                 if ok:
                     self.assertEqual(eq.package_version(path), version)
                     self.assertEqual(eq.is_native_atlas(version),
-                                     version.startswith("0.4."))
+                                     version.startswith(("0.4.", "0.5.")))
                 else:
                     with self.assertRaises(ValueError):
                         eq.package_version(path)

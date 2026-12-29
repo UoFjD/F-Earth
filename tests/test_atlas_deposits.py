@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
+from shapely.geometry import box
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import atlas_deposits as deposits
@@ -12,6 +13,33 @@ import snapshot_uranium
 
 
 class DepositTests(unittest.TestCase):
+    def test_capacity_is_not_a_positive_production_report(self):
+        def rows(values):
+            return {"features": [{"properties": {
+                "status": "operating", "location-accuracy": "",
+                "Longitude": x, "Latitude": 10, "prod-coal": value,
+                "prod-oil": value, "capacity": 8}}
+                for x, value in enumerate(values)]}
+
+        data = rows([0, "0.00", " 0 ", -1, "invalid", None, "", "  ", "0.25"])
+        self.assertEqual(list(deposits.gem_sites(data, "coal")), [
+            (5, 10, 8), (6, 10, 8), (7, 10, 8), (8, 10, .25)])
+        self.assertEqual(list(deposits.gem_sites(data, "oil")), [(8, 10, .25)])
+
+    def test_reviewed_ids_are_layer_specific_and_cannot_move_a_point(self):
+        p = {"status": "operating", "location-accuracy": "exact",
+             "Longitude": 118, "Latitude": 33, "capacity": 2, "prod-coal": 3}
+        data = {"features": [{"properties": dict(p, **{"project-id": key})}
+                             for key in ("P100000128342", "valid")]}
+        self.assertEqual(len(list(deposits.gem_sites(data, "iron"))), 1)
+        self.assertEqual(len(list(deposits.gem_sites(data, "coal"))), 2)
+
+    def test_candidate_needs_land_on_both_shorelines_before_ranking(self):
+        sites = [(-4, 0, 200), (0, 0, 2), (4, 0, 100), (2, 0, 7)]
+        coasts = (box(-5, -1, 2, 1), box(-1, -1, 5, 1))
+        chosen = deposits.select(sites, np.ones((8, 16)), 3, coasts=coasts)
+        self.assertEqual(chosen, [(0, 0)])
+
     def test_operating_sites_and_coal_capacity_fallback(self):
         def feature(**values):
             p = {"Longitude": "2.6", "Latitude": "-8.2", "status": "operating",

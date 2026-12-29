@@ -1,0 +1,20 @@
+{
+  "iron": {
+    "P100000128342": "Baixiangshan. The reported latitude is two degrees north of the mine."
+  },
+  "coal": {
+    "M7221": "Zuma. The tracker point is in Abuja. The mine is in Kogi.",
+    "M4326": "Binh Minh. The point is in An Giang. The mine is in Quang Ninh.",
+    "M3241": "BGG. The point is in Jakarta. The operation is in South Sumatra.",
+    "M1492": "Hasil Bumi Persada. The point is on Sulawesi. The licence is in South Kalimantan."
+  },
+  "oil": {
+    "L100000317372": "Rio Chico. A Chubut record points to the namesake in Tierra del Fuego."
+  },
+  "copper_sed": {
+    "21": "N' Toum. The point is in Equatorial Guinea. The locality is in Gabon."
+  },
+  "copper_vms": {
+    "1342": "Wadi Kutam. The point is south of the border and disagrees with the USGS site survey."
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "locations": {
+    "iron": {
+      "filtered": 609,
+      "on_land": 602,
+      "unique_land": 600,
+      "centres": 125,
+      "outside_3_5_deg": 0,
+      "reference_facilities": 62,
+      "within_25_km": [
+        52,
+        51,
+        22
+      ]
+    },
+    "copper": {
+      "filtered": 2325,
+      "on_land": 2198,
+      "unique_land": 2194,
+      "centres": 135,
+      "outside_3_5_deg": 745,
+      "reference_facilities": 60,
+      "within_25_km": [
+        45,
+        45,
+        5
+      ]
+    },
+    "coal": {
+      "filtered": 3591,
+      "on_land": 3563,
+      "unique_land": 3514,
+      "centres": 125,
+      "outside_3_5_deg": 116,
+      "reference_facilities": 418,
+      "within_25_km": [
+        374,
+        373,
+        55
+      ]
+    },
+    "oil": {
+      "filtered": 3873,
+      "on_land": 3127,
+      "unique_land": 2969,
+      "centres": 135,
+      "outside_3_5_deg": 34,
+      "petrodata": {
+        "polygons": 643,
+        "selected_inside": 109,
+        "polygons_hit": 98
+      }
+    },
+    "uranium": {
+      "filtered": 157,
+      "on_land": 155,
+      "unique_land": 153,
+      "centres": 80,
+      "outside_3_5_deg": 0,
+      "reference_facilities": 4,
+      "within_25_km": [
+        3,
+        3,
+        3
+      ]
+    }
+  },
+  "observations": {
+    "iron": {
+      "records": 980,
+      "capacity": {
+        "raw": {
+          "known_positive": 754,
+          "sum": 4968446.0
+        },
+        "selected": {
+          "known_positive": 125,
+          "sum": 1123367.0
+        }
+      },
+      "reserves": {
+        "raw": {
+          "known_positive": 533,
+          "sum": 144460381.0
+        },
+        "selected": {
+          "known_positive": 67,
+          "sum": 33033799.0
+        }
+      }
+    },
+    "coal": {
+      "records": 7436,
+      "prod-coal": {
+        "raw": {
+          "known_positive": 2121,
+          "sum": 4740.281
+        },
+        "selected": {
+          "known_positive": 91,
+          "sum": 881.733
+        }
+      },
+      "capacity_fallback": {
+        "count": 34,
+        "sum": 286.71
+      }
+    },
+    "oil": {
+      "records": 7673,
+      "prod-oil": {
+        "raw": {
+          "known_positive": 4215,
+          "sum": 24843.728
+        },
+        "selected": {
+          "known_positive": 135,
+          "sum": 4182.555
+        }
+      }
+    },
+    "copper": {
+      "records": 2565,
+      "raw": {
+        "measured": 1415,
+        "tonnage_grade_proxy": 2095.065
+      },
+      "selected": {
+        "measured": 114,
+        "tonnage_grade_proxy": 805.289
+      }
+    }
+  }
+}

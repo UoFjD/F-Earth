@@ -1,326 +1,176 @@
-"""Read-only local self-check for an F-Earth Atlas release directory."""
-from __future__ import annotations
-
-import argparse, hashlib, io, json, re, sys, tarfile
+"""Verify a local release against the corresponding checkout without installing it."""
+import argparse
+import configparser
+from datetime import date
+import hashlib
+import io
+import json
 from pathlib import Path
-from zipfile import ZipFile
+import re
+import stat
+import sys
+import tarfile
+from zipfile import BadZipFile, ZipFile
+import zlib
+
 from PIL import Image
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-EXPECTED = {"name": "f-earth", "title": "F-Earth",
-            "homepage": "https://github.com/UoFjD/F-Earth",
-            "factorio_version": "2.1",
-            "dependencies": ["base >= 2.1.24", "? alien-biomes >= 0.8.1"]}
-SEPARATOR, THUMBNAIL = "-" * 99, (144, 144)
-REQUIRED_ZIP = (
-    "info.json", "thumbnail.png", "changelog.txt", "LICENSE", "NOTICE.md",
-    "SOURCE.txt", "data.lua", "control.lua", "prototypes/atlas.lua",
-    "prototypes/biomes.lua", "prototypes/shelf.lua",
+ROOT = Path(__file__).resolve().parents[1]
+HOME = "https://github.com/UoFjD/F-Earth"
+COPIED = {
+    "info.json": "atlas/info.json",
+    "LICENSE": "LICENSE",
+    "LICENSE-SeaRoute.txt": "data-src/LICENSE-SeaRoute.txt",
+    "NOTICE.md": "data-src/NOTICE-atlas.md",
+    "changelog.txt": "atlas/changelog.txt",
+}
+MOD_FILES = {
+    *COPIED, "SOURCE.txt", "thumbnail.png", "data.lua", "control.lua",
     "locale/en/f-earth.cfg", "locale/zh-CN/f-earth.cfg",
-    *(f"prototypes/generated/{name}.lua" for name in
+    *(f"prototypes/{p}.lua" for p in ("atlas", "atlas_resources", "biomes",
+        "start_bounds", "start_menu", "start_random", "terrain", "shelf")),
+    *(f"prototypes/generated/{p}.lua" for p in
       ("earth", "water", "climate", "relief", "ores", "volcanoes", "starts")),
-)
-REQUIRED_SOURCE = (
-    "atlas/info.json", "atlas/changelog.txt", "LICENSE", "NOTICE.md",
-    "data-src/NOTICE-atlas.md", "data-src/NOTICE-10m.md",
-    "data-src/NOTICE-50m.md", "data-src/sources.json",
-    "data-src/sources-50m.json", "data-src/sources-atlas.json",
-    "data-src/sources-waterways.json", "tools/package_mod.py",
-    "tools/requirements.txt", "README.md", "README.zh-CN.md",
-)
-FORBIDDEN_ZIP_PARTS = {".git", ".aed", ".cache", "cache", "__pycache__",
-                       ".pytest_cache", "tests", "test"}
-EXECUTABLE_SUFFIXES = {".exe", ".dll", ".so", ".dylib", ".bat", ".cmd",
-                       ".com", ".msi", ".sh", ".py", ".pyc", ".pyo",
-                       ".ps1", ".jar", ".bin", ".elf"}
-
-
-class ReleaseError(Exception):
-    """A release check failed."""
+}
 
 
 def require(condition, message):
     if not condition:
-        raise ReleaseError(message)
+        raise ValueError(message)
 
 
-def decode(data, label):
-    try:
-        return data.decode("utf-8")
-    except UnicodeDecodeError as exc:
-        raise ReleaseError(f"{label} is not UTF-8") from exc
-
-
-def sha256(path):
-    digest = hashlib.sha256()
-    try:
-        with Path(path).open("rb") as handle:
-            for block in iter(lambda: handle.read(1024 * 1024), b""):
-                digest.update(block)
-    except OSError as exc:
-        raise ReleaseError(f"cannot read {path}: {exc}") from exc
-    return digest.hexdigest()
-
-
-def load_manifest(root):
-    path = Path(root) / "atlas" / "info.json"
-    try:
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise ReleaseError(f"cannot read release manifest {path}: {exc}") from exc
-    require(isinstance(manifest, dict), "release manifest must be a JSON object")
-    for field, expected in EXPECTED.items():
-        require(manifest.get(field) == expected,
-                f"release manifest {field} must be {expected!r}")
-    for field in ("description", "version"):
-        value = manifest.get(field)
-        require(isinstance(value, str) and value.strip(),
-                f"release manifest {field} is empty")
-    return manifest
-
-
-def check_checksums(directory, names):
-    path = directory / "SHA256SUMS"
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except (OSError, UnicodeError) as exc:
-        raise ReleaseError(f"cannot read SHA256SUMS: {exc}") from exc
-    found = {name: [] for name in names}
-    for number, line in enumerate(lines, 1):
+def check_sums(directory, paths):
+    sums = {}
+    for line in (directory / "SHA256SUMS").read_text().splitlines():
         if not line.strip():
             continue
-        match = re.fullmatch(r"([0-9a-fA-F]{64})[ \t]+\*?(.+)", line)
-        require(match, f"SHA256SUMS line {number} is malformed")
-        filename = match.group(2).strip().replace("\\", "/").rsplit("/", 1)[-1]
-        if filename in found:
-            found[filename].append(match.group(1).lower())
-    for name in names:
-        entries = found[name]
-        require(entries, f"SHA256SUMS missing entry for {name}")
-        require(len(entries) == 1, f"SHA256SUMS duplicate entry for {name}")
-        require(entries[0] == sha256(directory / name),
-                f"SHA256SUMS checksum mismatch for {name}")
-
-
-def check_zip_names(archive, root):
-    infos = archive.infolist()
-    require(infos, "ZIP archive is empty")
-    seen = set()
-    for info in infos:
-        name = info.filename
-        require(name not in seen, f"ZIP duplicate path: {name}")
-        seen.add(name)
-        require(not info.is_dir(), f"ZIP unexpected directory entry: {name}")
-        require(name and "\x00" not in name and "\\" not in name and
-                not name.startswith("/") and not re.match(r"^[A-Za-z]:", name),
-                f"ZIP unsafe path: {name!r}")
-        parts = name.split("/")
-        require(all(part and part not in (".", "..") for part in parts),
-                f"ZIP unsafe path: {name!r}")
-        require(parts[0] == root and len(parts) > 1,
-                f"ZIP entry outside single root {root}/: {name}")
-        rel = "/".join(parts[1:])
-        lower = [part.lower() for part in parts[1:]]
-        require(not any(part in FORBIDDEN_ZIP_PARTS for part in lower),
-                f"ZIP contains forbidden path: {rel}")
-        require(Path(rel).name.lower() != "settings.lua",
-                f"ZIP contains forbidden settings.lua: {rel}")
-        require("probe" not in rel.lower(), f"ZIP contains probe file: {rel}")
-        require(rel == "info.json" or Path(rel).name.lower() != "info.json",
-                f"ZIP contains extra mod metadata: {rel}")
-        require(Path(rel).suffix.lower() not in EXECUTABLE_SUFFIXES,
-                f"ZIP contains executable file type: {rel}")
-        require(not (((info.external_attr >> 16) & 0o777) & 0o111),
-                f"ZIP entry has executable permissions: {rel}")
-
-
-def read_zip(path, root):
-    try:
-        with ZipFile(path) as archive:
-            check_zip_names(archive, root)
-            try:
-                bad = archive.testzip()
-            except Exception as exc:
-                raise ReleaseError(f"ZIP CRC/read failure: {exc}") from exc
-            require(bad is None, f"ZIP CRC failure for {bad}")
-            files = {}
-            for rel in REQUIRED_ZIP:
-                try:
-                    data = archive.read(f"{root}/{rel}")
-                except KeyError as exc:
-                    raise ReleaseError(f"ZIP missing required file {rel}") from exc
-                except Exception as exc:
-                    raise ReleaseError(f"ZIP cannot read {rel}: {exc}") from exc
-                require(data.strip(), f"ZIP required file is empty: {rel}")
-                files[rel] = data
-            return files
-    except ReleaseError:
-        raise
-    except Exception as exc:
-        raise ReleaseError(f"cannot read ZIP archive: {exc}") from exc
-
-
-def locale_description(data, label):
-    lines = decode(data, f"ZIP {label} locale").splitlines()
-    try:
-        start = lines.index("[mod-description]") + 1
-    except ValueError as exc:
-        raise ReleaseError(f"ZIP {label} locale missing [mod-description]") from exc
-    for line in lines[start:]:
-        if line.startswith("["):
-            break
-        if line.startswith("f-earth="):
-            require(line.split("=", 1)[1].strip(), f"ZIP {label} description is empty")
-            return
-    raise ReleaseError(f"ZIP {label} locale missing f-earth description")
-
-
-def check_thumbnail(data):
-    try:
-        with Image.open(io.BytesIO(data)) as image:
-            require(image.format == "PNG", f"thumbnail format is {image.format}, expected PNG")
-            require(image.size == THUMBNAIL, f"thumbnail size is {image.size}, expected 144x144")
-            image.verify()
-        with Image.open(io.BytesIO(data)) as image:
-            image.load()
-    except ReleaseError:
-        raise
-    except Exception as exc:
-        raise ReleaseError(f"thumbnail is not a valid PNG: {exc}") from exc
+        match = re.fullmatch(r"([a-fA-F0-9]{64}) [ *]([^/\\]+)", line)
+        require(match, f"SHA256SUMS invalid entry {line!r}")
+        digest, name = match.groups()
+        require(name not in sums, f"SHA256SUMS duplicate entry for {name}")
+        sums[name] = digest.lower()
+    for path in paths:
+        with path.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        require(sums.get(path.name) == digest, f"SHA256SUMS missing or incorrect for {path.name}")
 
 
 def check_changelog(data, version):
-    lines = decode(data, "changelog.txt").splitlines()
-    require(lines and lines[0] == SEPARATOR, "changelog first line must be 99 dashes")
-    require(len(lines) > 2 and lines[1] == f"Version: {version}",
-            f"changelog first Version must be {version}")
-    try:
-        end = lines.index(SEPARATOR, 1)
-    except ValueError:
-        end = len(lines)
-    entry = lines[2:end]
-    require(any(line.strip().startswith("Date:") for line in entry),
-            "changelog first entry missing Date")
-    require(any(line.strip().startswith("-") for line in entry),
-            "changelog first entry missing change item")
+    separator = "-" * 99
+    entries = data.decode().split(separator + "\n")
+    require(len(entries) > 1 and not entries[0], "changelog.txt must begin with 99 dashes")
+    previous = None
+    for entry in entries[1:]:
+        lines = entry.splitlines()
+        require(len(lines) >= 4 and re.fullmatch(r"Version: \d+\.\d+\.\d+", lines[0]),
+                "changelog.txt invalid version header")
+        current = tuple(map(int, lines[0][9:].split(".")))
+        require(current < previous if previous else lines[0] == f"Version: {version}",
+                f"changelog.txt out of order or stale at {lines[0]}")
+        previous = current
+        require(re.fullmatch(r"Date: \d{4}-\d\d-\d\d", lines[1]), "changelog.txt missing date")
+        date.fromisoformat(lines[1][6:])
+        require(re.fullmatch(r"  \S.*:", lines[2]) and lines[3].startswith("    - "),
+                "changelog.txt missing category or item")
+        for line in lines[2:]:
+            require(not line or re.fullmatch(r"(?:  \S.*:|    - \S.*|      \S.*)", line)
+                    and line == line.rstrip() and "\t" not in line, f"changelog.txt invalid line {line!r}")
 
 
-def check_zip_metadata(files, manifest, version):
+def check_zip(path, info):
+    with ZipFile(path) as archive:
+        names = archive.namelist()
+        expected = {f"{path.stem}/{name}" for name in MOD_FILES}
+        require(len(names) == len(set(names)), "ZIP duplicate filenames")
+        require(set(names) == expected, f"ZIP missing or unexpected paths {sorted(set(names) ^ expected)}")
+        for member in archive.infolist():
+            mode = member.external_attr >> 16
+            require(not (mode & 0o111) and stat.S_IFMT(mode) in (0, stat.S_IFREG),
+                    f"ZIP executable or link {member.filename}")
+            require(member.file_size > 0, f"ZIP empty file {member.filename}")
+        # read() verifies the CRC as it decompresses each member.
+        files = {name: archive.read(f"{path.stem}/{name}") for name in MOD_FILES}
+    for name, source in COPIED.items():
+        require(files[name] == (ROOT / source).read_bytes(), f"ZIP {name} differs from {source}")
+    require(b"GNU GENERAL PUBLIC LICENSE" in files["LICENSE"] and b"Version 3" in files["LICENSE"],
+            "LICENSE must contain GNU GPL version 3")
+    for term in (b"GPL-3.0-only", b"Terra Nauvis", b"Jake Mismas"):
+        require(term in files["NOTICE.md"], f"NOTICE.md missing {term.decode()}")
     try:
-        metadata = json.loads(decode(files["info.json"], "ZIP info.json"))
-    except ValueError as exc:
-        raise ReleaseError(f"ZIP info.json is invalid JSON: {exc}") from exc
-    require(metadata == manifest, "ZIP metadata (info.json) does not match release manifest")
-    check_thumbnail(files["thumbnail.png"])
+        with Image.open(io.BytesIO(files["thumbnail.png"])) as image:
+            require(image.format == "PNG" and image.size == (144, 144), "thumbnail.png must be 144x144 PNG")
+            image.verify()
+    except (OSError, SyntaxError, zlib.error) as exc:
+        raise ValueError(f"Invalid thumbnail.png: {exc}") from exc
+    version = info["version"]
     check_changelog(files["changelog.txt"], version)
-    locale_description(files["locale/en/f-earth.cfg"], "English")
-    locale_description(files["locale/zh-CN/f-earth.cfg"], "Chinese")
-    license_text = decode(files["LICENSE"], "ZIP LICENSE")
-    require("GNU GENERAL PUBLIC LICENSE" in license_text and "Version 3" in license_text,
-            "ZIP LICENSE is not GNU GPL version 3")
-    notice = decode(files["NOTICE.md"], "ZIP NOTICE.md")
-    require("GPL-3.0-only" in notice, "ZIP NOTICE.md is missing GPL-3.0-only")
-    require("Terra Nauvis" in notice, "ZIP NOTICE.md is missing Terra credit")
-    homepage = manifest["homepage"].rstrip("/")
-    archive_url = f"{homepage}/releases/download/v{version}/f-earth_{version}-source.tar.gz"
-    tree_url = f"{homepage}/tree/v{version}"
-    source_text = decode(files["SOURCE.txt"], "SOURCE.txt")
-    require(archive_url in source_text,
-            f"SOURCE.txt missing versioned source archive URL {archive_url}")
-    require(tree_url in source_text, f"SOURCE.txt missing versioned source tree URL {tree_url}")
+    urls = files["SOURCE.txt"].decode().splitlines()
+    for url in (f"{HOME}/tree/v{version}", f"{HOME}/releases/download/v{version}/{path.stem}-source.tar.gz"):
+        require(url in urls, f"SOURCE.txt missing {url}")
+    for lang in ("en", "zh-CN"):
+        name = f"locale/{lang}/f-earth.cfg"
+        cfg = configparser.ConfigParser(interpolation=None)
+        cfg.read_string(files[name].decode())
+        desc = cfg.get("mod-description", "f-earth", fallback="").strip()
+        require(desc and (lang != "en" or desc == info["description"]), f"Invalid description in {name}")
 
 
-def check_source(path, root, manifest, zip_files):
-    try:
-        with tarfile.open(path, "r:gz") as archive:
-            members = archive.getmembers()
-            require(members, "source archive is empty")
-            seen, files = set(), {}
-            for member in members:
-                raw = member.name
-                require(raw and "\x00" not in raw and "\\" not in raw
-                        and not raw.startswith("/"),
-                        f"source archive unsafe path: {raw!r}")
-                name = raw.rstrip("/") if member.isdir() else raw
-                parts = name.split("/")
-                require(all(part and part not in (".", "..") for part in parts),
-                        f"source archive unsafe path: {raw!r}")
-                require(parts[0] == root,
-                        f"source archive entry outside single root {root}/: {raw}")
-                require(name not in seen, f"source archive duplicate path: {name}")
-                seen.add(name)
-                require(not member.issym() and not member.islnk(),
-                        f"source archive link not allowed: {raw}")
-                require(member.isfile() or member.isdir(),
-                        f"source archive unsupported member: {raw}")
-                if len(parts) == 1:
-                    require(member.isdir(), f"source archive root entry is not a directory: {raw}")
-                    continue
-                rel = "/".join(parts[1:])
-                lower = [part.lower() for part in parts[1:]]
-                require(not (rel == "data-src/cache" or rel.startswith("data-src/cache/")),
-                        f"source archive forbidden cache path: {rel}")
-                require(".aed" not in lower, f"source archive forbidden .aed path: {rel}")
-                require("__pycache__" not in lower and not rel.endswith((".pyc", ".pyo")),
-                        f"source archive forbidden cache path: {rel}")
-                if member.isdir():
-                    continue
-                try:
-                    files[rel] = archive.extractfile(member).read()
-                except Exception as exc:
-                    raise ReleaseError(f"source archive cannot read {rel}: {exc}") from exc
-    except ReleaseError:
-        raise
-    except Exception as exc:
-        raise ReleaseError(f"cannot read source archive: {exc}") from exc
-    for rel in REQUIRED_SOURCE:
-        require(rel in files, f"source archive missing required input {rel}")
-        require(files[rel].strip(), f"source archive required input is empty: {rel}")
-    try:
-        metadata = json.loads(decode(files["atlas/info.json"], "source archive atlas/info.json"))
-    except ValueError as exc:
-        raise ReleaseError(f"source archive atlas/info.json is invalid JSON: {exc}") from exc
-    require(metadata == manifest, "source archive atlas/info.json does not match release manifest")
-    require(files["LICENSE"] == zip_files["LICENSE"],
-            "ZIP LICENSE does not match source LICENSE")
-    require(files["data-src/NOTICE-atlas.md"] == zip_files["NOTICE.md"],
-            "ZIP NOTICE.md does not match source data-src/NOTICE-atlas.md")
-    require(files["atlas/changelog.txt"] == zip_files["changelog.txt"],
-            "ZIP changelog.txt does not match source atlas/changelog.txt")
+def check_source(path, version):
+    prefix = f"F-Earth-{version}"
+    required = {"LICENSE", "NOTICE.md", "README.md", "README.zh-CN.md",
+                "docs/build.md", "docs/build.zh-CN.md",
+                "f-earth/prototypes/terrain.lua", "tools/requirements.txt"}
+    for pattern in ("atlas/*.lua", "atlas/*.json", "atlas/locale/*.cfg", "atlas/changelog.txt",
+                    "data-src/*.json", "data-src/*.csv", "data-src/*.md", "data-src/*.txt", "tools/*.py"):
+        required.update(p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern))
+    seen = set()
+    with tarfile.open(path, "r|gz") as archive:
+        for member in archive:
+            name = member.name
+            parts = name.split("/")
+            require(parts[0] == prefix and "\\" not in name and
+                    not {"", ".", "..", ".aed", "aed.toml", ".git", "cache", "__pycache__"}.intersection(parts),
+                    f"Unexpected source path {name}")
+            require(name not in seen, f"Duplicate source path {name}")
+            seen.add(name)
+            if member.isdir():
+                continue
+            require(member.isfile() and len(parts) > 1, f"Invalid source file or link {name}")
+            rel = "/".join(parts[1:])
+            if rel in required:
+                require(archive.extractfile(member).read() == (ROOT / rel).read_bytes(),
+                        f"Stale source input {rel}")
+                required.remove(rel)
+    require(not required, f"Missing source inputs {sorted(required)}")
 
 
-def check_release(directory, repo_root=None):
-    manifest = load_manifest(REPO_ROOT if repo_root is None else repo_root)
-    version = manifest["version"]
-    root_name = f"f-earth_{version}"
-    zip_name, tar_name = f"{root_name}.zip", f"{root_name}-source.tar.gz"
-    directory = Path(directory).expanduser().resolve()
-    require(directory.is_dir(), f"release directory does not exist: {directory}")
-    zip_path, tar_path = directory / zip_name, directory / tar_name
-    require(zip_path.is_file(), f"missing release ZIP: {zip_path}")
-    require(tar_path.is_file(), f"missing source archive: {tar_path}")
-    require((directory / "SHA256SUMS").is_file(), f"missing SHA256SUMS in {directory}")
-    check_checksums(directory, (zip_name, tar_name))
-    zip_files = read_zip(zip_path, root_name)
-    check_zip_metadata(zip_files, manifest, version)
-    check_source(tar_path, f"F-Earth-{version}", manifest, zip_files)
+def check_release(directory):
+    directory = Path(directory)
+    info = json.loads((ROOT / "atlas/info.json").read_text(encoding="utf-8"))
+    for field, value in {"name": "f-earth", "title": "F-Earth", "factorio_version": "2.1",
+                         "homepage": HOME, "dependencies": [
+                             "base >= 2.1.24", "? alien-biomes >= 0.8.1", "? elevated-rails"]}.items():
+        require(info.get(field) == value, f"Unexpected atlas/info.json {field}")
+    require(not any(v for k, v in info.items() if k.endswith("_required")),
+            "A required expansion feature would prevent Base-only play")
+    version = info["version"]
+    require(re.fullmatch(r"\d+\.\d+\.\d+", version)
+            and max(map(int, version.split("."))) <= 65535, "Invalid atlas/info.json version")
+    require(info["author"].strip() and 0 < len(info["description"].strip()) <= 500,
+            "Invalid atlas/info.json author or description")
+    mod = directory / f"f-earth_{version}.zip"
+    source = directory / f"f-earth_{version}-source.tar.gz"
+    check_sums(directory, (mod, source))
+    check_zip(mod, info)
+    check_source(source, version)
     return version
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(
-        description="Check a local F-Earth release directory without network access or extraction.")
-    parser.add_argument("--directory", type=Path, default=REPO_ROOT / "dist" / "atlas",
-                        help="release directory (default: <repository>/dist/atlas)")
-    args = parser.parse_args(argv)
-    try:
-        version = check_release(args.directory)
-    except Exception as exc:
-        print(f"release check failed: {exc}", file=sys.stderr)
-        return 1
-    print(f"release check passed: f-earth {version}")
-    return 0
-
-
 if __name__ == "__main__":
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--directory", type=Path, default=ROOT / "dist/atlas")
+    try:
+        print("Verified F-Earth", check_release(parser.parse_args().directory))
+    except (ValueError, OSError, KeyError, BadZipFile, tarfile.TarError, configparser.Error,
+            SyntaxError, zlib.error, EOFError) as exc:
+        sys.exit(f"Release check failed: {exc}")

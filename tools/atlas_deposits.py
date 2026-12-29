@@ -13,12 +13,16 @@ import math
 from pathlib import Path
 
 import numpy as np
+import shapely
 
 from atlas_sources import source
 from terra_segments import min_tree
 
 WIKIDATA = Path(__file__).resolve().parents[1] / "data-src/uranium.json"
 WIKIDATA_SHA = "fb8be126eea0617ae2018b61303009ccb031545da84047abb829d13e0525160b"
+# Reviewed source IDs, scoped to the pinned tables. Never insert replacement
+# coordinates. See docs/research/resources.md for the corroborating evidence.
+EXCLUSIONS = json.loads(WIKIDATA.with_name("deposit-exclusions.json").read_bytes())
 GEM = {"iron": "capacity", "coal": "prod-coal", "oil": "prod-oil"}
 LIMITS = {"iron": 125, "copper": 135, "coal": 125, "oil": 135, "uranium": 80}
 
@@ -43,8 +47,11 @@ def gem_sites(data, key):
         p = feature["properties"]
         if p["status"] != "operating" or p["location-accuracy"] == "country-level only":
             continue
-        weight = numeric(p.get(GEM[key]))
-        if key == "coal" and not weight:
+        if p.get("project-id") in EXCLUSIONS[key]:
+            continue
+        value = p.get(GEM[key])
+        weight = numeric(value)
+        if key == "coal" and (value is None or not str(value).strip()):
             weight = numeric(p.get("capacity"))
         if weight and p.get("Latitude") not in (None, "") and p.get("Longitude") not in (None, ""):
             yield site(p["Longitude"], p["Latitude"], weight)
@@ -57,9 +64,12 @@ def raw_sites(data_dir, *, fetch=False):
         result[key] = list(gem_sites(json.loads(path.read_bytes()), key))
     copper = []
     for kind in ("porphyry", "sed", "vms"):
-        path = source(data_dir, f"copper_{kind}", fetch=fetch)
+        layer = f"copper_{kind}"
+        path = source(data_dir, layer, fetch=fetch)
         with path.open(encoding="latin-1", newline="") as f:
             for row in csv.DictReader(f):
+                if row["rec_id"] in EXCLUSIONS.get(layer, {}):
+                    continue
                 grade = numeric(row["cugrd"])
                 # Volcanogenic massive sulfides can be principally zinc or lead.
                 if kind != "vms" or grade:
@@ -73,7 +83,7 @@ def raw_sites(data_dir, *, fetch=False):
     return result
 
 
-def select(sites, land, limit):
+def select(sites, land, limit, *, coasts=()):
     """Weight geographic spread more than size after retaining the strongest site."""
     h, w = land.shape
     best = {}
@@ -82,6 +92,13 @@ def select(sites, land, limit):
         row = min(int((90 - y) / 180 * h), h-1)
         if land[row, col] > 0:
             best[x, y] = max(score, best.get((x, y), 0))
+    # The 4096-column mask alone can accept sites just offshore. Check both
+    # the 1:10m reference and the simplified game geometry before sampling.
+    if coasts and best:
+        xy = list(best)
+        x, y = np.asarray(xy).T
+        onshore = np.logical_and.reduce([shapely.contains_xy(g, x, y) for g in coasts])
+        best = {p: best[p] for p, keep in zip(xy, onshore) if keep}
     if not best:
         raise ValueError("No land sites for this resource")
     ranked = sorted(best, key=lambda xy: (-best[xy], xy))
@@ -111,12 +128,12 @@ def _offset(x):
     return f"min(abs{dx}, 360 - abs{dx})"
 
 
-def compile_deposits(data_dir, field, *, fetch=False):
+def compile_deposits(data_dir, field, *, coasts=(), fetch=False):
     by_resource = raw_sites(data_dir, fetch=fetch)
     out = ["data:extend({"]
     report = {}
     for key, limit in LIMITS.items():
-        sites = select(by_resource[key], field, limit)
+        sites = select(by_resource[key], field, limit, coasts=coasts)
         calls = []
         for x, y in sites:
             calls.append(f"{_offset(x)}^2 + (fe_lat - ({y:.7f}))^2")

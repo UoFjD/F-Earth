@@ -1,9 +1,15 @@
 ---------------------------------------------------------------------------------------------------
-Version: 0.4.10
+Version: 0.5.0
 Date: 2026-12-29
+  Balancing:
+    - Stone patches on Earth maps now contain twice as much stone for landfill.
+  Bugfixes:
+    - Fixed coal sites with zero production being ranked by capacity.
+    - Removed resource bonuses at conflicting coordinates and checked both coastlines for offshore sites.
   Changes:
-    - Updated release metadata, descriptions and translations.
-    - Added source archive and source tree links to SOURCE.txt. Map generation is unchanged.
+    - Listed Elevated Rails as an optional dependency. The base game is still sufficient.
+    - The mod list now links to GitHub. The map presets explain where the map ends and how scale affects travel.
+    - SOURCE.txt links to the source archive and Git tag for this version.
 ---------------------------------------------------------------------------------------------------
 Version: 0.4.9
 Date: 2026-12-29

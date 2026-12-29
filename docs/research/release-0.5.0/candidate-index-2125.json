@@ -1,0 +1,15 @@
+{
+  "cells": 64800,
+  "first_differences": [],
+  "indexed_words": 80045,
+  "mismatches": 0,
+  "occupied_cells": 24842,
+  "sha256": "16ebd003dd5254ed98c50c10d45f0545c83053c675cc95011f4bb215301c1772",
+  "slots": 17,
+  "versions": {
+    "base": "2.1.25",
+    "expansion": "2.1.25",
+    "f-earth": "0.4.10"
+  },
+  "words": 1101600
+}

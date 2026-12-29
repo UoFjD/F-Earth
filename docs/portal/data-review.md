@@ -1,0 +1,20 @@
+# Data and attribution review for 0.5.0
+
+[Shipped notice](../../data-src/NOTICE-atlas.md) | [Software license](../../LICENSE) | [Resource checks](../research/resources.en.md)
+
+F-Earth and its tools are distributed under GNU GPL version 3 only. This review covers the files shipped in the mod and its source archive. The external archives in `data-src/cache` stay out of both distributions. An input being publicly downloadable does not establish permission to mirror the original collection.
+
+| Input | What is distributed | Source and terms |
+|---|---|---|
+| Terra Nauvis 1.3.0 | Adapted segment calculations in [terra_segments.py](../../tools/terra_segments.py) and emitted expressions. No map data or assets. | [Upstream](https://github.com/jakemismas/factorio-terra-nauvis/tree/b701cf97cd4a4ba1c851fb4c0d35bd097edf8cef), GPLv3. Attribution, modification date and source hash are in the notice. |
+| Natural Earth | Simplified land, lake, river and canal geometry. The thumbnail is rendered from the model. | [Public domain](https://www.naturalearthdata.com/about/terms-of-use/). |
+| Eurostat GISCO SeaRoute | Two adapted centerlines, Kiel and Corinth. No network archive, ship tracks or software. | The [pinned repository](https://github.com/eurostat/searoute/tree/88a2e568a8e0144d1f5a81c3931a7bc2bcce6901) includes [EUPL 1.2](../../data-src/LICENSE-SeaRoute.txt), whose appendix lists GPLv3. The notice identifies the changes and credits the underlying route sources. The network includes third-party contributions. The repository license alone does not establish rights to redistribute every original layer. See [Eurostat reuse terms](https://ec.europa.eu/eurostat/web/main/help/copyright-notice). |
+| NCEP/NCAR Reanalysis 1 | Resampled annual temperature and precipitation fields. | [NOAA PSL](https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html) acknowledged in the shipped notice. |
+| SRTM15+ | Derived ridges and relative heights from the [GMT grid](https://www.generic-mapping-tools.org/remote-datasets/earth-relief.html). | [Tozer et al.](https://doi.org/10.1029/2019EA000658) and the authors' [CC BY 4.0 grid publication](https://doi.org/10.6084/m9.figshare.7979780.v2) are credited. That publication and the resampled 2.7 build input have different files. |
+| Global Energy Monitor | Selected coordinates, rounded to seven decimal places in Lua. No full tracker or wiki content. | [GEM data policy](https://globalenergymonitor.org/wp-content/uploads/2024/02/GEM_Europe_Gas_Tracker_2024.pdf#page=2), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The notice credits each tracker, edition and filtering step. |
+| USGS copper deposits | Selected locations from three USGS_MRDS tables. | [USGS credits policy](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits). Credit the [intermediate compilation](https://github.com/dawn-a/Global-copper-deposit-dataset/tree/b4ac3852ea0d36e25d3fbbf456ff8ee43e966318) and [paper](https://doi.org/10.1002/gdj3.70040). No separate license for redistributing the entire compilation was identified. |
+| Smithsonian Global Volcanism Program | Five factual columns from 1,206 records in the source, 80 centers in Lua. | [Smithsonian terms](https://volcano.si.edu/gvp_termsofuse.cfm), CC0 for the data used. No images copied. |
+| Wikidata | Query, item IDs and rounded locations for 157 mines in the source, 80 centers in Lua. | [Structured data license](https://www.wikidata.org/wiki/Wikidata:Licensing), CC0. |
+| Independent evaluation | Aggregate counts from [Jasansky et al.](https://zenodo.org/records/7369478) and [PRIO PETRODATA](https://www.prio.org/data/11). | Validation only. Neither database is shipped or used to select bonus sites. |
+
+The gallery contains in-game previews and menu screenshots. See [Wube's terms](https://factorio.com/terms-of-service) and the media provision in the license supplied with [Alien Biomes](https://mods.factorio.com/mod/alien-biomes). Credits are attached to the gallery and mod description. The mod contains no game sprites, Alien Biomes textures or third-party mod archives.

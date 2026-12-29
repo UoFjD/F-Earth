@@ -1,0 +1,53 @@
+{
+  "version": "0.4.10",
+  "seed": 42,
+  "base": "2.1.24",
+  "layout": "Pacific",
+  "start": "Tasmania",
+  "ab": false,
+  "longitude": 146.35,
+  "route": [
+    {
+      "tiles_per_degree": 150,
+      "x": -147,
+      "south_y": -268,
+      "north_y": -567,
+      "wet_tiles": 298,
+      "total_between_shores": 298,
+      "distances": {
+        "land": 0,
+        "coastal_or_water": 15,
+        "deepwater": 283,
+        "ford": 0
+      }
+    },
+    {
+      "tiles_per_degree": 270,
+      "x": -265,
+      "south_y": -483,
+      "north_y": -1021,
+      "wet_tiles": 537,
+      "total_between_shores": 537,
+      "distances": {
+        "land": 0,
+        "coastal_or_water": 18,
+        "deepwater": 519,
+        "ford": 0
+      }
+    },
+    {
+      "tiles_per_degree": 450,
+      "x": -441,
+      "south_y": -806,
+      "north_y": -1699,
+      "wet_tiles": 892,
+      "total_between_shores": 892,
+      "distances": {
+        "land": 0,
+        "coastal_or_water": 18,
+        "deepwater": 874,
+        "ford": 0
+      }
+    }
+  ]
+}

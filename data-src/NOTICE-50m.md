@@ -1,15 +1,14 @@
-# F-Earth NOTICE
+# F-Earth vector and coast research builds
 
-F-Earth is an independent implementation released under the GNU General Public
-License v3.0 or later (`GPL-3.0-or-later`). No source code, city tables, fitted
-parameters, or raster assets from other Earth-map mods are copied into this
-project.
+This notice covers the historical vector and coast profiles only. Their original
+GNU General Public License grant, version 3 or later (`GPL-3.0-or-later`),
+remains in effect. The current Atlas distribution has a separate notice.
 
 ## Map data
 
 The vector profile uses Natural Earth Physical Vectors at 1:50m scale for the
 primary coastline, and 1:10m scale for bank restoration and additional lakes.
-Both datasets are public domain:
+Both datasets are in the public domain.
 
 - 1:50m dataset page: https://www.naturalearthdata.com/downloads/50m-physical-vectors/
 - 1:10m dataset page: https://www.naturalearthdata.com/downloads/10m-physical-vectors/
@@ -24,16 +23,10 @@ Exact download URLs and SHA-256 digests are recorded in
 `data-src/sources.json` for the 1:10m bank and additional-lake inputs in the
 source repository.
 
-## Architectural credit
+## Credits
 
-The following projects informed the architecture without contributing code:
+Terra Nauvis by Jake Mismas informed the early work on tent functions,
+expression trees and saved map parameters. EarthMaps by HySpeed and
+Factorio World by TheOddler inspired the world scale and map layout.
 
-- **Terra Nauvis** (`jakedotjar`): separable dyadic tent basis ideas, balanced
-  expression trees, and storing world-generation parameters as saved map
-  property expressions.
-- **EarthMaps** (`HySpeed`): Earth map scale and standalone Earth-world
-  presentation concepts.
-- **Factorio World**: long-form Factorio Earth-map modding precedent.
-
-Factorio is a trademark of Wube Software. This mod is not affiliated with or
-endorsed by Wube Software.
+Factorio is a trademark of Wube Software. F-Earth is unaffiliated with Wube Software.

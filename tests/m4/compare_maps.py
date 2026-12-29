@@ -153,8 +153,6 @@ def parse_args(argv=None):
     args = parser.parse_args(argv)
     if args.runs < 1:
         parser.error("--runs must be positive")
-    if args.terra is None and args.previous is None:
-        parser.error("at least one of --terra or --previous is required")
     return args
 
 

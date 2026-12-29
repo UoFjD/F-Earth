@@ -61,6 +61,7 @@ def make_fake_repo(root):
     (root / "LICENSE").write_text("FIXTURE LICENSE\n", encoding="utf-8")
     notice_dir = root / "data-src"
     notice_dir.mkdir(parents=True)
+    shutil.copyfile(REPO / "data-src/LICENSE-SeaRoute.txt", notice_dir / "LICENSE-SeaRoute.txt")
     (notice_dir / "NOTICE-50m.md").write_text(
         "FIXTURE 50M NOTICE\n", encoding="utf-8")
     (notice_dir / "NOTICE-atlas.md").write_text(
@@ -118,25 +119,25 @@ def synthetic_layers():
 
 class AtlasProfileTests(unittest.TestCase):
     def test_release_metadata_and_license_from_repository(self):
-        description = ("Explore Earth on Nauvis with 107 starting locations, "
-                       "10 map scales and native map previews. Follow real "
-                       "coastlines, rivers and mountain ranges. Supports Space "
-                       "Age and Alien Biomes.")
-        chinese = ("在新地星上重现真实地球的海岸、河流与山脉。通过原生地图预览选择 "
-                   "107 个出生地点和 10 档比例尺，支持 Space Age 和 Alien Biomes。")
         self.assertEqual(ATLAS_VERSION, package_mod.ATLAS_VERSION)
-        self.assertEqual(ATLAS_MANIFEST["description"], description)
         self.assertEqual(ATLAS_MANIFEST["homepage"],
                          "https://github.com/UoFjD/F-Earth")
         self.assertEqual(ATLAS_MANIFEST["dependencies"], [
-            "base >= 2.1.24", "? alien-biomes >= 0.8.1"])
+            "base >= 2.1.24", "? alien-biomes >= 0.8.1", "? elevated-rails"])
+
         def description_from(path):
             lines = path.read_text(encoding="utf-8").splitlines()
             return lines[lines.index("[mod-description]") + 1].split("=", 1)[1]
-        self.assertEqual(description_from(REPO / "atlas/locale/en.cfg"),
-                         description)
-        self.assertEqual(description_from(REPO / "atlas/locale/zh-CN.cfg"),
-                         chinese)
+
+        description = description_from(REPO / "atlas/locale/en.cfg")
+        chinese = description_from(REPO / "atlas/locale/zh-CN.cfg")
+        self.assertEqual(ATLAS_MANIFEST["description"], description)
+        catalog = json.loads((REPO / "atlas/starts.json").read_text())
+        for text in (description, chinese):
+            self.assertIn(str(sum(len(r["sites"]) for r in catalog["regions"])), text)
+            self.assertIn(str(len(catalog["scales"])), text)
+            self.assertIn("Space Age", text)
+            self.assertIn("Alien Biomes", text)
         with tempfile.TemporaryDirectory() as work:
             report = package_mod.package_atlas_model(
                 synthetic_model(), synthetic_rivers(), synthetic_canals(),
@@ -150,15 +151,14 @@ class AtlasProfileTests(unittest.TestCase):
                 self.assertEqual(meta, ATLAS_MANIFEST)
                 self.assertEqual(meta["version"], ATLAS_VERSION)
                 self.assertEqual(meta["dependencies"], [
-                    "base >= 2.1.24", "? alien-biomes >= 0.8.1"])
+                    "base >= 2.1.24", "? alien-biomes >= 0.8.1", "? elevated-rails"])
                 self.assertNotIn("license", meta)  # Set separately on the Mod Portal.
                 changelog = read("changelog.txt")
-                self.assertEqual(changelog.splitlines()[:3], [
-                    "-" * 99, f"Version: {ATLAS_VERSION}", "Date: 2026-12-29"])
-                first_entry = changelog.split("-" * 99)[1]
-                self.assertIn("SOURCE.txt", first_entry)
-                self.assertIn("Map generation is unchanged", first_entry)
+                self.assertEqual(changelog.splitlines()[:2], [
+                    "-" * 99, f"Version: {ATLAS_VERSION}"])
                 self.assertEqual(read("LICENSE"), (REPO / "LICENSE").read_text())
+                self.assertEqual(read("LICENSE-SeaRoute.txt"),
+                                 (REPO / "data-src/LICENSE-SeaRoute.txt").read_text())
                 notice = read("NOTICE.md")
                 self.assertIn("SPDX-License-Identifier: GPL-3.0-only", notice)
                 self.assertIn("Copyright (C) 2026 Jake Mismas", notice)
@@ -169,9 +169,10 @@ class AtlasProfileTests(unittest.TestCase):
                     f"{homepage}/releases/download/v{ATLAS_VERSION}/"
                     f"f-earth_{ATLAS_VERSION}-source.tar.gz", source)
                 self.assertIn(f"{homepage}/tree/v{ATLAS_VERSION}", source)
-                self.assertIn("GPLv3-only", source)
+                self.assertIn("GPL-3.0-only", source)
                 self.assertIn("rebuild", source)
-                self.assertIn("README.md", source)
+                self.assertIn("docs/build.md", source)
+                self.assertIn("docs/build.zh-CN.md", source)
                 self.assertIn(f"f-earth={description}\n",
                               read("locale/en/f-earth.cfg"))
                 self.assertIn(f"f-earth={chinese}\n",
@@ -288,6 +289,19 @@ class AtlasProfileTests(unittest.TestCase):
                     f"f-earth_{ATLAS_VERSION}/info.json"))
             self.assertEqual(meta, manifest)
             self.assertEqual(meta["dependencies"], manifest["dependencies"])
+
+    def test_atlas_rejects_a_mismatched_release_manifest(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = make_fake_repo(Path(work) / "repo")
+            # A real build needs only terrain.lua from the historical mod directory.
+            (root / "f-earth/info.json").unlink()
+            package_mod.package_atlas_model(synthetic_model(), synthetic_rivers(),
+                                            synthetic_canals(), synthetic_layers(), work, root)
+            manifest = root / "atlas/info.json"
+            manifest.write_text(json.dumps(dict(ATLAS_MANIFEST, version="9.9.9")))
+            with self.assertRaisesRegex(ValueError, "version"):
+                package_mod.package_atlas_model(synthetic_model(), synthetic_rivers(),
+                                                synthetic_canals(), synthetic_layers(), work, root)
 
     def test_default_is_the_complete_world(self):
         with mock.patch.object(package_mod,"build_atlas_package",return_value={}) as build:

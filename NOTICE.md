@@ -19,10 +19,13 @@ revision, changes, geographic sources and separate data licenses.
 Earlier grants remain in effect for the versions they cover. The historical
 [10m](data-src/NOTICE-10m.md) and [vector shoreline](data-src/NOTICE-50m.md)
 notices apply only to those research profiles. Neither uses the Atlas additions.
-All geographic inputs are sourced independently of Terra Nauvis.
+All geographic inputs are sourced independently of Terra Nauvis. The Atlas
+ZIP includes the [SeaRoute licence](data-src/LICENSE-SeaRoute.txt) for
+the two adapted routes. See the [data review](docs/portal/data-review.md)
+for the scope of the distributed files.
 
 Factorio and its artwork belong to Wube Software. Some screenshots in
-`docs/research` also show art from [Alien Biomes](https://mods.factorio.com/mod/alien-biomes)
+`docs/research` and `docs/portal` also show art from [Alien Biomes](https://mods.factorio.com/mod/alien-biomes)
 by Earendel. The software license does not extend to that artwork.
 The mod ZIP contains no game or third-party artwork. F-Earth is
 unaffiliated with Wube Software.

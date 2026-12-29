@@ -157,7 +157,7 @@ def run_probe(game, package, slots, xs, ys):
 
 
 def uses_shelf_cells(version):
-    return is_native_atlas(version) and int(version.rsplit(".", 1)[1]) >= 7
+    return is_native_atlas(version) and tuple(map(int, version.split("."))) >= (0, 4, 7)
 
 
 def verify(game, data, package):

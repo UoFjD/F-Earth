@@ -4,7 +4,7 @@
 
 [Install](../../README.md) / [Build](../build.md) / [Specification in Chinese](../ryugi/specs/2026-12-27-f-earth-design.md) / [Inputs and license](../../data-src/NOTICE-atlas.md) / [Build summary](atlas/build.json)
 
-The site table below remains current through **0.4.10**. This report records historical **0.4.0** measurements. [0.4.1 biome support](alien-biomes.en.md), [0.4.2 performance work in Chinese](performance.md), and [0.4.3 volcanoes and snowline](thermal.en.md) reuse the same table.
+The site table below remains current through **0.5.0**. This report records historical **0.4.0** measurements. [0.4.1 biome support](alien-biomes.en.md), [0.4.2 performance work in Chinese](performance.md), and [0.4.3 volcanoes and snowline](thermal.en.md) reuse the same table.
 
 ## Starting locations
 
@@ -86,13 +86,13 @@ Coast and coarse resource terms and related items total 14,959, waterways 1,969,
 
 ## Reproduction
 
-The 0.4.0 record on this page corresponds to Git commit `8ab28b8`. The example below keeps the original 0.4.9 package path. Replace the ZIP filename with the version under test.
+The historical 0.4.0 results correspond to Git commit `8ab28b8`. The commands below use the 0.5.0 package and probes, including the updated coal site sample.
 
 Run from the repository root. The `raw_report_sha256` field in the location regression record corresponds to full output with `--all`. In the example below, `GAME` points to the Factorio installation directory. Tests use only temporary configuration, maps, and test mods.
 
 ```sh
 python tools/package_mod.py --data data-src/cache --out-dir dist/atlas --fetch
-Z=dist/atlas/f-earth_0.4.9.zip
+Z=dist/atlas/f-earth_0.5.0.zip
 GAME=/path/to/factorio
 python -m unittest discover -s tests
 luajit tests/bounds.lua

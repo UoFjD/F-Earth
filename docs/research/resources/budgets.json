@@ -1,0 +1,41 @@
+{
+  "silo_research_packs": {
+    "automation-science-pack": 5960,
+    "logistic-science-pack": 5785,
+    "chemical-science-pack": 3350,
+    "production-science-pack": 1600,
+    "utility-science-pack": 1000
+  },
+  "research_silo_and_one_rocket": {
+    "iron-ore": 247590.833,
+    "copper-ore": 188862.5,
+    "coal": 19091.667,
+    "stone": 19666.667,
+    "uranium-ore": 0,
+    "crude-oil": 531581.197
+  },
+  "spm100_six": {
+    "iron-ore": 14786.833,
+    "copper-ore": 14828.75,
+    "coal": 1361.667,
+    "stone": 1166.667,
+    "uranium-ore": 0,
+    "crude-oil": 41803.419
+  },
+  "spm100_seven": {
+    "iron-ore": 15361.833,
+    "copper-ore": 14878.75,
+    "coal": 1861.667,
+    "stone": 2166.667,
+    "uranium-ore": 0,
+    "crude-oil": 41803.419
+  },
+  "landfill": {
+    "iron-ore": 0,
+    "copper-ore": 0,
+    "coal": 0,
+    "stone": 50.0,
+    "uranium-ore": 0,
+    "crude-oil": 0
+  }
+}

@@ -1,6 +1,4 @@
 """Keep reloads, warmups and optional mod state visible in comparisons."""
-import contextlib
-import io
 import json
 from pathlib import Path
 import sys
@@ -68,12 +66,10 @@ class ComparisonTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bench.measurements(log, 2)
 
-    def test_cli_requires_at_least_terra_or_previous(self):
+    def test_cli_can_benchmark_only_the_candidate_or_include_comparisons(self):
         base = ["--zip", "candidate.zip", "--ab-dir", "ab", "--output", "out.json"]
-        with contextlib.redirect_stderr(io.StringIO()):
-            with self.assertRaises(SystemExit) as caught:
-                bench.parse_args(base)
-        self.assertEqual(caught.exception.code, 2)
+        args = bench.parse_args(base)
+        self.assertEqual(bench.variants_for(args), {"candidate": Path("candidate.zip")})
         args = bench.parse_args(base + ["--previous", "previous.zip"])
         self.assertIsNone(args.terra)
         self.assertEqual(args.previous, Path("previous.zip"))

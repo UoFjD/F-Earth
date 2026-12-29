@@ -252,6 +252,8 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
     name = str(source_info["name"])
     version = (str(source_info["version"])
                if version is None else str(version))
+    if current_atlas and version != source_info["version"]:
+        raise ValueError("Atlas manifest version differs from the package version")
     root_name = f"{name}_{version}"
     # Keep the old research profiles reproducible without installing their
     # startup settings, coordinate schema or locale in the playable package.
@@ -269,10 +271,9 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
         for relative in module_files:
             destination = build_root / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(module_dir / relative, destination)
-        if current_atlas:
-            shutil.copyfile(info_path, build_root / "info.json")
-        elif rewrite_version:
+            source = info_path if relative == Path("info.json") else module_dir / relative
+            shutil.copyfile(source, destination)
+        if rewrite_version and not current_atlas:
             staged_info = dict(source_info)
             staged_info["version"] = version
             if atlas is not None:
@@ -309,6 +310,7 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
             render_thumbnail(model["field"], THUMBNAIL_SIZE))
         if atlas is not None:
             _stage_atlas(build_root, root, atlas)
+            shutil.copyfile(root / "data-src/LICENSE-SeaRoute.txt", build_root / "LICENSE-SeaRoute.txt")
             if current_atlas:
                 shutil.copyfile(root / "atlas/changelog.txt", build_root / "changelog.txt")
                 homepage = str(source_info["homepage"]).rstrip("/")
@@ -317,16 +319,15 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
                     f"{root_name}-source.tar.gz")
                 tree_url = f"{homepage}/tree/v{version}"
                 (build_root / "SOURCE.txt").write_text(
-                    f"F-Earth {version} is distributed under GPLv3-only terms "
-                    "(GNU GPL version 3 only, SPDX GPL-3.0-only).\n"
-                    "See LICENSE for the terms and NOTICE.md for credits and data sources.\n\n"
-                    "Source archive:\n"
+                    f"F-Earth {version} is licensed under GNU GPL version 3 only (GPL-3.0-only).\n"
+                    "See LICENSE for the full terms and NOTICE.md for credits and data sources.\n\n"
+                    "Source archive\n"
                     f"{source_url}\n"
-                    "Versioned source tree:\n"
+                    "\nBrowse the source for this release\n"
                     f"{tree_url}\n\n"
-                    "This ZIP contains the Lua loaded by Factorio. To rebuild the matching package,\n"
-                    "check out the versioned source tree and follow README.md, including the pinned\n"
-                    "external map inputs in the data-src manifests. The game does not need the source archive.\n",
+                    "To rebuild the mod, unpack the source archive and follow docs/build.md\n"
+                    "or docs/build.zh-CN.md. Use --fetch for missing datasets listed in data-src/.\n"
+                    "Players only need the mod ZIP.\n",
                     encoding="utf-8", newline="\n")
 
         entries = {}
@@ -686,7 +687,8 @@ def _atlas_layers(data_dir, model, land, *, fetch=False):
     import atlas_relief
     import atlas_volcanoes
 
-    ores, sites = atlas_deposits.compile_deposits(data_dir, model["field"], fetch=fetch)
+    ores, sites = atlas_deposits.compile_deposits(
+        data_dir, model["field"], coasts=_atlas_coasts(model), fetch=fetch)
     temperature, moisture = atlas_climate.load_grids(data_dir, fetch=fetch)
     return {
         "climate": atlas_climate.emit_grids(temperature, moisture),

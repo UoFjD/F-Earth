@@ -19,10 +19,10 @@ BOUNDS_PROBE_LUA = HERE / "bounds.lua"
 ATLAS_VERSION = json.loads(
     (HERE.parents[1] / "atlas" / "info.json").read_text(encoding="utf-8")
 )["version"]
-_ATLAS_MAJOR, _ATLAS_MINOR, _ATLAS_PATCH = map(int, ATLAS_VERSION.split("."))
-FULL_ATLAS_VERSIONS = tuple(
-    f"{_ATLAS_MAJOR}.{_ATLAS_MINOR}.{patch}"
-    for patch in range(3, _ATLAS_PATCH + 1)
+_FAMILY, _PATCH = ATLAS_VERSION.rsplit(".", 1)
+FULL_ATLAS_VERSIONS = (
+    *(f"0.4.{patch}" for patch in range(3, 10)),
+    *(f"{_FAMILY}.{patch}" for patch in range(int(_PATCH) + 1)),
 )
 BOUNDARY_MODES = ("out-of-map", "deepwater")
 ALLOWED_SETTING_KEYS = frozenset({
@@ -161,7 +161,7 @@ def _integer(markers, key, label):
 
 
 def is_native_atlas(version):
-    return isinstance(version, str) and re.fullmatch(r"0\.4\.[0-9]+", version) is not None
+    return isinstance(version, str) and re.fullmatch(r"0\.[45]\.[0-9]+", version) is not None
 
 
 def vector_version(package):
