@@ -16,6 +16,9 @@ import numpy as np
 import shapely as sh
 
 REPO = Path(__file__).resolve().parents[1]
+ATLAS_MANIFEST = json.loads(
+    (REPO / "atlas" / "info.json").read_text(encoding="utf-8"))
+ATLAS_VERSION = ATLAS_MANIFEST["version"]
 sys.path.insert(0, str(REPO / "tools"))
 import atlas_water  # noqa: E402
 import cell_winding  # noqa: E402
@@ -115,31 +118,64 @@ def synthetic_layers():
 
 class AtlasProfileTests(unittest.TestCase):
     def test_release_metadata_and_license_from_repository(self):
+        description = ("Explore Earth on Nauvis with 107 starting locations, "
+                       "10 map scales and native map previews. Follow real "
+                       "coastlines, rivers and mountain ranges. Supports Space "
+                       "Age and Alien Biomes.")
+        chinese = ("在新地星上重现真实地球的海岸、河流与山脉。通过原生地图预览选择 "
+                   "107 个出生地点和 10 档比例尺，支持 Space Age 和 Alien Biomes。")
+        self.assertEqual(ATLAS_VERSION, package_mod.ATLAS_VERSION)
+        self.assertEqual(ATLAS_MANIFEST["description"], description)
+        self.assertEqual(ATLAS_MANIFEST["homepage"],
+                         "https://github.com/UoFjD/F-Earth")
+        self.assertEqual(ATLAS_MANIFEST["dependencies"], [
+            "base >= 2.1.24", "? alien-biomes >= 0.8.1"])
+        def description_from(path):
+            lines = path.read_text(encoding="utf-8").splitlines()
+            return lines[lines.index("[mod-description]") + 1].split("=", 1)[1]
+        self.assertEqual(description_from(REPO / "atlas/locale/en.cfg"),
+                         description)
+        self.assertEqual(description_from(REPO / "atlas/locale/zh-CN.cfg"),
+                         chinese)
         with tempfile.TemporaryDirectory() as work:
             report = package_mod.package_atlas_model(
                 synthetic_model(), synthetic_rivers(), synthetic_canals(),
                 synthetic_layers(), work)
             path = Path(report["path"])
+            self.assertEqual(path.name, f"f-earth_{ATLAS_VERSION}.zip")
             with ZipFile(path) as archive:
                 def read(name):
                     return archive.read(f"{path.stem}/{name}").decode()
                 meta = json.loads(read("info.json"))
-                self.assertEqual(path.name, f'f-earth_{meta["version"]}.zip')
-                self.assertEqual(meta["name"], "f-earth")
-                self.assertEqual(meta["factorio_version"], "2.1")
+                self.assertEqual(meta, ATLAS_MANIFEST)
+                self.assertEqual(meta["version"], ATLAS_VERSION)
                 self.assertEqual(meta["dependencies"], [
                     "base >= 2.1.24", "? alien-biomes >= 0.8.1"])
-                for key in ("title", "author", "description"):
-                    self.assertTrue(meta[key].strip())
                 self.assertNotIn("license", meta)  # Set separately on the Mod Portal.
-                self.assertEqual(read("changelog.txt").splitlines()[:2],
-                                 ["-" * 99, f'Version: {meta["version"]}'])
+                changelog = read("changelog.txt")
+                self.assertEqual(changelog.splitlines()[:3], [
+                    "-" * 99, f"Version: {ATLAS_VERSION}", "Date: 2026-12-29"])
+                first_entry = changelog.split("-" * 99)[1]
+                self.assertIn("SOURCE.txt", first_entry)
+                self.assertIn("Map generation is unchanged", first_entry)
                 self.assertEqual(read("LICENSE"), (REPO / "LICENSE").read_text())
                 notice = read("NOTICE.md")
                 self.assertIn("SPDX-License-Identifier: GPL-3.0-only", notice)
                 self.assertIn("Copyright (C) 2026 Jake Mismas", notice)
                 self.assertIn("2026-12-28", notice)
-                self.assertIn(f"{path.stem}-source.tar.gz", read("SOURCE.txt"))
+                source = read("SOURCE.txt")
+                homepage = ATLAS_MANIFEST["homepage"].rstrip("/")
+                self.assertIn(
+                    f"{homepage}/releases/download/v{ATLAS_VERSION}/"
+                    f"f-earth_{ATLAS_VERSION}-source.tar.gz", source)
+                self.assertIn(f"{homepage}/tree/v{ATLAS_VERSION}", source)
+                self.assertIn("GPLv3-only", source)
+                self.assertIn("rebuild", source)
+                self.assertIn("README.md", source)
+                self.assertIn(f"f-earth={description}\n",
+                              read("locale/en/f-earth.cfg"))
+                self.assertIn(f"f-earth={chinese}\n",
+                              read("locale/zh-CN/f-earth.cfg"))
 
     def test_atlas_archive_staging_report_and_source_immutability(self):
         model = synthetic_model()
@@ -156,7 +192,7 @@ class AtlasProfileTests(unittest.TestCase):
             program = cell_winding.compile_cells(geometry, shelf=True)
             with mock.patch.object(package_mod, "render_thumbnail", return_value=b"THUMB"):
                 report = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
-                path = out_dir / "f-earth_0.4.9.zip"
+                path = out_dir / f"f-earth_{ATLAS_VERSION}.zip"
                 content = path.read_bytes()
                 again = package_mod.package_atlas_model(model, rivers, canals, layers, out_dir, root)
             self.assertEqual(report, again)
@@ -165,8 +201,8 @@ class AtlasProfileTests(unittest.TestCase):
             np.testing.assert_array_equal(model.pop("field"), original.pop("field"))
             self.assertEqual(model, original)
             self.assertEqual(report["profile"], "atlas")
-            self.assertEqual(report["version"], "0.4.9")
-            self.assertEqual(report["warp"], "atlas:0.4.9")
+            self.assertEqual(report["version"], ATLAS_VERSION)
+            self.assertEqual(report["warp"], f"atlas:{ATLAS_VERSION}")
             self.assertEqual(report["cells"], program.stats)
             self.assertEqual(report["index_noise_calls"], 2)
             self.assertEqual(sorted(program.columns),
@@ -189,9 +225,8 @@ class AtlasProfileTests(unittest.TestCase):
                 self.assertEqual(names, sorted(names))
                 self.assertTrue(all(k.startswith(path.stem + "/") for k in names))
                 meta = json.loads(read("info.json"))
-                self.assertEqual(meta["version"], "0.4.9")
-                self.assertEqual(meta["dependencies"], [
-                    "base >= 2.1.24", "? alien-biomes >= 0.8.1"])
+                self.assertEqual(meta["version"], ATLAS_VERSION)
+                self.assertEqual(meta["dependencies"], ATLAS_MANIFEST["dependencies"])
                 self.assertEqual(read("prototypes/biomes.lua"), (root / "atlas/biomes.lua").read_text())
                 self.assertFalse(any("alien-biomes" in f for f in names))
                 self.assertNotIn(path.stem + "/prototypes/config.lua", names)
@@ -231,23 +266,28 @@ class AtlasProfileTests(unittest.TestCase):
         rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
         with tempfile.TemporaryDirectory() as work:
             root = make_fake_repo(Path(work) / "repo")
-            info_path = root / "f-earth" / "info.json"
-            info = json.loads(info_path.read_text(encoding="utf-8"))
-            info["dependencies"] = [
-                "base >= 2.1.24", "existing-mod >= 1.2.3"]
-            info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
-            before = info_path.read_bytes()
+            manifest_path = root / "atlas" / "info.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(manifest["version"], ATLAS_VERSION)
+            manifest["dependencies"] = [
+                "base >= 2.1.24", "existing-mod >= 1.2.3",
+                "? alien-biomes >= 0.8.1"]
+            manifest_path.write_text(
+                json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+            before = manifest_path.read_bytes()
+            legacy_path = root / "f-earth" / "info.json"
+            legacy_before = legacy_path.read_bytes()
             out_dir = Path(work) / "dist"
             with mock.patch.object(package_mod, "render_thumbnail", return_value=b"THUMB"):
                 package_mod.package_atlas_model(
                     model, rivers, canals, layers, out_dir, root)
-            self.assertEqual(info_path.read_bytes(), before)
-            with ZipFile(out_dir / "f-earth_0.4.9.zip") as archive:
-                meta = json.loads(archive.read("f-earth_0.4.9/info.json"))
-            self.assertEqual(meta["version"], "0.4.9")
-            self.assertEqual(meta["dependencies"], [
-                "base >= 2.1.24", "existing-mod >= 1.2.3",
-                "? alien-biomes >= 0.8.1"])
+            self.assertEqual(manifest_path.read_bytes(), before)
+            self.assertEqual(legacy_path.read_bytes(), legacy_before)
+            with ZipFile(out_dir / f"f-earth_{ATLAS_VERSION}.zip") as archive:
+                meta = json.loads(archive.read(
+                    f"f-earth_{ATLAS_VERSION}/info.json"))
+            self.assertEqual(meta, manifest)
+            self.assertEqual(meta["dependencies"], manifest["dependencies"])
 
     def test_default_is_the_complete_world(self):
         with mock.patch.object(package_mod,"build_atlas_package",return_value={}) as build:
@@ -369,7 +409,7 @@ class AtlasProfileTests(unittest.TestCase):
                     package_mod.main(["--help"])
             self.assertEqual(caught.exception.code, 0)
             text = help_output.getvalue()
-            for needle in ("atlas", "0.4.9", "atlas-vertices", "0.4.4",
+            for needle in ("atlas", ATLAS_VERSION, "atlas-vertices", "0.4.4",
                            "atlas-cells", "0.4.5", "rivers", "canals", "fords"):
                 self.assertIn(needle, text)
             self.assertNotIn("0.4.3", text)

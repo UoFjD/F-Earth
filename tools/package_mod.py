@@ -59,7 +59,9 @@ COAST_REFERENCE_PROFILE = "coast-022"
 COAST_REFERENCE_VERSION = "0.2.2"
 COAST_WARP_NOISE_CALLS = 8
 ATLAS_PROFILE = "atlas"
-ATLAS_VERSION = "0.4.9"
+ATLAS_MANIFEST = json.loads(
+    (REPO_ROOT / "atlas" / "info.json").read_text(encoding="utf-8"))
+ATLAS_VERSION = ATLAS_MANIFEST["version"]
 ATLAS_VERTICES_PROFILE = "atlas-vertices"
 ATLAS_VERTICES_VERSION = "0.4.4"
 ATLAS_CELLS_PROFILE = "atlas-cells"
@@ -242,8 +244,11 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
                              version=None, rewrite_version=False,
                              notice_path=None, bent=False, optimized=False,
                              atlas=None):
-    source_info = json.loads(
-        (module_dir / "info.json").read_text(encoding="utf-8"))
+    current_atlas = atlas is not None and (
+        version is None or str(version) == ATLAS_VERSION)
+    info_path = (Path(root) / "atlas" / "info.json"
+                 if current_atlas else module_dir / "info.json")
+    source_info = json.loads(info_path.read_text(encoding="utf-8"))
     name = str(source_info["name"])
     version = (str(source_info["version"])
                if version is None else str(version))
@@ -265,7 +270,9 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
             destination = build_root / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(module_dir / relative, destination)
-        if rewrite_version:
+        if current_atlas:
+            shutil.copyfile(info_path, build_root / "info.json")
+        elif rewrite_version:
             staged_info = dict(source_info)
             staged_info["version"] = version
             if atlas is not None:
@@ -302,16 +309,24 @@ def _stage_and_write_archive(root, module_dir, model, out_dir, *,
             render_thumbnail(model["field"], THUMBNAIL_SIZE))
         if atlas is not None:
             _stage_atlas(build_root, root, atlas)
-            if version == ATLAS_VERSION:
+            if current_atlas:
                 shutil.copyfile(root / "atlas/changelog.txt", build_root / "changelog.txt")
+                homepage = str(source_info["homepage"]).rstrip("/")
+                source_url = (
+                    f"{homepage}/releases/download/v{version}/"
+                    f"{root_name}-source.tar.gz")
+                tree_url = f"{homepage}/tree/v{version}"
                 (build_root / "SOURCE.txt").write_text(
-                    f"F-Earth {version} is distributed under GNU GPL version 3 only.\n"
+                    f"F-Earth {version} is distributed under GPLv3-only terms "
+                    "(GNU GPL version 3 only, SPDX GPL-3.0-only).\n"
                     "See LICENSE for the terms and NOTICE.md for credits and data sources.\n\n"
-                    "This ZIP contains the Lua loaded by Factorio. The matching source archive\n"
-                    f"{root_name}-source.tar.gz accompanies {root_name}.zip.\n"
-                    "It includes the editable sources, generators and input manifests.\n"
-                    "See README.md in that archive for build instructions and how to fetch\n"
-                    "the external map data. The game does not need the source archive.\n",
+                    "Source archive:\n"
+                    f"{source_url}\n"
+                    "Versioned source tree:\n"
+                    f"{tree_url}\n\n"
+                    "This ZIP contains the Lua loaded by Factorio. To rebuild the matching package,\n"
+                    "check out the versioned source tree and follow README.md, including the pinned\n"
+                    "external map inputs in the data-src manifests. The game does not need the source archive.\n",
                     encoding="utf-8", newline="\n")
 
         entries = {}

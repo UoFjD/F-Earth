@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.4.10
+Date: 2026-12-29
+  Changes:
+    - Updated release metadata, descriptions and translations.
+    - Added source archive and source tree links to SOURCE.txt. Map generation is unchanged.
+---------------------------------------------------------------------------------------------------
 Version: 0.4.9
 Date: 2026-12-29
   Changes:

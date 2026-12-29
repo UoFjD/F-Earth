@@ -9,5 +9,5 @@
     "base >= 2.1.24",
     "? alien-biomes >= 0.8.1"
   ],
-  "description": "Build on real-world terrain on Nauvis. Pick from 107 starting locations and 10 map scales with native map previews. Supports Space Age and optional Alien Biomes."
+  "description": "Explore Earth on Nauvis with 107 starting locations, 10 map scales and native map previews. Follow real coastlines, rivers and mountain ranges. Supports Space Age and Alien Biomes."
 }
