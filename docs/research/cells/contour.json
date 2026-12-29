@@ -1,0 +1,27 @@
+{
+  "baseline": "f-earth_0.4.4.zip",
+  "baseline_sha256": "f072f1c73bb8985444fef783dc19d999cef1bf33b30362257737e56c7967b02f",
+  "candidate": "f-earth_0.4.5.zip",
+  "candidate_sha256": "0cb6cd822e7744ccebdb54543d13e1a0af9f67c410f73eb2d66212c243cb8cf9",
+  "count_above_limit": 0,
+  "differing_signs": 7260,
+  "differing_signs_by_set": {
+    "center": 7220,
+    "normal_double_minus": 1,
+    "normal_double_plus": 0,
+    "normal_half_minus": 14,
+    "normal_half_plus": 25,
+    "random": 0
+  },
+  "first_violations": [],
+  "limit_deg": 0.001,
+  "max_distance_deg": 0.0005048493991736265,
+  "sample_counts": {
+    "center": 14407,
+    "normal_double_minus": 14407,
+    "normal_double_plus": 14407,
+    "normal_half_minus": 14407,
+    "normal_half_plus": 14407,
+    "random": 30000
+  }
+}

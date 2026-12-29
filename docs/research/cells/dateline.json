@@ -1,0 +1,206 @@
+{
+  "baseline": [
+    {
+      "name": "f-earth_0.4.4.zip",
+      "sha256": "f072f1c73bb8985444fef783dc19d999cef1bf33b30362257737e56c7967b02f",
+      "windows": [
+        {
+          "x": 710,
+          "y": -837,
+          "scale": 30,
+          "lon": 171,
+          "added": 169,
+          "wet": true,
+          "elapsed_s": 0.295
+        },
+        {
+          "x": 980,
+          "y": -837,
+          "scale": 30,
+          "lon": 180,
+          "added": 104,
+          "wet": true,
+          "elapsed_s": 0.211
+        },
+        {
+          "x": 1250,
+          "y": -837,
+          "scale": 30,
+          "lon": 189,
+          "added": 117,
+          "wet": true,
+          "elapsed_s": 0.213
+        }
+      ]
+    },
+    {
+      "name": "f-earth_0.4.4.zip",
+      "sha256": "f072f1c73bb8985444fef783dc19d999cef1bf33b30362257737e56c7967b02f",
+      "windows": [
+        {
+          "x": 10651,
+          "y": -12547,
+          "scale": 450,
+          "lon": 171,
+          "added": 169,
+          "wet": true,
+          "elapsed_s": 0.281
+        },
+        {
+          "x": 14701,
+          "y": -12547,
+          "scale": 450,
+          "lon": 180,
+          "added": 169,
+          "wet": true,
+          "elapsed_s": 0.299
+        },
+        {
+          "x": 18751,
+          "y": -12547,
+          "scale": 450,
+          "lon": 189,
+          "added": 169,
+          "wet": true,
+          "elapsed_s": 0.285
+        }
+      ]
+    }
+  ],
+  "before_wrap_fix": [
+    {
+      "name": "f-earth_0.4.5.zip",
+      "sha256": "a64150ba3a82abdc8fe15075c082a719a9f5d5ad8058a10f6e62bbcd33bf69a8",
+      "windows": [
+        {
+          "x": 710,
+          "y": -837,
+          "scale": 30,
+          "lon": 171,
+          "added": 169,
+          "wet": true,
+          "elapsed_s": 0.332
+        },
+        {
+          "x": 980,
+          "y": -837,
+          "scale": 30,
+          "lon": 180,
+          "added": 104,
+          "wet": true,
+          "elapsed_s": 2.525
+        },
+        {
+          "x": 1250,
+          "y": -837,
+          "scale": 30,
+          "lon": 189,
+          "added": 117,
+          "wet": true,
+          "elapsed_s": 0.245
+        }
+      ]
+    },
+    {
+      "name": "f-earth_0.4.5.zip",
+      "sha256": "a64150ba3a82abdc8fe15075c082a719a9f5d5ad8058a10f6e62bbcd33bf69a8",
+      "windows": [
+        {
+          "x": 10651,
+          "y": -12547,
+          "scale": 450,
+          "lon": 171,
+          "added": 169,
+          "wet": true,
+          "elapsed_s": 0.194
+        },
+        {
+          "x": 14701,
+          "y": -12547,
+          "scale": 450,
+          "lon": 180,
+          "added": 169,
+          "wet": true,
+          "elapsed_s": 1.404
+        },
+        {
+          "x": 18751,
+          "y": -12547,
+          "scale": 450,
+          "lon": 189,
+          "added": 169,
+          "wet": true,
+          "elapsed_s": 0.193
+        }
+      ]
+    }
+  ],
+  "candidate": [
+    {
+      "name": "f-earth_0.4.5.zip",
+      "sha256": "0cb6cd822e7744ccebdb54543d13e1a0af9f67c410f73eb2d66212c243cb8cf9",
+      "windows": [
+        {
+          "x": 710,
+          "y": -837,
+          "scale": 30,
+          "lon": 171,
+          "added": 169,
+          "wet": true,
+          "elapsed_s": 0.347
+        },
+        {
+          "x": 980,
+          "y": -837,
+          "scale": 30,
+          "lon": 180,
+          "added": 104,
+          "wet": true,
+          "elapsed_s": 0.218
+        },
+        {
+          "x": 1250,
+          "y": -837,
+          "scale": 30,
+          "lon": 189,
+          "added": 117,
+          "wet": true,
+          "elapsed_s": 0.269
+        }
+      ]
+    },
+    {
+      "name": "f-earth_0.4.5.zip",
+      "sha256": "0cb6cd822e7744ccebdb54543d13e1a0af9f67c410f73eb2d66212c243cb8cf9",
+      "windows": [
+        {
+          "x": 10651,
+          "y": -12547,
+          "scale": 450,
+          "lon": 171,
+          "added": 169,
+          "wet": true,
+          "elapsed_s": 0.194
+        },
+        {
+          "x": 14701,
+          "y": -12547,
+          "scale": 450,
+          "lon": 180,
+          "added": 169,
+          "wet": true,
+          "elapsed_s": 0.206
+        },
+        {
+          "x": 18751,
+          "y": -12547,
+          "scale": 450,
+          "lon": 189,
+          "added": 169,
+          "wet": true,
+          "elapsed_s": 0.195
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "sha256": "0cb6cd822e7744ccebdb54543d13e1a0af9f67c410f73eb2d66212c243cb8cf9",
+  "junctions": {
+    "supported": 218,
+    "broken_before": 52,
+    "broken_after": 0,
+    "added": 51
+  },
+  "outlets": {
+    "added": 74,
+    "routed": 18,
+    "routed_segments": 46,
+    "unresolved": 10
+  },
+  "source_labels": 145,
+  "samples": [
+    {
+      "scale": 450,
+      "seed": 42,
+      "tested": {
+        "join": 52,
+        "mouth": 74
+      },
+      "failures": {},
+      "max_distance_tiles": 0.9564
+    },
+    {
+      "scale": 270,
+      "seed": 963,
+      "tested": {
+        "join": 52,
+        "mouth": 74
+      },
+      "failures": {},
+      "max_distance_tiles": 0.9678
+    }
+  ]
+}
