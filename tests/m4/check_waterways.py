@@ -28,7 +28,7 @@ RIVERS = {"nile": (33.23, 17.02, 34.40, 18.25),
 
 
 def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, ab_dir=None,
-           targets=None, requested_scale=None):
+           targets=None, requested_scale=None, shelf=False):
     expected_version = vector_version(package)
     if not is_native_atlas(expected_version):
         raise ValueError("Waterways require an Atlas package")
@@ -50,8 +50,9 @@ def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, a
             if targets:
                 coords = ",".join(f"{{{px},{py}}}" for px, py in targets[key])
                 goals = ",targets={" + coords + "}"
+            flag = ",shelf=true" if shelf else ""
             items.append(f'{{key="{key}",x={x},y={y},w={width},h={height},'
-                         f'scale={scale},seed={seed}{goals}}}')
+                         f'scale={scale},seed={seed}{goals}{flag}}}')
         (mods/"fe-probe_0.1.0/windows.lua").write_text("return {"+",".join(items)+"}")
         map_gen = folder/"map-gen-settings.json"
         # The 5500 preset can be clipped. Use the effective scale for the

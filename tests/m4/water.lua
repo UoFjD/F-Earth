@@ -49,13 +49,30 @@ script.on_event(defines.events.on_tick, function(event)
       local t = s.get_tile(x,y)
       assert(t.name ~= "out-of-map")
       local shallow = t.name == "water-shallow"
-      local code = t.prototype.fluid and 1 or 0
+      local code
+      if w.shelf then
+        if shallow then
+          code = 3
+        elseif t.name == "deepwater" then
+          code = 2
+        elseif t.name == "water" or t.name == "fe-coastal-water" then
+          code = 1
+        elseif t.prototype.fluid then
+          error("unexpected fluid tile: " .. t.name)
+        else
+          code = 0
+        end
+      else
+        code = t.prototype.fluid and 1 or 0
+      end
       if shallow then
         assert(t.prototype.fluid and t.prototype.fluid.name == "water")
         local pos = {x+0.5,y+0.5}
         local foot = s.can_place_entity{name="character",position=pos,force="player"}
         local car = s.can_place_entity{name="car",position=pos,force="player"}
-        code = 2 + (foot and 1 or 0) + (car and 2 or 0)
+        if not w.shelf then
+          code = 2 + (foot and 1 or 0) + (car and 2 or 0)
+        end
         if not pumped then
           for _,d in ipairs(directions) do
             local a,b = x-d[1], y-d[2]

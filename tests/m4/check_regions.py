@@ -37,7 +37,8 @@ RIDGES = {"himalaya": (87.4167, 28), "alps": (8.9167, 46.3333),
           "andes": (-70, -31.75), "australian-alps": (147.9167, -36.5833),
           "rockies": (-114, 49.1667), "ethiopia": (37, 5.9167)}
 WINDOW_LABEL = re.compile(r"[A-Za-z0-9_-]+\Z")
-WATER_TILES = frozenset({"water", "deepwater", "water-shallow", "water-mud"})
+WATER_TILES = frozenset({
+    "water", "deepwater", "water-shallow", "water-mud", "fe-coastal-water"})
 
 
 def _validate_windows(windows):
