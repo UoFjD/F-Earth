@@ -16,9 +16,14 @@ from run_headless_tests import (  # noqa: E402
     parse_markers, prepare_case, run_factorio)
 
 BOUNDS_PROBE_LUA = HERE / "bounds.lua"
-ATLAS_VERSION = "0.4.9"
-FULL_ATLAS_VERSIONS = ("0.4.3", "0.4.4", "0.4.5", "0.4.6", "0.4.7", "0.4.8",
-                       ATLAS_VERSION)
+ATLAS_VERSION = json.loads(
+    (HERE.parents[1] / "atlas" / "info.json").read_text(encoding="utf-8")
+)["version"]
+_ATLAS_MAJOR, _ATLAS_MINOR, _ATLAS_PATCH = map(int, ATLAS_VERSION.split("."))
+FULL_ATLAS_VERSIONS = tuple(
+    f"{_ATLAS_MAJOR}.{_ATLAS_MINOR}.{patch}"
+    for patch in range(3, _ATLAS_PATCH + 1)
+)
 BOUNDARY_MODES = ("out-of-map", "deepwater")
 ALLOWED_SETTING_KEYS = frozenset({
     "f-earth-cut-mode", "f-earth-custom-cut-lon", "f-earth-spawn-preset",

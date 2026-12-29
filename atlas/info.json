@@ -1,0 +1,13 @@
+{
+  "name": "f-earth",
+  "version": "0.4.10",
+  "title": "F-Earth",
+  "author": "F-Earth",
+  "factorio_version": "2.1",
+  "homepage": "https://github.com/UoFjD/F-Earth",
+  "dependencies": [
+    "base >= 2.1.24",
+    "? alien-biomes >= 0.8.1"
+  ],
+  "description": "Build on real-world terrain on Nauvis. Pick from 107 starting locations and 10 map scales with native map previews. Supports Space Age and optional Alien Biomes."
+}

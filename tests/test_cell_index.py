@@ -64,14 +64,15 @@ class CellIndexTests(unittest.TestCase):
         ])
 
     def test_shelf_cell_data_routing_and_registered_versions(self):
-        self.assertEqual(check_bounds.ATLAS_VERSION, "0.4.9")
-        for version in ("0.4.3", "0.4.4", "0.4.5", "0.4.6", "0.4.7", "0.4.8",
-                        "0.4.9"):
-            self.assertIn(version, check_bounds.FULL_ATLAS_VERSIONS)
+        self.assertEqual(check_bounds.ATLAS_VERSION, "0.4.10")
+        for patch in range(3, 11):
+            self.assertIn(f"0.4.{patch}", check_bounds.FULL_ATLAS_VERSIONS)
         with tempfile.TemporaryDirectory() as work:
             for version, shelf in (("0.4.3", False), ("0.4.6", False),
                                    ("0.4.7", True), ("0.4.8", True),
-                                   ("0.4.9", True)):
+                                   ("0.4.9", True), ("0.4.10", True),
+                                   ("0.4.11", True), ("0.2.2", False),
+                                   ("0.3.1", False)):
                 package = Path(work) / f"f-earth_{version}.zip"
                 package.write_bytes(b"archive")
                 with mock.patch.object(index_check, "vector_version",

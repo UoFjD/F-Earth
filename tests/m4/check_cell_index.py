@@ -14,7 +14,7 @@ sys.path[:0] = [
     str(HERE), str(HERE.parent), str(HERE.parent / "m2"),
     str(HERE.parents[1] / "tools"),
 ]
-from check_bounds import vector_version
+from check_bounds import is_native_atlas, vector_version
 from run_headless_tests import prepare_case, run_factorio
 import cell_winding
 import vector_model
@@ -156,13 +156,17 @@ def run_probe(game, package, slots, xs, ys):
                 (output / ROWS_FILE).read_text())
 
 
+def uses_shelf_cells(version):
+    return is_native_atlas(version) and int(version.rsplit(".", 1)[1]) >= 7
+
+
 def verify(game, data, package):
     game, package = Path(game).resolve(), Path(package).resolve()
     archive_version = vector_version(package)
     geometry = vector_model.build_playable_model(
         data, refine_triangles=True, include_geometries=True
     )["coast_references"][1]
-    if archive_version in ("0.4.7", "0.4.8", "0.4.9"):
+    if uses_shelf_cells(archive_version):
         index, _direct, stats = cell_winding.cell_data(geometry, shelf=True)
     else:
         index, _direct, stats = cell_winding.cell_data(geometry)
