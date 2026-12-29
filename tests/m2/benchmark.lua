@@ -64,7 +64,17 @@ local function terra_bounds(s)
   }
 end
 local function configure(s)
-  if script.active_mods["terra-nauvis"] then return terra_bounds(s) end
+  local mods = script.active_mods
+  if mods["terra-nauvis"] then return terra_bounds(s) end
+  if not mods["f-earth"] then
+    assert(mods["alien-biomes"] and mods["alien-biomes-graphics"],
+           "expected Alien Biomes and its graphics plugin")
+    return {
+      scale = 270, lon0 = -0.45, lat0 = 51.5,
+      xmin = -990000, xmax = 990000, ymin = -990000, ymax = 990000,
+      wrap = false,
+    }
+  end
   local b = read_bounds(s)
   local props = s.map_gen_settings.property_expression_names
   local layout = 0
