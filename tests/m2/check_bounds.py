@@ -16,8 +16,9 @@ from run_headless_tests import (  # noqa: E402
     parse_markers, prepare_case, run_factorio)
 
 BOUNDS_PROBE_LUA = HERE / "bounds.lua"
-ATLAS_VERSION = "0.4.6"
-FULL_ATLAS_VERSIONS = ("0.4.3", "0.4.4", "0.4.5", ATLAS_VERSION)
+ATLAS_VERSION = "0.4.8"
+FULL_ATLAS_VERSIONS = ("0.4.3", "0.4.4", "0.4.5", "0.4.6", "0.4.7",
+                       ATLAS_VERSION)
 BOUNDARY_MODES = ("out-of-map", "deepwater")
 ALLOWED_SETTING_KEYS = frozenset({
     "f-earth-cut-mode", "f-earth-custom-cut-lon", "f-earth-spawn-preset",

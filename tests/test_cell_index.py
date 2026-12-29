@@ -9,6 +9,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "m4"))
 import check_cell_index as index_check
+import check_bounds
 
 
 class CellIndexTests(unittest.TestCase):
@@ -61,6 +62,32 @@ class CellIndexTests(unittest.TestCase):
             {"x": 4, "y": 5, "slot": 0, "expected": 1, "actual": 9},
             {"x": 4, "y": 6, "slot": 1, "expected": 2, "actual": 7},
         ])
+
+    def test_shelf_cell_data_routing_and_registered_versions(self):
+        self.assertEqual(check_bounds.ATLAS_VERSION, "0.4.8")
+        for version in ("0.4.3", "0.4.4", "0.4.5", "0.4.6", "0.4.7", "0.4.8"):
+            self.assertIn(version, check_bounds.FULL_ATLAS_VERSIONS)
+        with tempfile.TemporaryDirectory() as work:
+            for version, shelf in (("0.4.3", False), ("0.4.6", False),
+                                   ("0.4.7", True), ("0.4.8", True)):
+                package = Path(work) / f"f-earth_{version}.zip"
+                package.write_bytes(b"archive")
+                with mock.patch.object(index_check, "vector_version",
+                                       return_value=version), \
+                        mock.patch.object(index_check.vector_model,
+                                          "build_playable_model",
+                                          return_value={
+                                              "coast_references": (None, "geometry")}), \
+                        mock.patch.object(index_check.cell_winding, "cell_data",
+                                          return_value=({(0, 0): [1]}, {}, {})) as called, \
+                        mock.patch.object(index_check, "run_probe",
+                                          side_effect=StopIteration):
+                    with self.assertRaises(StopIteration):
+                        index_check.verify(Path("game"), Path("data"), package)
+                if shelf:
+                    called.assert_called_once_with("geometry", shelf=True)
+                else:
+                    called.assert_called_once_with("geometry")
 
     def test_verify_with_fake_probe_and_main_failure_report(self):
         index = {(0, 0): [123]}
