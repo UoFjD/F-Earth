@@ -1,4 +1,4 @@
-# F-Earth 0.5.3 map generation
+# F-Earth 0.5.4 map generation
 
 [中文设计书](ryugi/specs/2026-12-27-f-earth-design.md) | [Build and verify](build.md) | [Player guide](../README.md)
 
@@ -24,9 +24,11 @@ Four successive coordinate offsets bend long straight edges and add smaller deta
 
 Rivers follow the distorted coordinates. Canals keep their surveyed paths. Shallow fords can occur along natural rivers. The [coastal band](research/shelf.en.md) varies around a target width of 5–10 tiles and retains the collision rules of deep water. The [starting area](../atlas/spawn.lua) keeps a dry 32-tile core and water near (44, 12). Four native spot queries share their candidate points with the starting ores. They extend land toward the patches after rivers and canals have been cut. The terrain keeps its full reach even when the ore quota shrinks the last patch. A nearby channel can still close.
 
-At 32 and 45 tiles per degree, starting patch distances and widths scale by 0.5 and about 0.681. The inverse area factor increases ore per tile by 4 and about 2.16, respectively. Tile rounding and overlapping patches can affect the total. From 64 up the factor is 1. The transform never applies to regular patches.
+At 32 and 45 tiles per degree, starting patch distances and widths scale by a factor $r$ of 0.5 and about 0.681, respectively. Ore per tile scales by $1/r^2$. Tile rounding and overlapping patches can affect the total. Regular patches keep their original placement. From 64 tiles per degree up, $r=1$.
 
-On Base 2.1.24, seed 42 and 32 tiles per degree, the previous 172-tile floor added 82,937 land tiles at Tasmania and 56,386 at Singapore. The new floor added 3,408 and 4,455 respectively. Both rules were evaluated at the same scale against the unassisted terrain. The old menu did not offer 32.
+The land supporting each deposit is centred at a fraction $1/(1+0.5r^2)$ of the distance to its centre. At 32 tiles per degree this moves the support from two thirds to eight ninths of the way to the ore. The narrower strip still reaches the dry core. Moving the ore itself can change which candidates are selected and how much ore the player gets.
+
+At 32 and 45 tiles per degree the generator leaves two extra tiles around the core for shoreline correction. In [three Taipei starts at 32](research/release-0.5.4/islands.json), the average land added fell from 4,491 tiles in 0.5.3 to 3,311. That still exceeds the original island area of about 2,900 tiles. At 91 tiles per degree, the added land amounted to 30–39% of the island, and at 128 it was 12–16%.
 
 ## Climate, relief and resources
 
@@ -38,7 +40,9 @@ The [resource rules](../atlas/resources.lua) preserve native patch placement for
 
 Stone has no site list. The starting area retains double stone richness, and other stone uses 2.5 times the bounded curve. At 32 and 45, smaller sampling regions and a proportional reduction in quantity per patch spread stone over more sites. [Sources and earlier measurements](research/resources.en.md)
 
-The [full-world census](research/release-0.5.3/mining.json) covers seed 3436522328, Pacific Tasmania, 32 tiles per degree with Alien Biomes and Elevated Rails. Relative to a full-yield ordinary map with the bounded curve, ordinary iron contributed 66.7% and geographic effects added 68.6%. In the Australian window, geographic effects alone contributed 246% of the local reference. The worldwide target does not apply to individual regions.
+With crude oil enabled, a single starter well at tile (10, 0) uses the native oil resource. Its initial amount is 450,000 times the richness setting, about 15 units per second at the default setting. The pumpjack needs 3×3 tiles free of solid deposits. Trees and rocks can overlap the pumpjack from adjacent tiles, so the generator keeps their centres outside a 5×5 square. Other oil patches retain their normal placement rules.
+
+The [0.5.3 full-world census](research/release-0.5.3/mining.json) covers seed 3436522328, Pacific Tasmania, 32 tiles per degree with Alien Biomes and Elevated Rails. Relative to a full-yield ordinary map with the bounded curve, ordinary iron contributed 66.7% and geographic effects added 68.6%. In the Australian window, geographic effects alone contributed 246% of the local reference. The worldwide target does not apply to individual regions.
 
 ## Limits and checks
 

@@ -32,7 +32,9 @@ Look for shallow fords along major rivers. Light coastal water still blocks trav
 
 ### Can I run out of a resource on an island?
 
-Yes. Starting protection supplies dry ground and a pond. A small island may have no oil or uranium. Check the preview and allow room for expansion. A real mining location can boost nearby deposits, but ordinary patches still appear elsewhere. Resource controls apply to Earth maps.
+Yes. A small island may have little beyond the starting deposits. With crude oil enabled, look east of the crash site for a single well. At default richness, an unmodified pumpjack starts at about 15 units of crude oil per second. Output declines over time.
+
+Check the preview for other oil fields, uranium and a way off the island. At 32 tiles per degree, the land added around the starting deposits can change the outline of a small island. For a start in Taipei, try 91 or 128 if you want to keep more of the original coastline.
 
 ### Is it worth travelling farther for ore?
 

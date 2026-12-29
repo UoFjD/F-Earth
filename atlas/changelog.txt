@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.4
+Date: 2026-12-29
+  Balancing:
+    - Added a starter oil well east of the crash site on Earth maps with crude oil enabled.
+    - Reduced land added around starting deposits at 32 and 45 tiles per degree.
+---------------------------------------------------------------------------------------------------
 Version: 0.5.3
 Date: 2026-12-29
   Balancing:
