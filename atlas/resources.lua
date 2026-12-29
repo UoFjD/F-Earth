@@ -25,7 +25,7 @@ return function(props, define, starter)
   local oil = resources["crude-oil"]
   local ap = oil and oil.autoplace
   -- Native wells normally lose placement conflicts to solid ore. Reserve
-  -- the pump footprint east of the freeplay wreck only if we own the oil rules.
+  -- the selected pump footprint only if we own the oil rules.
   local starter_oil = type(ap) == "table"
       and type(ap.probability_expression) == "string" and ap.probability_expression ~= ""
       and type(ap.richness_expression) == "string" and ap.richness_expression ~= ""

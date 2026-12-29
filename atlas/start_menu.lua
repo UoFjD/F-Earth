@@ -189,80 +189,65 @@ local function register(data, catalog)
   add({type = "noise-expression", name = "fe_lat0",
        expression = lat_expression})
 
-  -- Compact well-tile mask lookup. Repeated site/scale cases become key
-  -- ranges, so the resource expressions only reference map-constant x/y.
-  local well = type(catalog.well) == "table" and catalog.well or nil
-  local well_tiles = {}
-  if well and type(well.tiles) == "table" then
-    for _, tile in ipairs(well.tiles) do
-      well_tiles[#well_tiles + 1] = tile
-    end
-  end
-  local well_fallback = type(well) == "table" and type(well.fallback) == "table"
-    and well.fallback or {10, 0}
-  local well_mask_expression = "0"
-  if well then
-    local function mask_runs(rows)
-      local runs = {}
-      if type(rows) ~= "table" then return runs end
-      for index, row in ipairs(rows) do
-        for scale_index, scale in ipairs(scales) do
-          local key = index * 1024 + scale
-          local mask = 0
-          if type(row) == "table" and type(row[scale_index]) == "number" then
-            mask = row[scale_index]
-          end
-          if #runs > 0 and runs[#runs][2] == mask then
-            runs[#runs][1] = key
-          else
-            runs[#runs + 1] = {key, mask}
-          end
+  -- Only the map seed and menu choices enter this lookup. Consecutive
+  -- sites and scales often allow the same pads, so collapse equal ranges.
+  local well = catalog.well
+  local tiles = well and well.tiles or {}
+  local fallback_tile = well and well.fallback or {10, 0}
+  local function mask_tree(rows, index_name)
+    local runs = {}
+    local stride = scales[#scales] + 1
+    for index, row in ipairs(rows) do
+      for j, scale in ipairs(scales) do
+        local key = index * stride + scale
+        local last = runs[#runs]
+        if last and last.mask == row[j] then
+          last.limit = key
+        else
+          runs[#runs + 1] = {limit = key, mask = row[j]}
         end
       end
-      return runs
     end
-    local function range_tree(runs, variable)
-      if #runs == 0 then return "0" end
-      local function build(first, last)
-        if first == last then return number(runs[first][2]) end
-        local middle = math.floor((first + last) / 2)
-        return "if(" .. variable .. " <= " .. number(runs[middle][1]) .. ", "
-          .. build(first, middle) .. ", " .. build(middle + 1, last) .. ")"
-      end
-      return build(1, #runs)
+    if #runs == 0 then return "0" end
+    local key = index_name .. " * " .. number(stride) .. " + fe_02_scale"
+    local function lookup(first, last)
+      if first == last then return number(runs[first].mask) end
+      local mid = math.floor((first + last) / 2)
+      return "if(" .. key .. " <= " .. number(runs[mid].limit) .. ", "
+        .. lookup(first, mid) .. ", " .. lookup(mid + 1, last) .. ")"
     end
-    local site_tree = range_tree(mask_runs(well.sites),
-      "(fe_start_index * 1024 + fe_02_scale)")
-    local land_tree = range_tree(mask_runs(well.land),
-      "(fe_land_slot * 1024 + fe_02_scale)")
-    local coordinate_match = "if(abs(fe_lon0 - (" .. lon_expression .. ")) < 0.001, 1, 0)"
-      .. " * if(abs(fe_lat0 - (" .. lat_expression .. ")) < 0.001, 1, 0)"
-    well_mask_expression = "(" .. coordinate_match .. ") * if(fe_start_index < 0.5, "
-      .. land_tree .. ", " .. site_tree .. ")"
+    return lookup(1, #runs)
   end
-  add({type = "noise-expression", name = "fe_well_mask",
-       expression = well_mask_expression})
-  local function well_slot_expression(offset)
-    if offset > 7 then return "8" end
-    local index = "((floor(fe_well_seed * 8) + " .. offset .. ") % 8)"
-    local bit = "(floor(fe_well_mask / (2 ^ (" .. index .. "))) % 2 > 0.5)"
-    return "if(" .. bit .. ", " .. index .. ", "
-      .. well_slot_expression(offset + 1) .. ")"
+  local mask = "0"
+  if well then
+    -- An explicit coordinate override invalidates the surveyed site.
+    mask = "if(abs(fe_lon0 - (" .. lon_expression .. ")) < 0.001, "
+        .. "if(abs(fe_lat0 - (" .. lat_expression .. ")) < 0.001, "
+        .. "if(fe_start_index < 0.5, " .. mask_tree(well.land, "fe_land_slot")
+        .. ", " .. mask_tree(well.sites, "fe_start_index") .. "), 0), 0)"
   end
-  add({type = "noise-expression", name = "fe_well_slot",
-       expression = well_slot_expression(0)})
-  local function well_axis_expression(axis, fallback)
-    local expression = number(fallback)
-    for index = #well_tiles, 1, -1 do
-      expression = "if(fe_well_slot < " .. number(index - 0.5) .. ", "
-        .. number(well_tiles[index][axis]) .. ", " .. expression .. ")"
+  add({type = "noise-expression", name = "fe_well_mask", expression = mask})
+
+  -- Draw a rank among the enabled bits. Starting at a random compass point
+  -- and scanning ahead would favour the first pad after each stretch of sea.
+  local totals, count = {}, "0"
+  for i = 1, #tiles do
+    count = count .. " + floor(fe_well_mask / " .. number(2 ^ (i - 1)) .. ") % 2"
+    totals[i] = count
+  end
+  local rank = "(fe_well_seed * (" .. count .. "))"
+  local slot = number(#tiles)
+  for i = #tiles, 1, -1 do
+    slot = "if(" .. rank .. " < " .. totals[i] .. ", " .. number(i - 1) .. ", " .. slot .. ")"
+  end
+  add({type = "noise-expression", name = "fe_well_slot", expression = slot})
+  for axis, name in ipairs({"fe_well_x", "fe_well_y"}) do
+    local expr = number(fallback_tile[axis])
+    for i = #tiles, 1, -1 do
+      expr = "if(fe_well_slot < " .. number(i - 0.5) .. ", " .. number(tiles[i][axis]) .. ", " .. expr .. ")"
     end
-    return expression
+    add({type = "noise-expression", name = name, expression = expr})
   end
-  add({type = "noise-expression", name = "fe_well_x",
-       expression = well_axis_expression(1, well_fallback[1])})
-  add({type = "noise-expression", name = "fe_well_y",
-       expression = well_axis_expression(2, well_fallback[2])})
 
   local preset_root = data.raw and data.raw["map-gen-presets"]
   if type(preset_root) ~= "table" or type(preset_root.default) ~= "table" then

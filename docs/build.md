@@ -1,4 +1,4 @@
-# Building F-Earth 0.5.4
+# Building F-Earth 0.5.5
 
 [简体中文](build.zh-CN.md) | [Install the mod](../README.md) | [Architecture](design.md)
 
@@ -13,7 +13,7 @@ python -m pip install -r tools/requirements.txt
 python tools/package_mod.py --data data-src/cache --out-dir dist/atlas --fetch
 ```
 
-The result is `dist/atlas/f-earth_0.5.4.zip`. Factorio loads this ZIP directly. The game never downloads geographic data. Omit `--fetch` for offline builds with a populated cache.
+The result is `dist/atlas/f-earth_0.5.5.zip`. Factorio loads this ZIP directly. The game never downloads geographic data. Omit `--fetch` for offline builds with a populated cache.
 
 The builder verifies the files in [land and lakes](../data-src/sources-50m.json), [detailed coastlines](../data-src/sources.json), [waterways](../data-src/sources-waterways.json) and [other geographic inputs](../data-src/sources-atlas.json). If a provider changes a file, obtain the matching revision before rebuilding. Replacing the checksum would change the input. The uranium and volcano snapshots and [excluded records](../data-src/deposit-exclusions.json) ship with the source. See [data review](portal/data-review.md).
 
@@ -24,8 +24,8 @@ The builder verifies the files in [land and lakes](../data-src/sources-50m.json)
 ```sh
 python -m unittest discover -s tests
 for test in start_bounds start_menu start_notice stone; do luajit "tests/m4/$test.lua"; done
-python tests/m4/check_starts.py --game factorio --zip dist/atlas/f-earth_0.5.4.zip --output dist/starts.json
-python tests/m4/check_cell_index.py --game factorio --data data-src/cache --zip dist/atlas/f-earth_0.5.4.zip --output dist/index.json
+python tests/m4/check_starts.py --game factorio --zip dist/atlas/f-earth_0.5.5.zip --output dist/starts.json
+python tests/m4/check_cell_index.py --game factorio --data data-src/cache --zip dist/atlas/f-earth_0.5.5.zip --output dist/index.json
 ```
 
 LuaJIT is an offline test runner. The index probe uses the real game. Replace `factorio` with a Linux game directory containing `bin/x64/factorio` and `data/`. It creates an isolated test mod, compares the 17 values read through `spot_noise` in every 1° cell against the compiler, and fails on a mismatch. Run it again when changing engine version. Keep the [observed engine version and differences](research/release-0.5.0/index-2124.json) with the result.
@@ -43,7 +43,7 @@ mkdir -p dist/mining
 for mode in land capped ordinary atlas; do
     name=$mode
     if [ "$mode" = atlas ]; then name=final; fi
-    python tests/m4/resource_census.py --game factorio --zip dist/atlas/f-earth_0.5.4.zip --scale 32 --seed 3436522328 --mode "$mode" --full --output "dist/mining/32-$name.json"
+    python tests/m4/resource_census.py --game factorio --zip dist/atlas/f-earth_0.5.5.zip --scale 32 --seed 3436522328 --mode "$mode" --full --output "dist/mining/32-$name.json"
 done
 python tests/m4/resource_totals.py dist/mining --scale 32 --full
 ```
@@ -53,8 +53,8 @@ python tests/m4/resource_totals.py dist/mining --scale 32 --full
 From a clean Git checkout of the tagged revision, build the ZIP first. Export the corresponding source and check both files.
 
 ```sh
-git archive --format=tar.gz --prefix=F-Earth-0.5.4/ -o dist/atlas/f-earth_0.5.4-source.tar.gz HEAD
-(cd dist/atlas && sha256sum f-earth_0.5.4.zip f-earth_0.5.4-source.tar.gz > SHA256SUMS)
+git archive --format=tar.gz --prefix=F-Earth-0.5.5/ -o dist/atlas/f-earth_0.5.5-source.tar.gz HEAD
+(cd dist/atlas && sha256sum f-earth_0.5.5.zip f-earth_0.5.5-source.tar.gz > SHA256SUMS)
 python tools/check_release.py --directory dist/atlas
 ```
 

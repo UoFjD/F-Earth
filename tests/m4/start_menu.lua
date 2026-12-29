@@ -303,11 +303,15 @@ local x0, y0 = well_at(first)
 ok(x0 == 12 and y0 == -4, "well seed selects first allowed pad")
 local repeated_x, repeated_y = well_at(first)
 ok(repeated_x == x0 and repeated_y == y0, "well seed is repeatable")
-local second = {fe_03_region = 1, fe_04_alpha = 1, fe_02_scale = 32,
-                fe_well_seed = 0.3}
-local x1, y1 = well_at(second)
-ok(x1 == 0 and y1 == -14, "well seed selects another allowed pad")
-ok(x1 ~= x0 or y1 ~= y0, "well location varies with seed")
+-- Mask 5 admits slots 0 and 2. Choosing the next set bit after a random
+-- starting index would give the first six times out of eight.
+local hits = 0
+for i = 0, 7 do
+  local x,y = well_at{fe_03_region=1, fe_04_alpha=1, fe_02_scale=32, fe_well_seed=(i + 0.5) / 8}
+  if x == 12 and y == -4 then hits = hits + 1
+  else ok(x == 0 and y == -14, "never choose a masked site") end
+end
+ok(hits == 4, "both eligible pads get half the seed range")
 local single = {fe_03_region = 3, fe_06_gamma = 4, fe_02_scale = 32,
                 fe_well_seed = 0.7}
 x0, y0 = well_at(single)
@@ -326,8 +330,8 @@ x0, y0 = well_at(land_case)
 ok(x0 == -10 and y0 == 9, "global land uses its safe window pool")
 local land_second = {fe_03_region = -1, fe_land_lon = -12, fe_land_lat = 34,
                      fe_land_slot = 1, fe_02_scale = 32, fe_well_seed = 0.7}
-x1, y1 = well_at(land_second)
-ok(x1 == -4 and y1 == 13, "global land varies with seed")
+local x1, y1 = well_at(land_second)
+ok(x1 == 5 and y1 == 12, "global land varies with seed")
 local land_empty = {fe_03_region = -1, fe_land_lon = -12, fe_land_lat = 34,
                     fe_land_slot = 2, fe_02_scale = 32, fe_well_seed = 0}
 x0, y0 = well_at(land_empty)

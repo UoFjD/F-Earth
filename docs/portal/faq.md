@@ -12,7 +12,7 @@ Choose either F-Earth preset. Under **Terrain**, set **Starting region** first. 
 
 ### What does the seed change?
 
-Fixed starts stay in place. **Random location in this region** draws from one region. **Random location worldwide** draws from all 107 locations. **Random land worldwide** picks a point on land without using the list. The seed also affects small coastal details and ordinary ore patches.
+Fixed starts stay in place. **Random location in this region** draws from one region. **Random location worldwide** draws from all 107 locations. **Random land worldwide** picks a point on land without using the list. The seed also affects coastal details, ordinary ore patches and the location of your first oil well.
 
 ### Do smaller maps give me less starting ore?
 
@@ -32,7 +32,7 @@ Look for shallow fords along major rivers. Light coastal water still blocks trav
 
 ### Can I run out of a resource on an island?
 
-Yes. A small island may have little beyond the starting deposits. With crude oil enabled, look east of the crash site for a single well. At default richness, an unmodified pumpjack starts at about 15 units of crude oil per second. Output declines over time.
+Yes. A small island may have little beyond the starting deposits. With crude oil enabled, look for a single well near the crash site. If no suitable site is found, the well appears 10 tiles east of spawn. At default richness, an unmodified pumpjack starts at about 15 units of crude oil per second. Output declines over time.
 
 Check the preview for other oil fields, uranium and a way off the island. At 32 tiles per degree, the land added around the starting deposits can change the outline of a small island. For a start in Taipei, try 91 or 128 if you want to keep more of the original coastline.
 

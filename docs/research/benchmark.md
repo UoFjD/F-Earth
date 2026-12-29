@@ -2,6 +2,27 @@
 
 [English guide](../../README.md) | [中文指南](../../README.zh-CN.md) | [Probe / 探针](../../tests/m2/benchmark.lua)
 
+## 0.5.5 and 0.5.0 at the same scale / 同尺度对照
+
+[Run times and package hashes / 计时与安装包校验值](release-0.5.5/benchmark.json)
+
+| Setup / 配置 | Ready / 就绪 (s) | Create / 建图全过程 (s) | Preview / 预览 (s) | Chunks/s / 区块每秒 | Requested only / 仅请求区块每秒 |
+|---|---:|---:|---:|---:|---:|
+| 0.5.0 | 0.520 | 1.370 | 0.164 | 833.16 | 291.83 |
+| 0.5.5 | 0.520 | 1.367 | 0.169 | 810.87 | 284.02 |
+| 0.5.0 + AB | 0.756 | 1.620 | 0.218 | 773.76 | 268.99 |
+| 0.5.5 + AB | 0.770 | 1.672 | 0.215 | 772.01 | 268.38 |
+
+Both packages ran on Linux with headless Factorio 2.1.24 and an i9-13900H. The probe set London, Atlantic, seed 42 and 128 tiles per degree through map settings. This bypasses the older menu's scale list. AB used Alien Biomes 0.8.1 and Graphics 0.8.0. The table gives medians from three launches, three 512 × 512 previews and six expansion runs. The first rate includes partial neighbours. The second counts the 648 requested chunks. The comparison covers all changes between the two versions.
+
+两版在同一台 i9-13900H 主机上运行，使用 Linux、Factorio 2.1.24 无头版、大西洋中心、伦敦和种子 42。0.5.0 菜单没有 128 档，测试用建图参数将两版都设为每度 128 格，并核对了引擎生效值。AB 使用 Alien Biomes 0.8.1 和 Graphics 0.8.0。启动、建图及 512 × 512 预览各取三次中位数，扩图取六次中位数。第一列速率计入外围部分生成区块，第二列只算请求的 648 个区块。结果包含两版之间的全部改动。
+
+The following command runs one launch and preview per setup and both expansion orders. Repeat the launch and preview twice more to match the table. 以下命令对每组启动、建图及预览各测一次，扩图按正反顺序测量。复现表中中位数时，启动、建图和预览另测两次。
+
+```sh
+python tests/m4/compare_maps.py --zip dist/release-0.5.5/f-earth_0.5.5.zip --previous dist/release-0.5.0/f-earth_0.5.0.zip --ab-dir "$AB_DIR" --output dist/benchmark.json
+```
+
 ## 0.5.0
 
 [Raw timings / 原始记录](release-0.5.0/benchmark.json)

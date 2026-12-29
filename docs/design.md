@@ -1,4 +1,4 @@
-# F-Earth 0.5.4 map generation
+# F-Earth 0.5.5 map generation
 
 [中文设计书](ryugi/specs/2026-12-27-f-earth-design.md) | [Build and verify](build.md) | [Player guide](../README.md)
 
@@ -40,7 +40,7 @@ The [resource rules](../atlas/resources.lua) preserve native patch placement for
 
 Stone has no site list. The starting area retains double stone richness, and other stone uses 2.5 times the bounded curve. At 32 and 45, smaller sampling regions and a proportional reduction in quantity per patch spread stone over more sites. [Sources and earlier measurements](research/resources.en.md)
 
-With crude oil enabled, a single starter well at tile (10, 0) uses the native oil resource. Its initial amount is 450,000 times the richness setting, about 15 units per second at the default setting. The pumpjack needs 3×3 tiles free of solid deposits. Trees and rocks can overlap the pumpjack from adjacent tiles, so the generator keeps their centres outside a 5×5 square. Other oil patches retain their normal placement rules.
+With crude oil enabled, the seed selects one of up to eight sites inside the dry core. The build screens sites against the coastline and waterways at each scale. The generator uses (10, 0) when the candidate list is empty. The well adds no land. Its initial amount is 450,000 times the richness setting, about 15 units per second at the default setting. The pumpjack needs 3×3 tiles free of solid deposits. Trees and rocks can overlap the pumpjack from adjacent tiles, so the generator keeps their centres outside a 5×5 square. Other oil patches retain their normal placement rules.
 
 The [0.5.3 full-world census](research/release-0.5.3/mining.json) covers seed 3436522328, Pacific Tasmania, 32 tiles per degree with Alien Biomes and Elevated Rails. Relative to a full-yield ordinary map with the bounded curve, ordinary iron contributed 66.7% and geographic effects added 68.6%. In the Australian window, geographic effects alone contributed 246% of the local reference. The worldwide target does not apply to individual regions.
 

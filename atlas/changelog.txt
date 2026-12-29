@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.5
+Date: 2026-12-29
+  Changes:
+    - The map seed now picks the starter oil well from suitable land near spawn.
+      If no site qualifies, the well stays 10 tiles east of spawn.
+    - Added a coloured reminder to the default preset name in English and Simplified Chinese.
+      Choose either F-Earth preset to generate Earth.
+---------------------------------------------------------------------------------------------------
 Version: 0.5.4
 Date: 2026-12-29
   Balancing:

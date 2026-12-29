@@ -9,73 +9,38 @@ from scipy import ndimage
 
 
 # Eight candidate pump pads around the spawn. They avoid the freeplay wreck
-# at (-5, -6) and its western trail; the last value is the sole fallback.
+# at (-5, -6) and its western debris trail. East is reserved for fallback.
 WELL_TILES = ((12, -4), (8, -10), (0, -14), (-6, -13),
               (-10, 9), (-4, 13), (5, 12), (11, 6))
 WELL_FALLBACK = (10, 0)
 
 
-def _land_mask(field, waterways=(), *, latitude_limits=False):
-    field = np.asarray(field)
-    h, w = field.shape
-    land = field > 0
-    if latitude_limits:
-        lat = 90 - (np.arange(h) + .5) * 180 / h
-        land = land & ((lat < 85) & (lat > -60))[:, None]
+def well_masks(coast, catalog, windows=(), waterways=()):
+    """Check the 5x5 clearing against the fitted coast before any spawn fill.
+
+    For a random land window the clearing sweeps the full range of possible
+    origins. River bends and coastline noise may still move the final shore.
+    """
+    import shapely as sh
+
+    sites = [(s["lon"], s["lat"], 0.0) for r in catalog["regions"] for s in r["sites"]]
+    lon, lat, jitter = np.asarray([*sites, *windows], dtype=float).T[:, :, None, None]
+    scale = np.asarray(catalog["scales"], dtype=float)[:, None]
+    dx, dy = np.asarray(WELL_TILES).T
+    x, y = lon + dx / scale, lat - dy / scale
+    radius = jitter + 2 / scale
+    pads = sh.box(x - radius, y - radius, x + radius, y + radius)
+    sh.prepare(coast)
+    dry = sh.contains_properly(coast, pads)
     if waterways:
-        lines = ({"type": "LineString", "coordinates": rec["points"]}
-                 for rec in waterways)
-        water = rasterize(lines, out_shape=(h, w), all_touched=True,
-                          transform=from_bounds(-180, -90, 180, 90, w, h))
-        land = land & (water == 0)
-    return land
-
-
-def _rect_land(land, lon_min, lon_max, lat_min, lat_max):
-    """True when every model pixel touched by the lon/lat rectangle is land."""
-    h, w = land.shape
-    if lat_min < -90 or lat_max > 90 or lon_max < lon_min or lat_max < lat_min:
-        return False
-    row0 = max(0, int(np.floor((90 - lat_max) / 180 * h)))
-    row1 = min(h - 1, int(np.ceil((90 - lat_min) / 180 * h)) - 1)
-    if row0 > row1:
-        return False
-    if lon_max - lon_min >= 360:
-        return bool(land[row0:row1 + 1].all())
-    col0 = int(np.floor((lon_min + 180) / 360 * w))
-    col1 = int(np.ceil((lon_max + 180) / 360 * w)) - 1
-    if col1 < col0:
-        return False
-    if col1 - col0 + 1 >= w:
-        return bool(land[row0:row1 + 1].all())
-    cols = np.mod(np.arange(col0, col1 + 1), w)
-    return bool(land[row0:row1 + 1][:, cols].all())
-
-
-def _pad_rect(lon, lat, scale, dx, dy, jitter=0.0):
-    return (lon - jitter + (dx - 2) / scale,
-            lon + jitter + (dx + 3) / scale,
-            lat - jitter - (dy + 3) / scale,
-            lat + jitter - (dy - 2) / scale)
-
-
-def well_masks(field, catalog, windows=(), waterways=()):
-    """Return 8-bit all-land pad masks for fixed sites and surveyed land windows."""
-    land = _land_mask(field, waterways)
-    scales = catalog["scales"]
-    def masks_at(lon, lat, jitter):
-        result = []
-        for scale in scales:
-            mask = 0
-            for bit, (dx, dy) in enumerate(WELL_TILES):
-                if _rect_land(land, *_pad_rect(lon, lat, scale, dx, dy, jitter)):
-                    mask |= 1 << bit
-            result.append(mask)
-        return result
-    sites = [masks_at(site["lon"], site["lat"], 0.0)
-             for region in catalog["regions"] for site in region["sites"]]
-    land_rows = [masks_at(lon, lat, radius) for lon, lat, radius in windows]
-    return {"sites": sites, "land": land_rows}
+        channels = sh.STRtree([sh.LineString(w["points"]) for w in waterways])
+        # Conservative half-width for major rivers, smaller rivers and canals.
+        buffer = np.maximum(1.5, 4.5 * 1.12 * (scale / 270) ** 0.75) / scale
+        near, _ = channels.query(pads.ravel(), predicate="dwithin",
+                                 distance=np.broadcast_to(buffer, pads.shape).ravel())
+        dry.flat[near] = False
+    masks = np.packbits(dry, axis=-1, bitorder="little")[..., 0].tolist()
+    return {"sites": masks[:len(sites)], "land": masks[len(sites):]}
 
 
 def land_windows(field, waterways, limit=185):
@@ -88,7 +53,12 @@ def land_windows(field, waterways, limit=185):
     h, w = field.shape
     pixel = 360 / w
     lat = 90 - (np.arange(h) + .5) * 180 / h
-    land = _land_mask(field, waterways, latitude_limits=True)
+    land = (field > 0) & ((lat < 85) & (lat > -60))[:, None]
+    if waterways:
+        lines = ({"type": "LineString", "coordinates": rec["points"]} for rec in waterways)
+        water = rasterize(lines, out_shape=(h, w), all_touched=True,
+                          transform=from_bounds(-180, -90, 180, 90, w, h))
+        land[water != 0] = False
     distance = ndimage.distance_transform_cdt(np.pad(land, 1), metric="chessboard")[1:-1, 1:-1]
     margin = 3 if w >= 128 else 1
     eligible = distance >= margin
@@ -168,6 +138,7 @@ def emit(data, windows, wells=None):
                      for row in wells["land"])
         lines.extend(["    },", "  },"])
     return "\n".join([*lines, "}", ""])
+
 
 def localise(data, templates, locale):
     """The menu labels are locale keys, not prototype localised_name values."""

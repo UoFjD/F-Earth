@@ -1,4 +1,4 @@
--- All inputs are constant over a map. Only the seed changes a random start.
+-- All inputs are constant over a map. The well draw is independent of the start draw.
 -- Use both seed halves, keeping every integer product below 2^24. Round the
 -- high word after subtracting the exact low word, even near the uint32 limit.
 return function(data, land)
