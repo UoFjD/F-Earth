@@ -89,11 +89,20 @@ class StartCatalogTest(unittest.TestCase):
                 self.assertIn(r"\n", description)
                 for phrase in guidance:
                     self.assertIn(phrase, description)
-            if lang == "zh-CN":
-                self.assertEqual(dict(cfg["map-gen-preset-name"]), {
+            expected_names = {
+                "en": {
+                    "default": "Default (Switch to F-Earth to generate Earth)",
+                    "f-earth-pacific": "F-Earth (Pacific centered)",
+                    "f-earth-atlantic": "F-Earth (Atlantic centered)",
+                },
+                "zh-CN": {
+                    "default": "默认预设(切换为F-Earth以生成地球)",
                     "f-earth-pacific": "F-Earth(太平洋中心)",
                     "f-earth-atlantic": "F-Earth(大西洋中心)",
-                })
+                },
+            }[lang]
+            self.assertEqual(dict(cfg["map-gen-preset-name"]), expected_names)
+            if lang == "zh-CN":
                 for name in ("大阪", "温哥华", "东色雷斯", "伊斯坦布尔", "巴拿马地峡", "巴拿马西部", "斐济"):
                     self.assertIn(name, options.values())
 
