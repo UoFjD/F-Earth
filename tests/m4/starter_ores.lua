@@ -15,6 +15,8 @@ local function sample(settings, mode)
   s.request_to_generate_chunks({0,0}, math.ceil(184 * ratio / 32))
   s.force_generate_chunk_requests()
   local result = {ratio=ratio, scale=v.fe_scale[1], seed=settings.seed}
+  local oil = s.find_entities_filtered{name="crude-oil", position={0,0}, radius=50}
+  assert(#oil == 1 and oil[1].amount == 450000, "starter oil missing or changed in " .. mode)
   for _, name in ipairs(ores) do
     local items = s.find_entities_filtered{name=name, position={0,0}, radius=184 * ratio}
     local amount = 0
