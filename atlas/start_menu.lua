@@ -103,10 +103,10 @@ local function register(data, catalog)
     fail("default scale must be one of catalog.scales")
   end
 
-  local layout_property = "fe_01_layout"
-  fallback(layout_property, 0)
-  option("fe_pacific", layout_property, 0, 1)
-  option("fe_atlantic", layout_property, 1, 2)
+  -- Only a preset supplies a layout. Do not create a second layout selector.
+  fallback("fe_01_layout", -1)
+  fallback("fe_pacific", 0)
+  fallback("fe_atlantic", 1)
 
   local scale_property = "fe_02_scale"
   fallback(scale_property, default_scale)

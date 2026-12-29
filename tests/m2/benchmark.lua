@@ -49,7 +49,7 @@ local function terra_bounds(s)
   require_startup("terra-nauvis-spawn-city-atlantic", "london")
   local map, scale, city = read_number(s, "tn_map"),
       read_number(s, "tn_scale"), read_number(s, "tn_city_atlantic")
-  assert(map == 2 and scale == 6 and city == 3, "unexpected Terra map")
+  assert(map == 2 and scale == 4 and city == 3, "unexpected Terra map")
   local west, north, pixels = -168.6444, 87.1778, 45
   local col = math.floor((0.256 - west) * pixels)
   local row = math.floor((north - 51.611) * pixels)
@@ -85,7 +85,7 @@ local function configure(s)
            "missing fe_01_layout")
   end
   if layout == 1 then
-    assert(math.abs(b.scale - 270) < 1e-5, "expected Atlantic scale 270")
+    assert(b.scale == 128 or b.scale == 180 or b.scale == 270, "unexpected Atlantic scale")
     assert(math.abs(b.lon0 + 0.45) < 2e-5 and math.abs(b.lat0 - 51.5) < 2e-5,
            "unexpected Atlantic origin")
     b.wrap = false

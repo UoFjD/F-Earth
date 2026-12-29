@@ -55,19 +55,13 @@ def _native_params(requested, scale, xmin, xmax, ymin, ymax):
 
 
 def _native_scenario(scale):
-    fixture = NATIVE_FIXTURES.get(float(scale))
-    if fixture is not None:
-        actual = float(fixture["scale"])
-        bounds = tuple(int(fixture[key])
-                       for key in ("xmin", "xmax", "ymin", "ymax"))
-    else:
-        actual, bounds = {
-            30: (30.0, (-5320, 5481, -3837, 514)),
-            270: (270.0, (-47880, 49321, -34528, 4623)),
-        }[scale]
+    fixture = NATIVE_FIXTURES[scale]
+    actual = float(fixture["scale"])
+    bounds = tuple(int(fixture[key]) for key in ("xmin", "xmax", "ymin", "ymax"))
     return {
         "seed": 42,
         "options": {
+            "elevation": "fe_elevation_earth",
             "fe_01_layout": "fe_pacific",
             "fe_02_scale": f"fe_scale_{scale}",
             "fe_03_region": "fe_region_oceania",
@@ -113,7 +107,7 @@ SCENARIOS = {
 
 NATIVE_SCENARIOS = {
     f"tasmania_pacific_{scale}": _native_scenario(scale)
-    for scale in (30, 270, 450, 5500)
+    for scale in (32, 64, 128, 256)
 }
 
 

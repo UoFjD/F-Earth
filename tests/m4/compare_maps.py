@@ -17,7 +17,7 @@ from bench_models import geo, programs, prepare_case
 ATLAS = {"fe_01_layout": "fe_atlantic", "elevation": "fe_elevation_earth",
          "fe_02_scale": "fe_scale_270", "fe_03_region": "fe_region_nw_europe",
          "fe_09_nw_europe": "fe_start_london"}
-TERRA = {"terra-nauvis-spawn-city-atlantic": "london", "terra-nauvis-scale": "6"}
+TERRA = {"terra-nauvis-spawn-city-atlantic": "london", "terra-nauvis-scale": "4"}
 REQUESTED = 8 * 9 * 9
 
 
@@ -41,8 +41,8 @@ def measurements(log, runs):
     return metadata[0], samples
 
 
-def validate(meta, kind, version, ab, seed):
-    expected = {kind: version, "scale": 270, "seed": seed,
+def validate(meta, kind, version, ab, seed, scale=270):
+    expected = {kind: version, "scale": scale, "seed": seed,
                 "ab": VERSIONS["alien-biomes"] if ab else None,
                 "gfx": VERSIONS["alien-biomes-graphics"] if ab else None}
     if (not meta.get("base") or meta.get("fe" if kind == "terra" else "terra")
@@ -58,7 +58,7 @@ def identity(package):
     return info["name"], info["version"]
 
 
-def stage(root, label, package, ab_dir, seed):
+def stage(root, label, package, ab_dir, seed, scale):
     name, version = identity(package)
     terra = label.startswith("terra")
     if name != ("terra-nauvis" if terra else "f-earth") or (terra and version != "1.3.0"):
@@ -72,7 +72,10 @@ def stage(root, label, package, ab_dir, seed):
         route = ["--preset", "terra-nauvis-atlantic"]
     else:
         path = folder / "map.json"
-        path.write_text(json.dumps({"property_expression_names": ATLAS}))
+        # A numeric override lets two releases use the same scale even when
+        # the old release has no matching menu item.
+        choices = dict(ATLAS, fe_02_scale=str(scale))
+        path.write_text(json.dumps({"property_expression_names": choices}))
         route = ["--map-gen-settings", str(path)]
     if ab_dir:
         enable_biomes(mods, ab_dir)
@@ -80,7 +83,7 @@ def stage(root, label, package, ab_dir, seed):
     launch = geo.execute(folder, "create", [
         "--verbose", "--create", str(folder/"world.zip"), *route])
     log = (folder/"create.log").read_text()
-    if terra and "Exact coastlines on for this save (atlantic, scale 6)" not in log:
+    if terra and "Exact coastlines on for this save (atlantic, scale 4)" not in log:
         raise RuntimeError("Terra coastline correction not active")
     launch.update(geo.execute(folder, "preview", [
         "--generate-map-preview", str(folder/"map.png"), "--map-preview-size", "512", *route]))
@@ -115,12 +118,13 @@ def summarize(rec):
 
 def benchmark(root, args):
     variants = variants_for(args)
+    scale = 45 * int(TERRA["terra-nauvis-scale"]) if args.terra else 128
     data = {}
     for ab in (False, True):
         for key in (reversed(variants) if ab else variants):
             label = key + ("_ab" if ab else "")
             print("Loading", label, flush=True)
-            data[label] = stage(root, label, variants[key], args.ab_dir if ab else None, args.seed)
+            data[label] = stage(root, label, variants[key], args.ab_dir if ab else None, args.seed, scale)
     for order in (list(data), list(reversed(data))):
         for key in order:
             folder, rec = root / key, data[key]
@@ -128,7 +132,7 @@ def benchmark(root, args):
                 "--benchmark", str(folder/"world.zip"), "--benchmark-ticks", "20",
                 "--benchmark-runs", str(args.runs + 1)])
             meta, samples = measurements((folder/"series.log").read_text(), args.runs + 1)
-            validate(meta, rec["kind"], rec["version"], rec["ab"], args.seed)
+            validate(meta, rec["kind"], rec["version"], rec["ab"], args.seed, scale)
             if rec.setdefault("map", meta) != meta:
                 raise RuntimeError("Map parameters changed during comparison")
             rec["runs"].append(dict(peak_kib=measure["series_kib"], warmup=samples[0],

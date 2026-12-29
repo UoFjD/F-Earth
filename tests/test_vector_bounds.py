@@ -94,7 +94,7 @@ class VectorBoundsTests(unittest.TestCase):
 
     def test_native_cases_cover_new_scales_and_keep_clearance(self):
         rows = list(check_bounds.native_cases())
-        self.assertEqual(len(rows), 14)
+        self.assertEqual(len(rows), 15)
         self.assertEqual(
             {row["expected"]["requested_scale"] for row in rows},
             {32, 45, 64, 91, 128, 181, 256})

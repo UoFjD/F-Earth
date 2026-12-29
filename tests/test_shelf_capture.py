@@ -100,7 +100,7 @@ class ShelfCaptureTests(unittest.TestCase):
                              hashlib.sha256(b"candidate").hexdigest())
             self.assertEqual([(c["scale"], c["seed"], c["ab"])
                               for c in report["cases"]],
-                             [(450, 42, False), (270, 963, True)])
+                             [(256, 42, False), (128, 963, True)])
             self.assertEqual(len(calls), 4)
             self.assertTrue(all(call[4] for call in calls))
             for _, scale, _, _, _, sites in calls:

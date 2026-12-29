@@ -25,7 +25,7 @@ for _, key in ipairs({"map_color","effect_color","effect_color_secondary","varia
 end
 shelf.allowed_neighbors = {"water", "deepwater"}
 shelf.autoplace.probability_expression =
-  "if(fe_atlas_active*(fe_earth_fine<0)*(fe_spawn_dist>185)*fe_shelf, ("
+  "if(fe_atlas_active*(fe_earth_fine<0)*(fe_spawn_floor<0)*fe_shelf, ("
   .. deep.autoplace.probability_expression .. ")+1, -inf)"
 data:extend({shelf})
 data.raw.planet.nauvis.map_gen_settings.autoplace_settings.tile.settings[shelf.name] = {}

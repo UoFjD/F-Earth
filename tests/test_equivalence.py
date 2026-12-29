@@ -91,10 +91,10 @@ class EquivalenceTests(unittest.TestCase):
 
     def test_native_scenarios_use_map_controls_and_real_bounds(self):
         expected = {
-            30: (30.0, -5320, 5481, -3837, 514),
-            270: (270.0, -47880, 49321, -34528, 4623),
-            450: (450.0, -79799, 82202, -57546, 7704),
-            5500: (990000 / 182.67, -961060, 990000, -693060, 92784),
+            32: (32.0, -5675, 5846, -4093, 548),
+            64: (64.0, -11350, 11691, -8185, 1096),
+            128: (128.0, -22699, 23382, -16369, 2192),
+            256: (256.0, -45397, 46764, -32738, 4383),
         }
         self.assertEqual(set(eq.NATIVE_SCENARIOS), {
             f"tasmania_pacific_{scale}" for scale in expected})
@@ -103,6 +103,7 @@ class EquivalenceTests(unittest.TestCase):
             self.assertNotIn("overrides", spec)
             self.assertEqual(spec["seed"], 42)
             self.assertEqual(spec["options"], {
+                "elevation": "fe_elevation_earth",
                 "fe_01_layout": "fe_pacific",
                 "fe_02_scale": f"fe_scale_{scale}",
                 "fe_03_region": "fe_region_oceania",
@@ -147,9 +148,9 @@ class EquivalenceTests(unittest.TestCase):
             native = Path(work) / "f-earth_0.4.2.zip"
             with self.assertRaisesRegex(ValueError, "both be native Atlas"):
                 eq.run_suite(game, legacy, native)
-        spec = eq.NATIVE_SCENARIOS["tasmania_pacific_5500"]
+        spec = eq.NATIVE_SCENARIOS["tasmania_pacific_256"]
         expected = dict(spec["expected"],
-                        fe_lon0=147.33000183105, fe_scale=5419.609375)
+                        fe_lon0=147.33000183105, fe_scale=256.0)
         points = points_for()
         values = values_for()
         meta = native_meta_for(expected, "0.4.2")
@@ -179,7 +180,7 @@ class EquivalenceTests(unittest.TestCase):
                 mixed, values, expected, points, min_samples=1, native=True)
 
     def test_native_snapshot_uses_map_gen_settings(self):
-        spec = eq.NATIVE_SCENARIOS["tasmania_pacific_270"]
+        spec = eq.NATIVE_SCENARIOS["tasmania_pacific_128"]
         expected = spec["expected"]
         meta = native_meta_for(expected)
         points = points_for()

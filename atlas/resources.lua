@@ -5,7 +5,7 @@ local ores = {
   {"oil", "crude-oil", 820}, {"uranium", "uranium-ore", 360}, {"stone", "stone"},
 }
 
-return function(props, define)
+return function(props, define, starter)
   require("prototypes.generated.ores")
   define("fe_ore_reach", "clamp((distance - 600) / 1200, 0, 1)")
   define("fe_ore_warp",
@@ -28,6 +28,9 @@ return function(props, define)
         base = original.name,
       }
       local field = "base"
+      if starter and id ~= "oil" and id ~= "uranium" then
+        locals.base = starter(id, source.expression, locals) or original.name
+      end
       if strength then
         -- A small noisy core can create a patch. The surrounding district
         -- only enriches existing patches, without filling all the land.
@@ -36,12 +39,12 @@ return function(props, define)
         locals.core = strength .. " * fe_ore_reach * clamp(1 + fe_ore_warp - reach / radius, 0, 1)"
         locals.district = "clamp(1 - reach / clamp(3.5 * fe_scale, 160, 1800), 0, 1)"
         locals.enriched = "base + 0.35 * fe_ore_reach * district * max(0, base)"
-        field = "if(fe_atlas_active,"
-                .. " if(core > 0, max(enriched, core), enriched), base)"
+        field = "if(core > 0, max(enriched, core), enriched)"
       end
       -- Passing zero frequency to the native spot generator can produce
       -- non-finite positions on imported maps. Guard the original field too.
-      define(name, "if((freq > 0) * (sz > 0), " .. field .. ", 0)", locals)
+      define(name, "if((freq > 0) * (sz > 0), if(fe_atlas_active, "
+        .. field .. ", " .. original.name .. "), 0)", locals)
       props[key] = name
       if id == "stone" and not props["entity:stone:richness"]
           and not props["entity:stone:probability"] then

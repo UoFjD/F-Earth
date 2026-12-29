@@ -55,11 +55,11 @@ def sample(game, package, scale, seed, sites, *, excluded=(), space_age=False, a
                          f'scale={scale},seed={seed}{goals}{flag}}}')
         (mods/"fe-probe_0.1.0/windows.lua").write_text("return {"+",".join(items)+"}")
         map_gen = folder/"map-gen-settings.json"
-        # The 5500 preset can be clipped. Use the effective scale for the
-        # window geometry above, but the actual preset name on the new map.
+        # Use the same numeric scale even if the two menu catalogs differ.
         selection = scale if requested_scale is None else requested_scale
         map_gen.write_text(json.dumps({"property_expression_names": {
-            "fe_02_scale": "fe_scale_" + str(int(selection))}}))
+            "fe_01_layout": "fe_pacific", "elevation": "fe_elevation_earth",
+            "fe_02_scale": str(int(selection))}}))
         save = folder/"world.zip"
         run_factorio(game, config, mods, [
             "--no-crash-handler", "--create", save, "--map-gen-seed", seed,
@@ -141,7 +141,7 @@ def verify(game, package, *, space_age=False, ab_dir=None, seeds=(42,)):
     result = dict(sha256=hashlib.sha256(package.read_bytes()).hexdigest(),
                   canals=[], rivers=[])
     for seed in seeds:
-        for scale in (30, 270, 450):
+        for scale in (32, 128, 256):
             on = sample(game, package, scale, seed, CANALS, space_age=space_age,
                         ab_dir=ab_dir)
             off = sample(game, package, scale, seed, CANALS, excluded={"canals"},
@@ -149,13 +149,13 @@ def verify(game, package, *, space_age=False, ab_dir=None, seeds=(42,)):
             for key in CANALS:
                 result["canals"].append(dict(site=key, scale=scale, seed=seed,
                                              **canal_check(off[key][0], on[key][0])))
-        on = sample(game, package, 450, seed, RIVERS, space_age=space_age, ab_dir=ab_dir)
-        off = sample(game, package, 450, seed, RIVERS, excluded={"fords"},
+        on = sample(game, package, 256, seed, RIVERS, space_age=space_age, ab_dir=ab_dir)
+        off = sample(game, package, 256, seed, RIVERS, excluded={"fords"},
                      space_age=space_age, ab_dir=ab_dir)
-        dry = sample(game, package, 450, seed, RIVERS, excluded={"rivers"},
+        dry = sample(game, package, 256, seed, RIVERS, excluded={"rivers"},
                      space_age=space_age, ab_dir=ab_dir)
         for key in RIVERS:
-            result["rivers"].append(dict(site=key, seed=seed, scale=450,
+            result["rivers"].append(dict(site=key, seed=seed, scale=256,
                                          **ford_check(off[key][0], on[key], dry[key][0])))
     return result
 

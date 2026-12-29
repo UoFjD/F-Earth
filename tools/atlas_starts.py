@@ -8,7 +8,7 @@ from rasterio.transform import from_bounds
 from scipy import ndimage
 
 
-def land_windows(field, waterways, limit=192):
+def land_windows(field, waterways, limit=185):
     """Stratify by land area, then give each seed room to move in both axes.
 
     The chessboard distance bounds a whole square, including its corners.
@@ -68,7 +68,7 @@ def catalog(path):
     scales = data.get("scales")
     default_scale = data.get("default_scale")
     if (not isinstance(scales, list) or not scales or
-            any(type(s) is not int or not 30 <= s <= 5500 for s in scales) or
+            any(type(s) is not int or not 32 <= s <= 256 for s in scales) or
             any(a >= b for a, b in zip(scales, scales[1:]))):
         raise ValueError("Invalid regions or scale choices")
     if type(default_scale) is not int or default_scale not in scales:
@@ -100,11 +100,16 @@ def localise(data, templates, locale):
     options = []
     for r in data["regions"]:
         options.append(f"fe_region_{r['id']}={r[lang]}")
-        options.append(f"fe_random_{r['id']}=" + ("区内随机" if lang == "zh" else "Random in region"))
+        # Each native selector sizes itself to its longest entry. Keep the
+        # random choice identical in every region, including short lists.
+        random = "随机地点（当前区域）" if lang == "zh" else "Random location in this region"
+        options.append(f"fe_random_{r['id']}={random}")
         for s in r["sites"]:
             options.append(f"fe_start_{s['id']}={s[lang]}")
     for scale in data["scales"]:
-        unit = "格/度" if lang == "zh" else "tiles/degree"
-        options.append(f"fe_scale_{scale}={scale} {unit}")
+        unit = "格 / 度" if lang == "zh" else "tiles per degree"
+        default = "（默认值）" if lang == "zh" else " (default)"
+        label = f"{scale} {unit}" + (default if scale == data["default_scale"] else "")
+        options.append(f"fe_scale_{scale}={label}")
     template = (templates / (locale + ".cfg")).read_text(encoding="utf-8")
     return template.replace("{regions}", "\n".join(labels)).replace("{options}", "\n".join(options))

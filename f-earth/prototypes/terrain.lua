@@ -32,7 +32,7 @@ local function mark_explicit_elevation_presets(data)
   end
 end
 
-function terrain.apply(data, earth)
+function terrain.apply(data, earth, preset_only)
   local noise = data.raw["noise-expression"]
   local planet = data.raw.planet.nauvis
   local map_gen = planet.map_gen_settings
@@ -61,18 +61,21 @@ function terrain.apply(data, earth)
   local old_elevation = noise.elevation.expression
   local old_mask = noise.starting_resources_lake_mask.expression
 
-  extend_noise("fe_oom_enabled", "0")
-  extend_noise("fe_earth_exempt", "0")
-  props.fe_oom_enabled = "1"
-
-  -- Indirect elevation and entity-mask hooks preserve explicit map presets.
-  extend_noise("fe_base_elevation", old_elevation)
-  extend_noise("fe_original_lake_mask", old_mask)
-  extend_noise("fe_base_lake_mask", old_mask)
-  noise.elevation.expression = "fe_base_elevation"
-  noise.starting_resources_lake_mask.expression = "fe_base_lake_mask"
-  props.fe_base_elevation = "fe_elevation_earth"
-  props.fe_base_lake_mask = "fe_starting_lake_mask"
+  -- Property overrides do not chain. Resolve the active flag in the
+  -- expression so the boundary follows the same Nauvis-only condition.
+  extend_noise("fe_oom_enabled", preset_only and "fe_atlas_active" or "0")
+  if not preset_only then
+    -- The early research profiles have no map-generator selectors.
+    extend_noise("fe_earth_exempt", "0")
+    props.fe_oom_enabled = "1"
+    extend_noise("fe_base_elevation", old_elevation)
+    extend_noise("fe_original_lake_mask", old_mask)
+    extend_noise("fe_base_lake_mask", old_mask)
+    noise.elevation.expression = "fe_base_elevation"
+    noise.starting_resources_lake_mask.expression = "fe_base_lake_mask"
+    props.fe_base_elevation = "fe_elevation_earth"
+    props.fe_base_lake_mask = "fe_starting_lake_mask"
+  end
 
   local width = earth.width
   local height = earth.height
@@ -137,16 +140,19 @@ function terrain.apply(data, earth)
     "min(min(" .. ix .. " - fe_xmin, fe_xmax - 1 - " .. ix
       .. "), min(" .. iy .. " - fe_ymin, fe_ymax - 1 - " .. iy .. "))")
 
-  -- Shared local spawn floor (irregular 160-184 island + dry 32 core).
+  -- Atlas supplies a local floor from the starting deposits. Earlier
+  -- research profiles retain their original island for reproducibility.
   extend_noise("fe_spawn_dist",
     "sqrt(" .. ix .. " * " .. ix .. " + " .. iy .. " * " .. iy .. ")")
   extend_noise("fe_coast_noise",
     "clamp(basis_noise(" .. ix .. " / 40, " .. iy
       .. " / 40, 301, 2, 0.5, 1), -1, 1)")
-  extend_noise("fe_spawn_radius", "172 + 12 * fe_coast_noise")
-  extend_noise("fe_spawn_floor",
-    "if(fe_spawn_dist <= 184, max(0.05 * (fe_spawn_radius - fe_spawn_dist), "
-      .. "if(fe_spawn_dist <= 32, 2.5, -100)), -100)")
+  if not preset_only then
+    extend_noise("fe_spawn_radius", "172 + 12 * fe_coast_noise")
+    extend_noise("fe_spawn_floor",
+      "if(fe_spawn_dist <= 184, max(0.05 * (fe_spawn_radius - fe_spawn_dist), "
+        .. "if(fe_spawn_dist <= 32, 2.5, -100)), -100)")
+  end
 
   -- Small inland pond at (44, 12), radius 9.
   extend_noise("fe_pond_dist",
@@ -163,23 +169,27 @@ function terrain.apply(data, earth)
   extend_noise("fe_elevation_composed", "fe_spawn_assisted_elevation")
   extend_noise("fe_elevation_earth",
     "if(fe_d_box < 0, -50, max(-30, fe_elevation_composed))",
-    nil, { intended_property = "elevation" })
+    nil, preset_only and {} or { intended_property = "elevation" })
 
   extend_noise("fe_coarse_land",
     "clamp(fe_earth_coarse * 2.5, 0, 1)")
-  extend_noise("fe_spawn_floor_mask", "clamp(fe_spawn_floor, 0, 1)")
-  extend_noise("fe_earth_mask",
-    "if(fe_pond_dist < 9, 0, clamp(max(fe_coarse_land, fe_spawn_floor_mask), 0, 1))")
-  extend_noise("fe_starting_lake_mask",
-    "if(fe_d_box < 0, 0, fe_earth_mask)")
+  if not preset_only then
+    extend_noise("fe_spawn_floor_mask", "clamp(fe_spawn_floor, 0, 1)")
+    extend_noise("fe_earth_mask",
+      "if(fe_pond_dist < 9, 0, clamp(max(fe_coarse_land, fe_spawn_floor_mask), 0, 1))")
+    extend_noise("fe_starting_lake_mask",
+      "if(fe_d_box < 0, 0, fe_earth_mask)")
+  end
 
   data:extend(new_prototypes)
 
   local out_of_map = data.raw.tile and data.raw.tile["out-of-map"]
   if out_of_map then
+    local active = preset_only and "(fe_oom_enabled > 0.5)"
+      or "(fe_oom_enabled > 0.5) * (fe_earth_exempt < 0.5)"
     out_of_map.autoplace = {
       probability_expression =
-        "if((fe_oom_enabled > 0.5) * (fe_earth_exempt < 0.5) * (fe_d_box < 0), inf, -inf)",
+        "if(" .. active .. " * (fe_d_box < 0), inf, -inf)",
     }
   end
 
@@ -189,7 +199,7 @@ function terrain.apply(data, earth)
     map_gen.autoplace_settings.tile.settings or {}
   map_gen.autoplace_settings.tile.settings["out-of-map"] = {}
 
-  mark_explicit_elevation_presets(data)
+  if not preset_only then mark_explicit_elevation_presets(data) end
 end
 
 return terrain

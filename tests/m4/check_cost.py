@@ -35,14 +35,14 @@ def measure(folder, game, package, remove=None, *, ab_dir=None):
     if remove:
         omit(mods, {remove})
     output = run_factorio(game, config, mods, [
-        "--no-crash-handler", "--verbose", "--create", case / "world.zip", "--map-gen-seed", 42], name)
+        "--no-crash-handler", "--verbose", "--preset", "f-earth-pacific", "--create", case / "world.zip", "--map-gen-seed", 42], name)
     info = parse_markers(output, name)
     if ab_dir:
         check_biomes(info)
     elif "alien-biomes" in info:
         raise RuntimeError("Unexpected Alien Biomes dependency")
     if (info["version"] != vector_version(package) or info["seed"] != "42"
-            or abs(float(info["scale"]) - 450) > 1e-5):
+            or abs(float(info["scale"]) - 128) > 1e-5):
         raise RuntimeError(f"{name}: unexpected map parameters")
     if info.get("settings", "") != "" or info.get("booleans", "") != "":
         raise RuntimeError(f"{name}: unexpected startup controls")

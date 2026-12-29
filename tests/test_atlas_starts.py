@@ -63,7 +63,8 @@ class StartCatalogTest(unittest.TestCase):
             self.assertNotIn(chr(183), text)
             self.assertNotIn("mod-setting-name", cfg)
             self.assertIn("noise-property", cfg)
-            self.assertEqual(len(cfg["noise-property"]), 14)
+            self.assertNotIn("fe_01_layout", cfg["noise-property"])
+            self.assertEqual(len(cfg["noise-property"]), 13)
             options = cfg["noise-expression"]
             self.assertEqual(len([k for k in options if k.startswith("fe_start_")]), 107)
             self.assertEqual(len([k for k in options if k.startswith("fe_random_")]), 11)
@@ -77,7 +78,10 @@ class StartCatalogTest(unittest.TestCase):
                 self.assertIn(str(scale), options[f"fe_scale_{scale}"])
             self.assertNotIn("fe_scale_450", options)
             self.assertNotIn("fe_scale_5500", options)
-            self.assertIn("[img=info]", cfg["map-gen-preset-description"]["f-earth-pacific"])
+            self.assertNotIn("[img=info]", text)
+            self.assertNotIn("[tooltip=", text)
+            for value in cfg["map-gen-preset-description"].values():
+                self.assertNotIn(r"\n", value)
             if lang == "zh-CN":
                 self.assertEqual(dict(cfg["map-gen-preset-name"]), {
                     "f-earth-pacific": "F-Earth(太平洋中心)",

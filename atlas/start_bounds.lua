@@ -23,7 +23,7 @@ local function register(data)
     {"fe_bounds_lat", "if(fe_start_index > 0, floor(fe_lat0 * 100 + 0.5), fe_lat0 * 100)"},
     {"fe_bounds_cut", "if(fe_01_layout > 0.5, 18000, -3000)"},
     {"fe_bounds_scale0",
-     "max(max(30, min(5500, fe_requested_scale)), "
+     "max(clamp(fe_requested_scale, 32, 256), "
        .. "19200 / max(9000 - abs(fe_bounds_lat), 0.0001))"},
     {"fe_bounds_clearance", "19200 / fe_bounds_scale0"},
     {"fe_bounds_west",

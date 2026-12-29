@@ -89,9 +89,12 @@ script.on_init(function()
       points[#points + 1] = window[1]
       generate(s, window[1], 0)
     end
-    local v = s.calculate_tile_properties({"elevation", "fe_elevation_earth"}, points)
-    for i = 1, #points do assert(v.elevation[i] == v.fe_elevation_earth[i]) end
-    assert(v.elevation[#points] == -50, "outside elevation")
+    -- Keep distant spot-noise lookups local to each test window.
+    for i, point in ipairs(points) do
+      local v = s.calculate_tile_properties({"elevation", "fe_elevation_earth"}, {point})
+      assert(v.elevation[1] == v.fe_elevation_earth[1])
+      if i == #points then assert(v.elevation[1] == -50, "outside elevation") end
+    end
   else
     assert(p.elevation ~= "fe_elevation_earth", "inactive map uses Earth elevation")
     assert(p.starting_resources_lake_mask == nil,

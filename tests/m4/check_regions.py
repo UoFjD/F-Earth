@@ -29,10 +29,11 @@ DEPOSITS = {
     "crude-oil": [(47.3528, 30.5913), (-101.9933, 32.2119), (111.6952, -7.1864)],
     "uranium-ore": [(-118.116589, 47.874792), (27.666667, -26.416667), (139.983, -20.7833)],
 }
-# Nearby ordinary patches, chosen from a regular 25-tile scan with seed 42.
-DISTRICTS = {"iron-ore": (-50.09592, -5.53185), "coal": (-79.04779, 39.44593),
-             "copper-ore": (-70.74036, -34.55037), "crude-oil": (46.70408, 28.64592),
-             "uranium-ore": (-117.00703, 46.67185)}
+# Nearby native patches from a 25-tile scan with enrichment disabled,
+# Tasmania, Pacific, 256 tiles/degree and seed 42.
+DISTRICTS = {"iron-ore": (-49.716875, -5.774531), "coal": (-104.521562, 44.170781),
+             "copper-ore": (-71.26375, -34.165156), "crude-oil": (-101.525469, 33.698125),
+             "uranium-ore": (-118.720781, 47.795781)}
 RIDGES = {"himalaya": (87.4167, 28), "alps": (8.9167, 46.3333),
           "andes": (-70, -31.75), "australian-alps": (147.9167, -36.5833),
           "rockies": (-114, 49.1667), "ethiopia": (37, 5.9167)}
@@ -84,10 +85,10 @@ def _read_tile_mask(path, size):
     return mask
 
 
-def probe(game, package, *, excluded=(), scale=270, seed=42, space_age=False,
+def probe(game, package, *, excluded=(), scale=256, seed=42, space_age=False,
           controls=None, ab_dir=None, windows=None, tile_masks=None):
     if float(scale) != int(scale) or int(scale) not in (
-            30, 90, 150, 270, 450, 600, 900, 1800, 2700, 5500):
+            32, 45, 64, 91, 128, 181, 256):
         raise ValueError("Unsupported map-gen scale")
     if tile_masks is not None and (
             not isinstance(tile_masks, dict) or tile_masks):
@@ -117,7 +118,8 @@ def probe(game, package, *, excluded=(), scale=270, seed=42, space_age=False,
         text = ("return {regions={" + ",".join(sites) + f"}},seed={seed},scale={scale}}}\n")
         (mods / "fe-probe_0.1.0/regions_input.lua").write_text(text)
         map_gen = {"property_expression_names": {
-            "fe_02_scale": "fe_scale_" + str(int(scale))}}
+            "fe_01_layout": "fe_pacific", "elevation": "fe_elevation_earth",
+            "fe_02_scale": str(int(scale))}}
         if controls:
             map_gen["autoplace_controls"] = controls
         gen = folder / "map-gen-settings.json"
@@ -162,7 +164,7 @@ def verify(game, package, space_age=False, ab_dir=None):
     current = read()
     on = current["regions"]
     report = dict(base=current["base"], expansion=current["expansion"],
-                  atlas=sha256(package.read_bytes()).hexdigest(), scale=270,
+                  atlas=sha256(package.read_bytes()).hexdigest(), scale=256,
                   windows=len(on), climate={}, ridges={}, cores={}, districts={})
     if ab_dir:
         report.update({k: current[k] for k in (*VERSIONS, "operations")})

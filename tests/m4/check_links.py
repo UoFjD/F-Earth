@@ -98,7 +98,7 @@ def main():
     if not targets or len(targets) != expected:
         raise RuntimeError("Incomplete observation coverage")
     report = dict(sha256=sha256(args.zip.read_bytes()).hexdigest(), **summary, samples=[])
-    for scale, seed in ((450, 42), (270, 963)):
+    for scale, seed in ((256, 42), (128, 963)):
         report["samples"].append(check(args.game.resolve(), args.zip.resolve(), targets, scale, seed))
         args.output.write_text(json.dumps(report, indent=2)+"\n")
     if any(sample["failures"] for sample in report["samples"]):

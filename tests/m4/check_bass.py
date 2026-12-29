@@ -12,7 +12,7 @@ from check_waterways import sample
 def measure(game, package):
     west, south, east, north = 145.95, -41.4, 146.75, -38.5
     route = []
-    for scale in (150, 270, 450):
+    for scale in (32, 64, 128, 256):
         x0 = round((west-147.33)*scale)
         y0 = round((-42.88-north)*scale)
         x = round((146.35-147.33)*scale)

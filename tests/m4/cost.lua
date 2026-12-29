@@ -18,9 +18,10 @@ script.on_init(function()
   assert(p.fe_atlas_active == "fe_atlas_nauvis")
   for key, _ in pairs(p) do assert(not key:match("^fe_.*_on$")) end
   local values = s.calculate_tile_properties(
-    {"fe_scale", "fe_lon0", "fe_lat0", "fe_ymin", "fe_ymax"}, {{0, 0}})
+    {"fe_atlas_active", "fe_scale", "fe_lon0", "fe_lat0", "fe_ymin", "fe_ymax"}, {{0, 0}})
+  assert(values.fe_atlas_active[1] == 1)
   local scale = values.fe_scale[1]
-  assert(type(scale) == "number" and math.abs(scale - 450) < 1e-5)
+  assert(type(scale) == "number" and math.abs(scale - 128) < 1e-5)
   log("FE_PROBE base=" .. script.active_mods.base)
   for _, mod in ipairs({"alien-biomes", "alien-biomes-graphics"}) do
     if script.active_mods[mod] then log("FE_PROBE " .. mod .. "=" .. script.active_mods[mod]) end

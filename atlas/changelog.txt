@@ -1,4 +1,15 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.1
+Date: 2026-12-29
+  Changes:
+    - Choose an F-Earth preset to play on Earth. Other presets keep their usual terrain.
+    - Map scale now ranges from 32 to 256 tiles per degree. The default is 128.
+    - Removed the duplicate layout selector from Terrain.
+    - Starting land follows the ore patches and leaves more of the original coast intact.
+  Balancing:
+    - At 32 and 45 tiles per degree, starting ores form smaller patches closer to the player.
+      Each tile holds more ore to keep the total amount close to the unscaled patch.
+---------------------------------------------------------------------------------------------------
 Version: 0.5.0
 Date: 2026-12-29
   Balancing:

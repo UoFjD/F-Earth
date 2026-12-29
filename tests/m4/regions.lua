@@ -1,6 +1,6 @@
 -- Test mod only. Observe final native tiles and entities after map generation.
 local input = require("regions_input")
-local function observe(s, r, fields, index)
+local function observe(s, r, fields)
   local x, y, d = r.x, r.y, r.resource and 45 or 64
   local area = {{x-d, y-d}, {x+d, y+d}}
   s.request_to_generate_chunks({x,y}, 2)
@@ -52,7 +52,7 @@ local function observe(s, r, fields, index)
   end
   helpers.write_file("tiles/"..r.key..".txt",table.concat(rows,"\n"),false)
   for k,v in pairs(fields) do
-    local n=v[index]
+    local n=v[1]
     a[k]=math.abs(n)<math.huge and n or tostring(n)
   end
   return a
@@ -62,21 +62,23 @@ script.on_init(function()
   local s = game.surfaces.nauvis
   local p = s.map_gen_settings.property_expression_names
   local w = s.calculate_tile_properties(
-    {"fe_scale", "fe_lon0", "fe_lat0"}, {{0, 0}})
+    {"fe_scale", "fe_lon0", "fe_lat0", "fe_atlas_active"}, {{0, 0}})
   local scale, lon0, lat0 = w.fe_scale[1], w.fe_lon0[1], w.fe_lat0[1]
+  assert(w.fe_atlas_active[1] == 1)
   assert(math.abs(scale-input.scale)<1e-5 and s.map_gen_settings.seed==input.seed)
   assert(math.abs(lon0-147.33)<1e-5 and math.abs(lat0+42.88)<1e-5)
   assert(p.fe_atlas_active=="fe_atlas_nauvis")
-  local positions = {}
-  for i,r in ipairs(input.regions) do positions[i]={r.x,r.y} end
   local fields = {"temperature","moisture","aux","cliff_elevation","cliffiness","elevation"}
   fields[#fields+1]="fe_ridge_bank"
   fields[#fields+1]="fe_ore_reach"
   fields[#fields+1]="fe_climate_temperature"
   fields[#fields+1]="fe_climate_moisture"
-  local values = s.calculate_tile_properties(fields,positions)
   local out = {}
-  for i,r in ipairs(input.regions) do out[r.key] = observe(s,r,values,i) end
+  for _,r in ipairs(input.regions) do
+    -- A single sparse query over several continents makes the engine
+    -- search the entire bounding box for spot-noise candidates.
+    out[r.key] = observe(s, r, s.calculate_tile_properties(fields, {{r.x,r.y}}))
+  end
   helpers.write_file("regions.json",helpers.table_to_json{
     version=script.active_mods["f-earth"],base=script.active_mods.base,
     ["alien-biomes"]=script.active_mods["alien-biomes"],

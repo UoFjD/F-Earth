@@ -28,7 +28,7 @@ MOD_FILES = {
     *COPIED, "SOURCE.txt", "thumbnail.png", "data.lua", "control.lua",
     "locale/en/f-earth.cfg", "locale/zh-CN/f-earth.cfg",
     *(f"prototypes/{p}.lua" for p in ("atlas", "atlas_resources", "biomes",
-        "start_bounds", "start_menu", "start_random", "terrain", "shelf")),
+        "start_bounds", "start_menu", "start_random", "terrain", "shelf", "spawn")),
     *(f"prototypes/generated/{p}.lua" for p in
       ("earth", "water", "climate", "relief", "ores", "volcanoes", "starts")),
 }
@@ -119,6 +119,7 @@ def check_source(path, version):
     prefix = f"F-Earth-{version}"
     required = {"LICENSE", "NOTICE.md", "README.md", "README.zh-CN.md",
                 "docs/build.md", "docs/build.zh-CN.md",
+                "docs/portal/faq.md", "docs/portal/faq.zh-CN.md",
                 "f-earth/prototypes/terrain.lua", "tools/requirements.txt"}
     for pattern in ("atlas/*.lua", "atlas/*.json", "atlas/locale/*.cfg", "atlas/changelog.txt",
                     "data-src/*.json", "data-src/*.csv", "data-src/*.md", "data-src/*.txt", "tools/*.py"):

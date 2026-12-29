@@ -15,7 +15,7 @@ end
 -- Independent double-precision reference of the retained safe bounds math.
 local function reference(lon0, lat0, layout, requested)
   local cut = layout > 0.5 and 180 or -30
-  local scale0 = math.max(clamp(requested, 30, 5500),
+  local scale0 = math.max(clamp(requested, 32, 256),
     192 / math.max(1e-6, 90 - math.abs(lat0)))
   local clearance = 192 / scale0
   local lat_margin = math.max(1, clearance)
@@ -155,40 +155,39 @@ local function check(lon0, lat0, layout, requested, expected, label)
   return actual
 end
 
-check(147.33, -42.88, 0, 450,
-  {scale = 450, xmin = -79799, xmax = 82202, ymin = -57546, ymax = 7704},
+check(147.33, -42.88, 0, 128,
+  {scale = 128, xmin = -22699, xmax = 23382, ymin = -16369, ymax = 2192},
   "default Tasmania")
 
-check(-30 + 1e-9, 0, 0, 450,
-  {scale = 450, xmin = -225, xmax = 161775, ymin = -38250, ymax = 27000},
+check(-30 + 1e-9, 0, 0, 256,
+  {scale = 256, xmin = -192, xmax = 91968, ymin = -21760, ymax = 15360},
   "Pacific seam east")
-check(-30 - 1e-9, 0, 0, 450,
-  {scale = 450, xmin = -161775, xmax = 225, ymin = -38250, ymax = 27000},
+check(-30 - 1e-9, 0, 0, 256,
+  {scale = 256, xmin = -91968, xmax = 192, ymin = -21760, ymax = 15360},
   "Pacific seam west")
-check(180 + 1e-9, 0, 1, 450,
-  {scale = 450, xmin = -225, xmax = 161775, ymin = -38250, ymax = 27000},
+check(180 + 1e-9, 0, 1, 256,
+  {scale = 256, xmin = -192, xmax = 91968, ymin = -21760, ymax = 15360},
   "Atlantic seam east")
-check(180 - 1e-9, 0, 1, 450,
-  {scale = 450, xmin = -161775, xmax = 225, ymin = -38250, ymax = 27000},
+check(180 - 1e-9, 0, 1, 256,
+  {scale = 256, xmin = -91968, xmax = 192, ymin = -21760, ymax = 15360},
   "Atlantic seam west")
 
-check(0, 85, 0, 30,
+check(0, 85, 0, 32,
   {scale = 38.4, xmin = -1152, xmax = 12672, ymin = -192, ymax = 5568},
   "small north polar")
-check(0, -85, 0, 30,
+check(0, -85, 0, 32,
   {scale = 38.4, xmin = -1152, xmax = 12672, ymin = -6528, ymax = 192},
   "small south polar")
 
-check(-0.45, 51.50, 0, 5500,
-  {scale = 990000 / 330.45, xmin = -88530, xmax = 990000,
-   ymin = -100364, ymax = 334045},
-  "London asymmetric clamp")
-check(170, 0, 1, 5500)
-check(10, 80, 0, 450)
+check(-0.45, 51.50, 0, 256,
+  {scale = 256, xmin = -7565, xmax = 84596, ymin = -8576, ymax = 28544},
+  "London maximum")
+check(170, 0, 1, 256)
+check(10, 80, 0, 256)
 
 check(0, 0, 0, 10)
 check(0, 0, 0, 9000)
-check(147.33, -42.88, 1, 450)
+check(147.33, -42.88, 1, 256)
 
 local source = assert(io.open("atlas/start_bounds.lua", "rb"))
 local text = source:read("*a")

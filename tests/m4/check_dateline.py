@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from run_headless_tests import prepare_case, run_factorio
 
-# The two maps must request the same windows in the same order. At scale 30
+# The two maps must request the same windows in the same order. At scale 32
 # the surrounding, partially generated chunks of these windows overlap.
 PROBE = """
 local cols = {171, 180, 189}
@@ -46,7 +46,8 @@ def measure(game, package, scale):
         folder, config, mods = prepare_case(root, "edge", game, package, {}, script)
         settings = folder/"settings.json"
         settings.write_text(json.dumps({"property_expression_names": {
-            "fe_02_scale": f"fe_scale_{scale}"}}))
+            "fe_01_layout": "fe_pacific", "elevation": "fe_elevation_earth",
+            "fe_02_scale": str(scale)}}))
         save = folder/"world.zip"
         run_factorio(game, config, mods, [
             "--create", save, "--map-gen-settings", settings, "--map-gen-seed", "42"], "create")
@@ -72,5 +73,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     old, new = args.baseline, args.candidate
     results = [measure(args.game.resolve(), z, s)
-               for z, s in ((old, 450), (new, 450), (new, 30), (old, 30))]
+               for z, s in ((old, 128), (new, 128), (new, 32), (old, 32))]
     args.output.write_text(json.dumps(results, indent=2)+"\n")

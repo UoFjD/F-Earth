@@ -18,7 +18,7 @@ def compare(game, baseline, candidate, ab_dir):
         "candidate": sha256(candidate.read_bytes()).hexdigest(),
         "cases": [],
     }
-    for scale, seed, ab in ((450, 42, None), (270, 963, ab_dir)):
+    for scale, seed, ab in ((256, 42, None), (128, 963, ab_dir)):
         windows = {
             key: (lon - 256 / scale, lat - 160 / scale,
                   lon + 256 / scale, lat + 160 / scale)

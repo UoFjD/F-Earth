@@ -213,11 +213,12 @@ class AtlasProfileTests(unittest.TestCase):
             self.assertAlmostEqual(report["agreement"], .875)
             water = report["atlas"]["water"]
             self.assertEqual((water["river_segments"], water["canal_segments"]), (2, 2))
-            self.assertEqual(report["atlas_terms"], 5 + 4 + 3)
+            self.assertEqual(report["hook_noise_calls"], 10)
+            self.assertEqual(report["atlas_terms"], 5 + 4 + 10)
             self.assertEqual(report["start_sites"], 107)
             self.assertGreater(report["land_windows"], 0)
             self.assertEqual(report["combined_terms"],
-                             2 + 2 + 8 + 12 + 107 + report["land_windows"] + 2)
+                             2 + 2 + 8 + 19 + 107 + report["land_windows"] + 2)
             json.dumps(report)
             with ZipFile(path) as archive:
                 def read(name):
@@ -553,9 +554,9 @@ class AtlasProfileTests(unittest.TestCase):
             self.assertEqual(report["warp"], "atlas-cells:0.4.5")
             self.assertEqual(report["cells"], program.stats)
             self.assertEqual(report["index_noise_calls"], 2)
-            self.assertEqual(report["atlas_terms"], 5 + 4 + 3)
+            self.assertEqual(report["atlas_terms"], 5 + 4 + 10)
             self.assertEqual(report["combined_terms"],
-                             2 + 2 + 8 + 12 + 107 + report["land_windows"] + 2)
+                             2 + 2 + 8 + 19 + 107 + report["land_windows"] + 2)
             with ZipFile(path) as archive:
                 meta = json.loads(archive.read("f-earth_0.4.5/info.json"))
                 self.assertEqual(meta["version"], "0.4.5")
@@ -619,7 +620,7 @@ class AtlasProfileTests(unittest.TestCase):
                             for expr in cell_winding.compile_cells(
                                 model["coast_references"][1]).fields.values())
                 self.assertEqual(calls, 2)
-                room = 19999 - (2 + 8 + 12 + 107 + calls) - slots
+                room = 19999 - (2 + 8 + 19 + 107 + calls) - slots
                 under["vector_edges"] = [(0.0, 0.0, 0.0, 1.0)] * room
                 under["count"] = room
                 result = package_mod.package_atlas_model(

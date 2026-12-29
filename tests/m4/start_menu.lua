@@ -123,7 +123,8 @@ for name, prototype in pairs(noise) do
   end
 end
 local expected_fallbacks = {
-  fe_01_layout = "0", fe_02_scale = "128", fe_03_region = "1",
+  fe_01_layout = "-1", fe_pacific = "0", fe_atlantic = "1",
+  fe_02_scale = "128", fe_03_region = "1",
   fe_04_alpha = "1", fe_05_beta = "3", fe_06_gamma = "4",
 }
 for name, expression in pairs(expected_fallbacks) do
@@ -135,11 +136,9 @@ for name, expression in pairs(expected_fallbacks) do
 end
 local fallback_count = 0
 for _ in pairs(fallbacks) do fallback_count = fallback_count + 1 end
-ok(fallback_count == 6, "unexpected fallback count")
+ok(fallback_count == 8, "unexpected fallback count")
 
 local expected_options = {
-  fe_pacific = {"fe_01_layout", "0"},
-  fe_atlantic = {"fe_01_layout", "1"},
   fe_scale_32 = {"fe_02_scale", "32"},
   fe_scale_45 = {"fe_02_scale", "45"},
   fe_scale_64 = {"fe_02_scale", "64"},
@@ -164,7 +163,7 @@ local expected_options = {
 }
 local option_count = 0
 for _ in pairs(options) do option_count = option_count + 1 end
-ok(option_count == 23, "unexpected option count")
+ok(option_count == 21, "unexpected option count")
 ok(options.fe_scale_450 == nil, "450 must not be inserted implicitly")
 for name, expected in pairs(expected_options) do
   local prototype = options[name]
@@ -182,7 +181,6 @@ for name in pairs(options) do
 end
 
 local order_groups = {
-  {"fe_pacific", "fe_atlantic"},
   {"fe_scale_32", "fe_scale_45", "fe_scale_64", "fe_scale_91",
    "fe_scale_128", "fe_scale_181", "fe_scale_256"},
   {"fe_region_alpha", "fe_region_beta", "fe_region_gamma",

@@ -56,7 +56,7 @@ def require_matching_versions(baseline_report, candidate_report):
             raise RuntimeError(f"Mismatched {key} versions: {baseline!r} != {candidate!r}")
 
 
-def verify(game, baseline, candidate, ab_dir, *, scale=270, seeds=(42, 963)):
+def verify(game, baseline, candidate, ab_dir, *, scale=256, seeds=(42, 963)):
     baseline, candidate = Path(baseline), Path(candidate)
     baseline_sha = sha256(baseline.read_bytes()).hexdigest()
     candidate_sha = sha256(candidate.read_bytes()).hexdigest()
@@ -107,7 +107,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("game", "baseline", "candidate", "ab-dir", "output"):
         parser.add_argument("--" + arg, required=True, type=Path)
-    parser.add_argument("--scale", type=int, default=270)
+    parser.add_argument("--scale", type=int, default=256)
     parser.add_argument("--seeds", nargs="+", type=int, default=[42, 963])
     args = parser.parse_args(argv)
     report = verify(args.game.resolve(), args.baseline.resolve(),

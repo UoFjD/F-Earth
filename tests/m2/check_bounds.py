@@ -93,6 +93,7 @@ def native_cases():
     """Independent edge fixtures, including Fiji's safety margin and both clip directions."""
     # Site, layout, requested scale, effective scale, half-open box.
     rows = [
+        ("tasmania", "pacific", 32, 32, (-5675, 5846, -4093, 548)),
         ("tasmania", "pacific", 128, 128, (-22699, 23382, -16369, 2192)),
         ("tasmania", "atlantic", 128, 128, (-41899, 4182, -16369, 2192)),
         ("fiji", "atlantic", 32, 32, (-11328, 192, -3290, 1351)),

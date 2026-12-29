@@ -8,9 +8,10 @@ local function define(name, expression, locals)
                 expression = expression, local_expressions = locals}})
 end
 
--- Only explicit terrain overrides and non-Nauvis surfaces are exempt.
+-- The preset selects the layout. Other planets can inherit that property,
+-- so only Nauvis binds the active expression.
 define("fe_atlas_active", "0")
-define("fe_atlas_nauvis", "fe_earth_exempt < 0.5")
+define("fe_atlas_nauvis", "fe_01_layout >= 0")
 props.fe_atlas_active = "fe_atlas_nauvis"
 require("prototypes.generated.volcanoes")
 local biomes = mods["alien-biomes"] and require("prototypes.biomes")(define) or {}
@@ -41,7 +42,7 @@ if prior == "" then prior = "-inf" end
 shallow.autoplace.probability_expression =
   "if(fe_atlas_active, if((fe_d_box > 1) * (fe_earth_fine > 0)"
   .. " * (elevation < 0) * (fe_ford_mask > 0)"
-  .. " * (fe_spawn_dist > 185), 10000, " .. (biomes.shallow or prior) .. "), " .. prior .. ")"
+  .. " * (fe_spawn_floor < 0), 10000, " .. (biomes.shallow or prior) .. "), " .. prior .. ")"
 map_gen.autoplace_settings.tile.settings["water-shallow"] = {}
 
 local function bind(key, expression)
@@ -79,4 +80,6 @@ bind("cliff_elevation",
      "clamp(cliff_elevation_0, -1000, 1000) + fe_cliff_spacing * clamp(fe_ridge_bank / 42, -0.45, 0.45)")
 bind("cliffiness", "fe_mountain_density")
 
-require("prototypes.atlas_resources")(props, define)
+local patch, finish = require("prototypes.spawn")(define)
+require("prototypes.atlas_resources")(props, define, patch)
+finish()

@@ -20,7 +20,7 @@ CONTROLS = {"sahara": (15, 22), "greenland": (-42, 74),
 
 def verify(game, package, ab_dir, *, build=None):
     digest = sha256(package.read_bytes()).hexdigest()
-    report = dict(sha256=digest, seed=42, scale=270)
+    report = dict(sha256=digest, seed=42, scale=256)
     for name, mods in [("base", None), ("ab", ab_dir)]:
         a, b = {}, {}
         options = dict(windows=SITES | CONTROLS, ab_dir=mods)

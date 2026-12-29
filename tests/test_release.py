@@ -30,7 +30,8 @@ class ReleaseChecks(unittest.TestCase):
             with ZipFile(report["path"]) as z:
                 cls.files = {key[len(BASE)+1:]: z.read(key) for key in z.namelist()}
         cls.sources = {p.relative_to(REPO).as_posix(): p.read_bytes()
-                       for glob in ("*.md", "docs/build*.md", "LICENSE", "tools/*.py", "tools/requirements.txt",
+                       for glob in ("*.md", "docs/build*.md", "docs/portal/faq*.md", "LICENSE",
+                                    "tools/*.py", "tools/requirements.txt",
                                     "atlas/*", "atlas/locale/*.cfg", "f-earth/prototypes/terrain.lua",
                                     "data-src/*")
                        for p in REPO.glob(glob) if p.is_file()}
@@ -101,7 +102,7 @@ class ReleaseChecks(unittest.TestCase):
             with self.subTest(path=path):
                 self.package({path: b"x"})
                 self.reject("ZIP")
-        for path in ("LICENSE", "NOTICE.md", "prototypes/start_menu.lua",
+        for path in ("LICENSE", "NOTICE.md", "prototypes/start_menu.lua", "prototypes/spawn.lua",
                      "prototypes/generated/earth.lua", "data.lua", "changelog.txt"):
             with self.subTest(missing=path):
                 self.package({path: None})

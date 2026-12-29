@@ -21,6 +21,31 @@ def active_choices(**overrides):
     return choices
 
 
+def starter_ores(game, package, *, seeds=(6, 42), expansion=False):
+    """Isolate starter amounts, keeping the candidate draw fixed within each comparison."""
+    with tempfile.TemporaryDirectory(prefix="fe-ore-check-") as tmp:
+        work, cfg, mods = prepare_case(Path(tmp), "map", game, package, {}, HERE / "starter_ores.lua")
+        if expansion:
+            enable_space_age(mods)
+        probe = mods / "fe-probe_0.1.0"
+        (probe / "seeds.lua").write_text("return {" + ",".join(map(str, seeds)) + "}")
+        # Unscale only sampling and density for the reference. The candidate
+        # exclusion, lake mask, controls, seed and stone multiplier stay fixed.
+        (probe / "data-final-fixes.lua").write_text("""
+data:extend({{type="noise-expression", name="fe_test_ratio", expression="fe_start_ratio"}})
+local ore = data.raw["noise-function"].fe_starter_patches
+ore.expression = "starting_patches"
+for _, key in ipairs({"starting_patches", "fe_blobs"}) do
+  ore.local_expressions[key] = ore.local_expressions[key]:gsub("fe_start_ratio", "fe_test_ratio")
+end
+""")
+        output = run_factorio(game, cfg, mods, ["--no-crash-handler", "--create", work / "ores.zip",
+                              "--preset", "f-earth-pacific"], "starting resources")
+        rows = [json.loads(line.split("FE_ORES ", 1)[1]) for line in output.splitlines() if "FE_ORES " in line]
+        assert len(rows) == 3 * len(seeds)
+        return rows
+
+
 def observe(game, package, *, choices=None, seed=42, preset=None, expansion=False, reload=False):
     with tempfile.TemporaryDirectory(prefix="fe-starts-") as tmp:
         work, cfg, mods = prepare_case(Path(tmp), "map", game, package, {}, HERE / "starts.lua")
@@ -108,6 +133,7 @@ def verify(game, package, expansion=False, exhaustive=False):
                     assert 31 <= index <= 37, "selected a site outside South Asia"
                 position(info, index)
     report = dict(sha256=hashlib.sha256(package.read_bytes()).hexdigest(), results=results)
+    report["starter_ores"] = starter_ores(game, package, expansion=expansion)
     if exhaustive:
         # Bypass only the catalogue in the test map. This midpoint is open
         # ocean before spawn protection, even at the smallest playable scale.

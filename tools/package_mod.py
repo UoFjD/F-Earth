@@ -224,7 +224,7 @@ def _stage_atlas(build_root, root, atlas):
             atlas["shelf"], encoding="utf-8", newline="\n")
         with (build_root / "data.lua").open("a", encoding="utf-8", newline="\n") as handle:
             handle.write('require("prototypes.shelf")\n')
-    for name in ("atlas", "resources", "start_menu", "start_bounds", "start_random", "biomes"):
+    for name in ("atlas", "resources", "spawn", "start_menu", "start_bounds", "start_random", "biomes"):
         output = "atlas_resources.lua" if name == "resources" else name + ".lua"
         shutil.copyfile(atlas_dir / f"{name}.lua", build_root / "prototypes" / output)
     for lang in ("en", "zh-CN"):
@@ -734,8 +734,9 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
             raise ValueError(f"Missing or invalid Atlas layer {key}")
         generated[key] = lua
         details[key] = dict(info, sha256=hashlib.sha256(lua.encode()).hexdigest())
-    # Additional seeded noise in the hand-written Lua hooks: ridge gaps and two ore scales.
-    hook_calls = 3
+    # Ridge gaps and two ore scales, four starter footprints, their shared
+    # shoreline displacement, and two compressed octaves shared by the ores.
+    hook_calls = 3 + 4 + 1 + 2
     atlas_terms = sum(info["terms"] for info in details.values()) + hook_calls
     root = Path(repo_root) if repo_root is not None else REPO_ROOT
     catalog = atlas_starts.catalog(root / "atlas" / "starts.json")

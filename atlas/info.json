@@ -1,6 +1,6 @@
 {
   "name": "f-earth",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "F-Earth",
   "author": "F-Earth",
   "factorio_version": "2.1",
@@ -10,5 +10,5 @@
     "? alien-biomes >= 0.8.1",
     "? elevated-rails"
   ],
-  "description": "Build a factory on Earth. Choose from 107 starting locations and 10 map scales in Factorio's native map preview. Explore real coastlines, rivers and mountain passes on Nauvis. Compatible with Space Age and Alien Biomes."
+  "description": "Build a factory on Earth. Choose an F-Earth preset to preview 107 starting locations and 7 map scales on Nauvis. Compatible with Space Age and Alien Biomes."
 }
