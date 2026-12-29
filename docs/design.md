@@ -1,4 +1,4 @@
-# F-Earth 0.5.1 map generation
+# F-Earth 0.5.3 map generation
 
 [中文设计书](ryugi/specs/2026-12-27-f-earth-design.md) | [Build and verify](build.md) | [Player guide](../README.md)
 
@@ -32,7 +32,13 @@ On Base 2.1.24, seed 42 and 32 tiles per degree, the previous 172-tile floor add
 
 Temperature and precipitation use annual fields derived from 1991–2020 monthly means. Cliffs follow 620 ridge segments. With Alien Biomes, 457 of those segments contribute to surface cooling near the snow line. Trees read regional temperature. Eighty volcanic sites change the ground outside the protected start. [Volcano and snow tests](research/thermal.en.md)
 
-The [resource compiler](../tools/atlas_deposits.py) ranks records within each commodity, filters land candidates and selects 600 centers. The [game expressions](../atlas/resources.lua) can add a patch at the center and enrich existing patches around it. Ordinary patches keep native distance scaling. Stone has no site list. Earth maps double its native richness for landfill. [Source checks and resource budgets](research/resources.en.md)
+The [resource compiler](../tools/atlas_deposits.py) ranks records within each commodity and retains 600 onshore sites. At 32 tiles per degree, 16 sites each for iron, copper, coal and oil and six for uranium can form major deposits. The ranking favors strong records with room between sites. Other sites enrich existing patches. Doubling the map scale allows roughly four times as many major sites, up to the available records. Once all sites qualify, the core radius grows with the scale.
+
+The [resource rules](../atlas/resources.lua) preserve native patch placement for ordinary metals, coal and oil. Native patch growth levels off at 1,600 tiles. For additional distance `u = max(distance − 1600, 0)`, the native richness multiplier `1 + u/2600` becomes `1 + 0.5u/(1300 + u)`. This keeps the same initial slope and approaches 1.5. Outside the 184-tile starting area the yield factor is two thirds of that curve. Geographic deposits use the same bounded distance multiplier. The target is similar worldwide contributions from ordinary and geographic sources, with regional differences.
+
+Stone has no site list. The starting area retains double stone richness, and other stone uses 2.5 times the bounded curve. At 32 and 45, smaller sampling regions and a proportional reduction in quantity per patch spread stone over more sites. [Sources and earlier measurements](research/resources.en.md)
+
+The [full-world census](research/release-0.5.3/mining.json) covers seed 3436522328, Pacific Tasmania, 32 tiles per degree with Alien Biomes and Elevated Rails. Relative to a full-yield ordinary map with the bounded curve, ordinary iron contributed 66.7% and geographic effects added 68.6%. In the Australian window, geographic effects alone contributed 246% of the local reference. The worldwide target does not apply to individual regions.
 
 ## Limits and checks
 

@@ -8,13 +8,15 @@ Build a factory on Earth. Start in Tasmania and cross Bass Strait, follow the Ni
 
 *Shown with [Alien Biomes](https://mods.factorio.com/mod/alien-biomes). [View the same map with base terrain](docs/portal/images/02-world-base.png).*
 
-## Getting started with 0.5.1
+## Getting started
 
 Requires Factorio 2.1.24 or later in the 2.1 series. The base game is enough. Space Age is also supported. To install manually, put the ZIP in your `mods` folder without unpacking it.
 
 Start a new map and choose **F-Earth (Pacific centered)** or **F-Earth (Atlantic centered)**. Under **Terrain**, choose a **Starting region**, then pick a location in that row. For example, choose **East Asia**, then **Osaka**. You can also let the map seed pick a starting point.
 
-Both presets start in Tasmania at 128 tiles per degree. Choose from seven scales between 32 and 256. Try 64 for a shorter crossing to mainland Australia. At 32 and 45, the starting patches take up less space and hold more ore per tile. Earth maps double stone richness for landfill.
+Both presets start in Tasmania at 128 tiles per degree. Choose from seven scales between 32 and 256. Try 64 for a shorter crossing to mainland Australia. At 32 and 45, starting patches take up less space and hold more ore per tile.
+
+Ordinary deposits can supply a local factory. For a longer railway, look for large mining districts such as the Pilbara in Western Australia. Stone is more abundant to help with landfill.
 
 [All 107 locations](docs/research/atlas.en.md#starting-locations) | [FAQ](docs/portal/faq.md)
 

@@ -34,6 +34,12 @@ Look for shallow fords along major rivers. Light coastal water still blocks trav
 
 Yes. Starting protection supplies dry ground and a pond. A small island may have no oil or uranium. Check the preview and allow room for expansion. A real mining location can boost nearby deposits, but ordinary patches still appear elsewhere. Resource controls apply to Earth maps.
 
+### Is it worth travelling farther for ore?
+
+Ordinary deposits get richer as you move away from the start, but the bonus gradually levels off. Major mining districts can support more drills and keep them running longer. Smaller sites enrich nearby deposits. The map scale affects how many sites form large patches.
+
+Stone has its own distribution. At 32 and 45 tiles per degree it forms smaller, more frequent patches. Water can still cover a deposit.
+
 ### Why do my mountains look different?
 
 The snowy previews use Alien Biomes with its graphics pack. The base game shows the same mountain ranges with its own terrain. Volcanoes change the ground around them. They do not erupt.

@@ -10,7 +10,7 @@ Choose from [107 locations](https://github.com/UoFjD/F-Earth/blob/v0.5.1/docs/re
 
 Major rivers have shallow fords. The Suez, Panama, Kiel and Corinth canals link adjacent waters. A lighter band along the coast still blocks travel. Cliffs follow mountain ridges and leave gaps for passes.
 
-Some mining and drilling districts have extra ore patches and richer deposits. Ordinary resources still spawn elsewhere. Stone patches hold twice as much stone for landfill.
+Major mining districts have large deposits that can supply a railway for a long time. Ordinary resources still spawn elsewhere. Their richness increases with distance and gradually levels off. Smaller maps have more frequent stone patches to help with landfill.
 
 ## Compatibility and limits
 
@@ -28,4 +28,4 @@ In the [0.5.0 benchmark](https://github.com/UoFjD/F-Earth/blob/v0.5.0/docs/resea
 
 Segment calculations are adapted from Jake Mismas's [Terra Nauvis](https://github.com/jakemismas/factorio-terra-nauvis). No additional Earth mod is required. See [geographic data and credits](https://github.com/UoFjD/F-Earth/blob/v0.5.1/data-src/NOTICE-atlas.md) for Natural Earth and the other sources.
 
-[Source for 0.5.1](https://github.com/UoFjD/F-Earth/releases/download/v0.5.1/f-earth_0.5.1-source.tar.gz) under [GNU GPL version 3 only](https://github.com/UoFjD/F-Earth/blob/v0.5.1/LICENSE). [Report an issue](https://github.com/UoFjD/F-Earth/issues).
+[Source archives](https://github.com/UoFjD/F-Earth/releases) under [GNU GPL version 3 only](https://github.com/UoFjD/F-Earth/blob/master/LICENSE). [Report an issue](https://github.com/UoFjD/F-Earth/issues).

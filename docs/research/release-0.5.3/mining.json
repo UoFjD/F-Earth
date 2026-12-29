@@ -1,0 +1,331 @@
+{
+  "mods": {
+    "base": "2.1.25",
+    "alien-biomes-graphics": "0.8.0",
+    "elevated-rails": "2.1.25",
+    "alien-biomes": "0.8.1",
+    "f-earth": "0.5.3"
+  },
+  "sha256": "a0221d14fbde0c0aff544c869ffc64c374cfb8ba52d8962bf6113b71ba8d0a3c",
+  "seed": 3436522328,
+  "total": 53468961,
+  "land": 15239848,
+  "origin": "Tasmania",
+  "layout": "Pacific",
+  "scale": 32,
+  "controls": "default",
+  "sampling": "Complete map, by entity centre. Oil in initial fluid per second, all solid amounts in items.",
+  "control": "Capped has the new distance curve with no ordinary discount or geographic bonuses. Ordinary adds just the discount. Geographic is the difference after enabling all site effects. Stone has no geographic layer and can be displaced by other ores.",
+  "australia_box": [
+    -1120,
+    -1056,
+    224,
+    -96
+  ],
+  "ranges": {
+    "starting": "0-184",
+    "near": "184-1600",
+    "middle": "1600-3000",
+    "far": "over 3000"
+  },
+  "relative_to_capped": {
+    "iron": {
+      "ordinary": 0.6669,
+      "geographic": 0.6859,
+      "combined": 1.3529
+    },
+    "copper": {
+      "ordinary": 0.6663,
+      "geographic": 0.6806,
+      "combined": 1.3469
+    },
+    "coal": {
+      "ordinary": 0.667,
+      "geographic": 0.6764,
+      "combined": 1.3435
+    },
+    "uranium": {
+      "ordinary": 0.6666,
+      "geographic": 0.6781,
+      "combined": 1.3447
+    },
+    "oil": {
+      "ordinary": 0.6667,
+      "geographic": 0.6692,
+      "combined": 1.3358
+    }
+  },
+  "totals": {
+    "global": {
+      "iron": {
+        "capped": 428097676.0,
+        "ordinary": 285514161.0,
+        "geographic": 293644278.0,
+        "combined": 579158439.0
+      },
+      "copper": {
+        "capped": 376597841.0,
+        "ordinary": 250911457.0,
+        "geographic": 256309959.0,
+        "combined": 507221416.0
+      },
+      "coal": {
+        "capped": 356917906.0,
+        "ordinary": 238076066.0,
+        "geographic": 241427595.0,
+        "combined": 479503661.0
+      },
+      "stone": {
+        "capped": 454091644.0,
+        "ordinary": 454392135.0,
+        "geographic": -825662.0,
+        "combined": 453566473.0
+      },
+      "uranium": {
+        "capped": 75619286.0,
+        "ordinary": 50411152.0,
+        "geographic": 51277292.0,
+        "combined": 101688444.0
+      },
+      "oil": {
+        "capped": 7184.6306,
+        "ordinary": 4789.7522,
+        "geographic": 4807.76,
+        "combined": 9597.5122
+      }
+    },
+    "starting": {
+      "iron": {
+        "capped": 378448.0,
+        "ordinary": 378448.0,
+        "geographic": 0.0,
+        "combined": 378448.0
+      },
+      "copper": {
+        "capped": 297633.0,
+        "ordinary": 297633.0,
+        "geographic": 0.0,
+        "combined": 297633.0
+      },
+      "coal": {
+        "capped": 412667.0,
+        "ordinary": 412667.0,
+        "geographic": 0.0,
+        "combined": 412667.0
+      },
+      "stone": {
+        "capped": 440770.0,
+        "ordinary": 440770.0,
+        "geographic": 0.0,
+        "combined": 440770.0
+      },
+      "uranium": {
+        "capped": 0.0,
+        "ordinary": 0.0,
+        "geographic": 0.0,
+        "combined": 0.0
+      },
+      "oil": {
+        "capped": 0.0,
+        "ordinary": 0.0,
+        "geographic": 0.0,
+        "combined": 0.0
+      }
+    },
+    "near": {
+      "iron": {
+        "capped": 6030944.0,
+        "ordinary": 4020374.0,
+        "geographic": 14818415.0,
+        "combined": 18838789.0
+      },
+      "copper": {
+        "capped": 20701691.0,
+        "ordinary": 13800551.0,
+        "geographic": 33055819.0,
+        "combined": 46856370.0
+      },
+      "coal": {
+        "capped": 9188345.0,
+        "ordinary": 6125285.0,
+        "geographic": 22283469.0,
+        "combined": 28408754.0
+      },
+      "stone": {
+        "capped": 20904516.0,
+        "ordinary": 20904516.0,
+        "geographic": 0.0,
+        "combined": 20904516.0
+      },
+      "uranium": {
+        "capped": 1395783.0,
+        "ordinary": 930455.0,
+        "geographic": 7178876.0,
+        "combined": 8109331.0
+      },
+      "oil": {
+        "capped": 180.5276,
+        "ordinary": 120.3516,
+        "geographic": 2.7521,
+        "combined": 123.1037
+      }
+    },
+    "middle": {
+      "iron": {
+        "capped": 15236575.0,
+        "ordinary": 10157307.0,
+        "geographic": 40911698.0,
+        "combined": 51069005.0
+      },
+      "copper": {
+        "capped": 23133006.0,
+        "ordinary": 15421316.0,
+        "geographic": 30573768.0,
+        "combined": 45995084.0
+      },
+      "coal": {
+        "capped": 20671103.0,
+        "ordinary": 13780358.0,
+        "geographic": 54692176.0,
+        "combined": 68472534.0
+      },
+      "stone": {
+        "capped": 27007250.0,
+        "ordinary": 27007250.0,
+        "geographic": -717847.0,
+        "combined": 26289403.0
+      },
+      "uranium": {
+        "capped": 0.0,
+        "ordinary": 0.0,
+        "geographic": 0.0,
+        "combined": 0.0
+      },
+      "oil": {
+        "capped": 349.7772,
+        "ordinary": 233.1847,
+        "geographic": 907.4868,
+        "combined": 1140.6714
+      }
+    },
+    "far": {
+      "iron": {
+        "capped": 406451709.0,
+        "ordinary": 270958032.0,
+        "geographic": 237914165.0,
+        "combined": 508872197.0
+      },
+      "copper": {
+        "capped": 332465511.0,
+        "ordinary": 221391957.0,
+        "geographic": 192680372.0,
+        "combined": 414072329.0
+      },
+      "coal": {
+        "capped": 326645791.0,
+        "ordinary": 217757756.0,
+        "geographic": 164451950.0,
+        "combined": 382209706.0
+      },
+      "stone": {
+        "capped": 405739108.0,
+        "ordinary": 406039599.0,
+        "geographic": -107815.0,
+        "combined": 405931784.0
+      },
+      "uranium": {
+        "capped": 74223503.0,
+        "ordinary": 49480697.0,
+        "geographic": 44098416.0,
+        "combined": 93579113.0
+      },
+      "oil": {
+        "capped": 6654.3258,
+        "ordinary": 4436.2159,
+        "geographic": 3897.5211,
+        "combined": 8333.7371
+      }
+    },
+    "australia": {
+      "iron": {
+        "capped": 6030944.0,
+        "ordinary": 4020374.0,
+        "geographic": 14818415.0,
+        "combined": 18838789.0
+      },
+      "copper": {
+        "capped": 20701691.0,
+        "ordinary": 13800551.0,
+        "geographic": 14423387.0,
+        "combined": 28223938.0
+      },
+      "coal": {
+        "capped": 9188345.0,
+        "ordinary": 6125285.0,
+        "geographic": 22283469.0,
+        "combined": 28408754.0
+      },
+      "stone": {
+        "capped": 16465286.0,
+        "ordinary": 16465286.0,
+        "geographic": 0.0,
+        "combined": 16465286.0
+      },
+      "uranium": {
+        "capped": 1395783.0,
+        "ordinary": 930455.0,
+        "geographic": 7178876.0,
+        "combined": 8109331.0
+      },
+      "oil": {
+        "capped": 180.5276,
+        "ordinary": 120.3516,
+        "geographic": 2.7521,
+        "combined": 123.1037
+      }
+    }
+  },
+  "iron_patch_estimate": {
+    "method": "Group adjacent occupied 4 by 4 tile cells. Count 3 by 3 footprints entirely on ore in paired rows with one belt lane. No obstacle or power checks.",
+    "major_count": 16,
+    "major_medians": {
+      "amount": 19280487.0,
+      "tiles": 3206.5,
+      "drills": 249.0
+    },
+    "western_australia": {
+      "x": -905,
+      "y": -636,
+      "dist": 1106,
+      "amount": 14627856,
+      "tiles": 3374,
+      "drills": 265
+    },
+    "ordinary_filter": "Outside the 184-tile start with at least 40 resource tiles.",
+    "ordinary_count": 56,
+    "ordinary_medians": {
+      "amount": 5149566.5,
+      "tiles": 1109.5,
+      "drills": 91.5
+    },
+    "ordinary_largest": {
+      "x": 840,
+      "y": -3408,
+      "dist": 3510,
+      "amount": 13533451,
+      "tiles": 2072,
+      "drills": 181
+    }
+  },
+  "older_0.5.1_australia": {
+    "iron": 6389028,
+    "stone": 0
+  },
+  "other_seed_australia": {
+    "seed": 326907215,
+    "old_stone": 0,
+    "new_stone": 4665982
+  },
+  "scope": "One full seed at 32 tiles per degree. Balance on this map does not imply the same proportions at other scales, origins or seeds.",
+  "reproduction": "Base 2.1.25 with the listed mods, standard resource controls. The temporary probe enumerated the entire half-open world in 10-chunk row bands, counted each resource entity once, and recorded its position and amount. All three 0.5.3 passes matched the land counts in every band."
+}
