@@ -1,5 +1,6 @@
 """Compile directed shoreline crossings into native, spatially addressed columns."""
 from collections import defaultdict
+from dataclasses import dataclass
 from math import ceil, floor
 
 import numpy as np
@@ -15,6 +16,14 @@ SLOTS = 17
 SIDE = 1024
 LAST = SIDE - 1
 JOIN = SIDE * SIDE
+
+
+@dataclass(frozen=True)
+class CellProgram:
+    fields: dict[str, str]
+    winding: str
+    stats: dict
+    columns: dict[str, str] | None = None
 
 
 def _split(coords):
@@ -214,8 +223,10 @@ def _direct(edges):
     return balanced_sum(terms)
 
 
-def compile_cells(geometry):
+def compile_cells(geometry, *, inline=False):
+    """Build independent table prototypes, or inline the 0.4.5 reference."""
     index, direct, stats = cell_data(geometry)
+    columns = None if inline else {}
     fields = {"cx": f"floor(u/{WIDTH})", "cy": f"floor(v/{WIDTH})",
               "ck": "x+360*y", "cid": "cx+180+360*(cy+90)",
               "fx": f"(u-cx*{WIDTH})*{LAST/WIDTH}", "fy": f"(v-cy*{WIDTH})*{LAST/WIDTH}"}
@@ -223,7 +234,15 @@ def compile_cells(geometry):
     for i in range(max(map(len, index.values()), default=0)):
         items = [(_key(pos), words[i]) for pos, words in index.items() if i < len(words) and words[i]]
         key, a, b = f"word{i}", f"qx{i}", f"qy{i}"
-        fields[key] = _read(_column(items), i) if items else "0"
+        if items:
+            code = _column(items)
+            if columns is not None:
+                name = f"fe_cell_column_{i}"
+                columns[name] = code
+                code = name
+            fields[key] = _read(code, i)
+        else:
+            fields[key] = "0"
         fields[a] = f"{key}-floor({key}/{SIDE})*{SIDE}"
         fields[b] = f"floor({key}/{SIDE})-({key}>={JOIN})*{SIDE}"
         if i:
@@ -236,4 +255,4 @@ def compile_cells(geometry):
         x, y = a, b
     for pos, edges in sorted(direct.items()):
         terms.append(f"(cid=={_key(pos)})*({_direct(edges)})")
-    return fields, balanced_sum(terms), stats
+    return CellProgram(fields, balanced_sum(terms), stats, columns)

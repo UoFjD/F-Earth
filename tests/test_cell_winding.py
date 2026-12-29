@@ -1,6 +1,7 @@
 """Spatial packing must preserve directed edges, including sub-cell holes."""
 from pathlib import Path
 import math
+import re
 import sys
 import unittest
 
@@ -8,9 +9,43 @@ import shapely as sh
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import cell_winding as cells
+import emit_earth
 
 
 class CellWindingTests(unittest.TestCase):
+    def test_named_columns_recover_the_inline_program_without_changing_queries(self):
+        # Inlining a table at the read site makes the game process the large
+        # expression in the scope of the entire winding program at startup.
+        land = sh.MultiPolygon([sh.box(1, 1, 3, 3), sh.box(5.5, 6, 6.5, 6.5)])
+        program = cells.compile_cells(land)
+        lua = emit_earth.emit_vector_lua(
+            32, 16, 1, "digest", [(4, 0, 0, 1.0)], [(0, 0, 1, 1)],
+            bent=True, optimized=True, rebase=True, cell_program=program)
+        self.assertNotIn("ck==", lua.split("return {", 1)[1])
+        self.assertTrue(program.columns)
+        original = cells.compile_cells(land, inline=True)
+        self.assertFalse(original.columns)
+        self.assertEqual(program.winding, original.winding)
+        self.assertEqual(program.stats, original.stats)
+        recovered = dict(program.fields)
+        for name, table in program.columns.items():
+            reads = [f for f, expr in recovered.items() if f"({name})" in expr]
+            self.assertEqual(len(reads), 1)
+            field = reads[0]
+            self.assertIn("spot_quantity_expression=", recovered[field])
+            recovered[field] = recovered[field].replace(name, table)
+        self.assertEqual(recovered, original.fields)
+
+        # Each lookup must resolve to a real prototype with its own candidate
+        # key, even when the main expression has a different coordinate frame.
+        for name, table in program.columns.items():
+            self.assertEqual(lua.count(f'name = "{name}"'), 1)
+            proto = lua.split(f'name = "{name}"', 1)[1].split("  },", 1)[0]
+            self.assertIn(f'expression = "{table}"', proto)
+            self.assertIn('ck = "x+360*y"', proto)
+            self.assertNotIn(table, lua.split("return {", 1)[1])
+        self.assertEqual(len(re.findall(r"spot_noise\{", lua)), len(program.columns))
+
     def test_cells_join_around_a_lake_without_a_false_bank_at_the_seam(self):
         land = sh.Polygon([(-1.5, -.8), (1.5, -.8), (1.5, .8), (-1.5, .8)],
                           holes=[[(-.4, -.3), (-.4, .3), (.4, .3), (.4, -.3)]])
@@ -95,11 +130,11 @@ class CellWindingTests(unittest.TestCase):
         self.assertNotIn((12, 13), index)
         self.assertFalse(direct)
         self.assertEqual(stats["polygons"], 2)
-        fields, expr, report = cells.compile_cells(land)
-        self.assertEqual(stats, report)
-        self.assertTrue(expr)
-        self.assertIn("spot_noise", fields["word0"])
-        self.assertNotIn("u", fields)
+        program = cells.compile_cells(land)
+        self.assertEqual(stats, program.stats)
+        self.assertTrue(program.winding)
+        self.assertIn("spot_noise", program.fields["word0"])
+        self.assertNotIn("u", program.fields)
 
     def test_bad_polygon_never_emits_a_partial_program(self):
         for shape in (sh.Polygon(), sh.Polygon([(0, 0), (1, 1), (0, 1), (1, 0)])):

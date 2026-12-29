@@ -17,6 +17,7 @@ import numpy as np
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "tools"))
 import atlas_water  # noqa: E402
+from cell_winding import CellProgram
 import emit_earth  # noqa: E402
 import package_mod  # noqa: E402
 
@@ -409,8 +410,9 @@ class AtlasProfileTests(unittest.TestCase):
     def test_atlas_cells_profile_archive_and_winding(self):
         model = synthetic_model()
         rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
-        program = ({"cell_a": "cell_expr", "word0": "floor(spot_noise{x=1})", "u": "BAD"},
-                   "CELL_WINDING", {"cells": 2})
+        program = CellProgram(
+            {"cell_a": "cell_expr", "word0": "floor(spot_noise{x=1})", "u": "BAD"},
+            "CELL_WINDING", {"cells": 2})
         with tempfile.TemporaryDirectory() as work:
             root = make_fake_repo(Path(work) / "repo")
             out_dir = Path(work) / "dist"
@@ -457,7 +459,7 @@ class AtlasProfileTests(unittest.TestCase):
     def test_build_atlas_package_compiles_cells_lazily(self):
         model = synthetic_model()
         rivers, canals, layers = synthetic_rivers(), synthetic_canals(), synthetic_layers()
-        program = ({"cell": "x"}, "CELLS", {"n": 1})
+        program = CellProgram({"cell": "x"}, "CELLS", {"n": 1})
         stub = types.ModuleType("cell_winding")
         stub.compile_cells = mock.Mock(return_value=program)
         report = {"atlas": {"water": {}}}
@@ -477,7 +479,7 @@ class AtlasProfileTests(unittest.TestCase):
             result = package_mod.build_atlas_package(
                 "data", "out", repo_root="repo", cells=True)
         self.assertIs(result, report)
-        stub.compile_cells.assert_called_once_with("final")
+        stub.compile_cells.assert_called_once_with("final", inline=True)
         package.assert_called_once_with(
             model, rivers, canals, layers, out_dir="out", repo_root="repo",
             cell_program=program)
@@ -511,7 +513,7 @@ class AtlasProfileTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "below 20000"):
                     package_mod.package_atlas_model(
                         under, rivers, canals, synthetic_layers(), out_dir=out_dir, repo_root=root,
-                        cell_program=({"word0": "spot_noise{x=1}"}, "word0", {}))
+                        cell_program=CellProgram({"word0": "spot_noise{x=1}"}, "word0", {}))
                 shared.assert_called_once()
                 over = dict(model)
                 over["vector_edges"] = [(0.0, 0.0, 0.0, 1.0)] * (room + 1)

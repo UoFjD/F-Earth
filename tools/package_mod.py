@@ -708,7 +708,7 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
     if cell_program is not None:
         # Charge actual lookup calls as well as the original vector edges.
         index_calls = sum(len(re.findall(r"\bspot_noise\s*\{", expr))
-                          for expr in cell_program[0].values())
+                          for expr in cell_program.fields.values())
         total += index_calls
     if total >= 20000:
         raise ValueError("Atlas combined terms must be below 20000")
@@ -729,7 +729,7 @@ def package_atlas_model(model, rivers, canals, layers, out_dir="dist", repo_root
     report.update(atlas=details, atlas_terms=atlas_terms, hook_noise_calls=hook_calls,
                   start_sites=sites, land_windows=len(windows), combined_terms=total)
     if cell_program is not None:
-        report["cells"] = cell_program[2]
+        report["cells"] = cell_program.stats
         report["index_noise_calls"] = index_calls
     return report
 
@@ -744,7 +744,7 @@ def build_atlas_package(data_dir, out_dir="dist", fetch=False, repo_root=None,
     cell_program = None
     if cells:
         import cell_winding
-        cell_program = cell_winding.compile_cells(coasts[1])
+        cell_program = cell_winding.compile_cells(coasts[1], inline=True)
     rivers, stats = build_waterways.build_network(data_dir, coasts, fetch=fetch)
     canals = atlas_canals.load_canals(data_dir, model["vector_edges"], fetch=fetch)
     layers = _atlas_layers(data_dir, model, coasts[1], fetch=fetch)

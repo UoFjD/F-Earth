@@ -320,12 +320,10 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
             import vertex_winding
             winding = vertex_winding.winding_expression(edge_list)
         elif cell_program is not None:
-            if (not isinstance(cell_program, (tuple, list))
-                    or len(cell_program) != 3
-                    or not isinstance(cell_program[0], dict)
-                    or not isinstance(cell_program[1], str)):
+            from cell_winding import CellProgram
+            if not isinstance(cell_program, CellProgram):
                 raise ValueError("invalid cells winding program")
-            cell_locals, winding = cell_program[0], cell_program[1]
+            cell_locals, winding = cell_program.fields, cell_program.winding
         else:
             import fast_winding
             winding = fast_winding.winding_expression(edge_list, rebase=rebase)
@@ -354,6 +352,11 @@ def emit_vector_lua(width, height, count, digest, coarse_terms,
                 lat_name, previous_v, previous_u, previous_v,
                 wave, amp, 8822 + 2 * index, bend_locals))
             previous_u, previous_v = lon_name, lat_name
+        if cell_program is not None and cell_program.columns:
+            # Long lookup tables in the fine field's shared scope are slow to
+            # load. Each independent prototype uses only candidate coordinates.
+            for name, table in cell_program.columns.items():
+                prefix.append(_emit_noise_prototype(name, table, {"ck": cell_locals["ck"]}))
         prefix.append("})")
         lon_alias, lat_alias = (("u", "v") if optimized
                                 else ("fe_lon", "fe_lat"))
